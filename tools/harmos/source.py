@@ -1,7 +1,9 @@
-"""One concept, two sources: a file set is (path, bytes) pairs.
+"""The file set: every file is a Blob with its path, bytes, kind, and syntax tree.
 
-Reads either the working tree or the git index. The index is what a pre-commit check
-must measure, because that is the commit being made.
+Read either from the working tree or from the git index. The index is what a
+pre-commit check must measure, because that is the commit being made. A Blob is
+classified and parsed once here, and every check downstream reads the kind and the
+tree rather than deciding them again.
 """
 
 from __future__ import annotations
@@ -9,17 +11,33 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
+from enum import StrEnum
 from fnmatch import fnmatch
 from pathlib import Path
 
+from tree_sitter import Tree
+
+from . import lang
+
 BINARY = b"\x00"
 MAX_BYTES = 2_000_000
+
+
+class Kind(StrEnum):
+    CODE = "code"
+    TEST = "test"
+    DOC = "doc"
+    GENERATED = "generated"
+    OPTIMIZATION = "optimization"
 
 
 @dataclass(frozen=True)
 class Blob:
     path: str
     data: bytes
+    kind: Kind
+    language: str | None
+    tree: Tree | None
 
 
 def git(root: Path, *args: str) -> str:
@@ -53,7 +71,24 @@ def included(path: str, patterns: list[str]) -> bool:
     return matches(path, patterns)
 
 
-def worktree(root: Path) -> Iterator[Blob]:
+def kind(path: str, cfg) -> Kind:
+    if matches(path, cfg.tests):
+        return Kind.TEST
+    if matches(path, cfg.docs):
+        return Kind.DOC
+    if matches(path, cfg.generated):
+        return Kind.GENERATED
+    if matches(path, cfg.optimization):
+        return Kind.OPTIMIZATION
+    return Kind.CODE
+
+
+def blob(path: str, data: bytes, cfg) -> Blob:
+    tree, language = lang.parse(path, data)
+    return Blob(path, data, kind(path, cfg), language, tree)
+
+
+def worktree(root: Path) -> Iterator[tuple[str, bytes]]:
     listing = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
     for path in filter(None, listing.split("\0")):
         full = root / path
@@ -61,10 +96,10 @@ def worktree(root: Path) -> Iterator[Blob]:
             continue
         if full.stat().st_size > MAX_BYTES:
             continue
-        yield Blob(path, full.read_bytes())
+        yield path, full.read_bytes()
 
 
-def index(root: Path) -> Iterator[Blob]:
+def index(root: Path) -> Iterator[tuple[str, bytes]]:
     listing = git(root, "ls-files", "--stage", "-z")
     entries = []
     for line in filter(None, listing.split("\0")):
@@ -94,7 +129,7 @@ def index(root: Path) -> Iterator[Blob]:
             data = process.stdout.read(size)
             process.stdout.read(1)
             if size <= MAX_BYTES:
-                yield Blob(path, data)
+                yield path, data
     finally:
         process.stdin.close()
         process.stdout.close()
@@ -107,12 +142,12 @@ def staged_paths(root: Path) -> set[str]:
 
 
 def collect(root: Path, cfg, staged: bool) -> list[Blob]:
-    source = index(root) if staged else worktree(root)
+    files = index(root) if staged else worktree(root)
     out = []
-    for blob in source:
-        if matches(blob.path, cfg.exclude) or not included(blob.path, cfg.include):
+    for path, data in files:
+        if matches(path, cfg.exclude) or not included(path, cfg.include):
             continue
-        if BINARY in blob.data[:4096]:
+        if BINARY in data[:4096]:
             continue
-        out.append(blob)
+        out.append(blob(path, data, cfg))
     return out

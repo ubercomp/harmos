@@ -12,7 +12,7 @@ import re
 from fnmatch import fnmatch
 
 from .report import Finding, Result
-from .source import Blob, matches
+from .source import Blob, Kind
 
 PURPOSE = (
     "a path written in prose is a claim that the file exists, and a rename that "
@@ -22,6 +22,8 @@ PURPOSE = (
 CANDIDATE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*\.[A-Za-z0-9]+|[A-Za-z0-9_][A-Za-z0-9._/-]*/")
 
 SCANNED = ("*.md", "*.toml", "*.py", "*.ts", "*.js", "*.json", "*.sh", "*.yaml", "*.yml")
+
+KINDS = frozenset({Kind.CODE, Kind.DOC, Kind.OPTIMIZATION})
 
 
 def wanted(path: str, patterns: list[str]) -> bool:
@@ -47,9 +49,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
     checked = 0
 
     for blob in blobs:
-        if not wanted(blob.path, list(SCANNED)):
-            continue
-        if matches(blob.path, cfg.generated) or matches(blob.path, cfg.tests):
+        if blob.kind not in KINDS or not wanted(blob.path, list(SCANNED)):
             continue
         text = blob.data.decode("utf-8", "replace")
         for number, line in enumerate(text.splitlines(), start=1):

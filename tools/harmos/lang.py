@@ -1,13 +1,12 @@
 """Extension to grammar, and the one place that knows anything language-specific.
 
-Maps a path to a tree-sitter parser and classifies nodes as comment, doc comment or
-definition. Every other check reads structure through here, so adding a language is a
+Maps a path to a tree-sitter parser and classifies nodes as comment or definition.
+Every other check reads structure through here, so adding a language is a
 single-table change.
 """
 
 from __future__ import annotations
 
-import re
 from functools import cache
 
 EXTENSIONS: dict[str, str] = {
@@ -70,8 +69,6 @@ FILENAMES: dict[str, str] = {
     "Makefile": "make",
     "makefile": "make",
 }
-
-DOC_PREFIXES = ("///", "/**", "//!", "##", '"""', "'''", "--|", "%%")
 
 DEFINITION_TYPES = frozenset(
     {
@@ -138,84 +135,9 @@ def is_definition(node) -> bool:
     return node.type in DEFINITION_TYPES
 
 
-def is_doc_comment(text: str) -> bool:
-    return text.lstrip().startswith(DOC_PREFIXES)
-
-
 def walk(node):
     stack = [node]
     while stack:
         current = stack.pop()
         yield current
         stack.extend(reversed(current.children))
-
-
-IMPORT_TYPES = frozenset(
-    {
-        "import_statement",
-        "import_from_statement",
-        "import_declaration",
-        "use_declaration",
-    }
-)
-
-RELATIVE_PY = re.compile(r"^\s*from\s+(\.+)([A-Za-z0-9_.]*)\s+import\s+(.*)$", re.DOTALL)
-RELATIVE_JS = re.compile(r"""['"](\.{1,2}/[^'"]*)['"]""")
-
-
-def _normalize(parts: list[str]) -> str:
-    out: list[str] = []
-    for part in parts:
-        if part in {"", "."}:
-            continue
-        if part == "..":
-            if out:
-                out.pop()
-            continue
-        out.append(part)
-    return "/".join(out)
-
-
-def _python(text: str, directory: str) -> set[str]:
-    found = RELATIVE_PY.match(text)
-    if not found:
-        return set()
-    dots, module, names = found.groups()
-    base = directory.split("/") if directory else []
-    for _ in range(len(dots) - 1):
-        if base:
-            base.pop()
-    if module:
-        return {_normalize([*base, *module.split(".")])}
-    plain = re.sub(r"[()\s]", "", names).split(",")
-    return {_normalize([*base, name.split("as")[0]]) for name in plain if name}
-
-
-def _javascript(text: str, directory: str) -> set[str]:
-    return {
-        _normalize([*directory.split("/"), *target.split("/")])
-        for target in RELATIVE_JS.findall(text)
-    }
-
-
-def import_targets(path: str, data: bytes) -> set[str]:
-    """Repo-relative stems this file imports from inside the repository.
-
-    Covers the toolchains the rules mandate, Python and TypeScript, and only
-    relative imports, which are the ones a reading order depends on.
-    """
-    tree, language = parse(path, data)
-    if tree is None or language is None:
-        return set()
-    directory = path.rsplit("/", 1)[0] if "/" in path else ""
-
-    out: set[str] = set()
-    for node in walk(tree.root_node):
-        if node.type not in IMPORT_TYPES:
-            continue
-        text = data[node.start_byte : node.end_byte].decode("utf-8", "replace")
-        if language == "python":
-            out |= _python(text, directory)
-        elif language in {"typescript", "tsx", "javascript"}:
-            out |= _javascript(text, directory)
-    return {stem for stem in out if stem}

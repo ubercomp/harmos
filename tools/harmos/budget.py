@@ -11,7 +11,7 @@ from collections import Counter
 
 from . import lang
 from .report import Finding, Result
-from .source import Blob, matches
+from .source import Blob, Kind
 
 PURPOSE = (
     "a system over the budget cannot be held whole, and a system nobody holds whole "
@@ -32,8 +32,7 @@ def comment_mask(tree, size: int) -> bytearray:
 
 
 def measure(blob: Blob) -> tuple[int, int, str]:
-    tree, language = lang.parse(blob.path, blob.data)
-    mask = comment_mask(tree, len(blob.data))
+    mask = comment_mask(blob.tree, len(blob.data))
 
     meaning = 0
     comments = 0
@@ -49,7 +48,7 @@ def measure(blob: Blob) -> tuple[int, int, str]:
             comments += 1
         offset = end + 1
 
-    return meaning, comments, language or "other"
+    return meaning, comments, blob.language or "other"
 
 
 def run(cfg, blobs: list[Blob]) -> Result:
@@ -61,21 +60,17 @@ def run(cfg, blobs: list[Blob]) -> Result:
 
     for blob in blobs:
         meaning, _comments, language = measure(blob)
-        if matches(blob.path, cfg.tests):
+        if blob.kind is Kind.TEST:
             tests += meaning
-            continue
-        if matches(blob.path, cfg.docs):
+        elif blob.kind is Kind.DOC:
             docs += meaning
             counted += meaning
             per_language["documentation"] += meaning
-            continue
-        if matches(blob.path, cfg.generated):
-            continue
-        if matches(blob.path, cfg.optimization):
+        elif blob.kind is Kind.OPTIMIZATION:
             optimization += meaning
-            continue
-        per_language[language] += meaning
-        counted += meaning
+        elif blob.kind is Kind.CODE:
+            per_language[language] += meaning
+            counted += meaning
 
     headroom = cfg.lines - counted
     over_main = counted > cfg.lines

@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from harmos import budget, clones, comments, generate
+from harmos import budget, clones, comments, generate, guide, links, source
 from harmos.config import Config
-from harmos.source import Blob
+from harmos.source import Blob, Kind
 
 
 def config(**overrides) -> Config:
@@ -14,8 +14,30 @@ def config(**overrides) -> Config:
     return cfg
 
 
-def blob(path: str, text: str) -> Blob:
-    return Blob(path, text.encode())
+def blob(path: str, text: str, cfg: Config | None = None) -> Blob:
+    return source.blob(path, text.encode(), cfg or config())
+
+
+def test_kind_is_decided_once_by_precedence():
+    cfg = config(optimization=["src/cache.py"], generated=["src/gen.py"])
+    assert source.kind("tests/test_a.py", cfg) is Kind.TEST
+    assert source.kind("README.md", cfg) is Kind.DOC
+    assert source.kind("src/gen.py", cfg) is Kind.GENERATED
+    assert source.kind("src/cache.py", cfg) is Kind.OPTIMIZATION
+    assert source.kind("src/a.py", cfg) is Kind.CODE
+
+
+def test_blob_is_parsed_once_and_carries_its_tree():
+    parsed = blob("src/a.py", "x = 1\n")
+    assert parsed.language == "python"
+    assert parsed.tree is not None
+    assert blob("notes.unknownext", "hello\n").tree is None
+
+
+def test_checks_agree_on_which_kinds_count():
+    assert clones.KINDS == guide.KINDS == {Kind.CODE, Kind.OPTIMIZATION}
+    assert clones.KINDS | {Kind.TEST} == comments.KINDS
+    assert clones.KINDS | {Kind.DOC} == links.KINDS
 
 
 def kinds(result) -> set[str]:
@@ -56,13 +78,14 @@ def test_budget_fails_over_the_limit():
 
 
 def test_budget_counts_docs_and_exempts_tests():
+    cfg = config(optimization=["src/cache.py"])
     blobs = [
-        blob("src/a.py", "a = 1\n"),
-        blob("src/cache.py", "b = 2\n"),
-        blob("tests/test_a.py", "c = 3\n"),
-        blob("README.md", "# hello\n"),
+        blob("src/a.py", "a = 1\n", cfg),
+        blob("src/cache.py", "b = 2\n", cfg),
+        blob("tests/test_a.py", "c = 3\n", cfg),
+        blob("README.md", "# hello\n", cfg),
     ]
-    result = budget.run(config(optimization=["src/cache.py"]), blobs)
+    result = budget.run(cfg, blobs)
     rows = dict(result.table)
     assert rows["--- meaning"].startswith("2 /")
     assert rows["--- of which documentation"] == "1"

@@ -2,7 +2,8 @@
 
 A comment that repeats its code is a second copy that will drift. A comment that
 narrates history duplicates the commit log, which is accurate and the comment is not.
-Both are the duplication rule applied to prose.
+Both are the duplication rule applied to prose. Tests are audited too: a comment in
+a test drifts like one anywhere else.
 """
 
 from __future__ import annotations
@@ -10,8 +11,9 @@ from __future__ import annotations
 import re
 
 from . import lang
+from .budget import measure
 from .report import Finding, Result
-from .source import Blob, matches
+from .source import Blob, Kind, matches
 
 PURPOSE = (
     "a comment that restates code is a duplicate that drifts; a comment that narrates "
@@ -63,6 +65,8 @@ OBVIOUS = re.compile(
     r"increments?|decrements?|prints?|logs?)\b",
     re.IGNORECASE,
 )
+
+KINDS = frozenset({Kind.CODE, Kind.TEST, Kind.OPTIMIZATION})
 
 TODO = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")
 TODO_REF = re.compile(r"(#\d+|[A-Z][A-Z0-9]+-\d+|https?://)")
@@ -152,18 +156,17 @@ def classify(text: str, following: str, language: str) -> str | None:
 
 
 def audit(blob: Blob) -> tuple[int, list[Finding]]:
-    tree, language = lang.parse(blob.path, blob.data)
-    if tree is None or language is None:
+    if blob.tree is None or blob.language is None:
         return 0, []
 
     total = 0
     findings: list[Finding] = []
-    for node in lang.walk(tree.root_node):
+    for node in lang.walk(blob.tree.root_node):
         if not lang.is_comment(node):
             continue
         total += 1
         text = blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")
-        kind = classify(text, code_after(node, blob.data), language)
+        kind = classify(text, code_after(node, blob.data), blob.language)
         if kind is None:
             continue
         snippet = strip_markers(text)[:90] or text.strip()[:90]
@@ -182,10 +185,8 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
     meaning_lines = 0
     findings: list[Finding] = []
 
-    from .budget import measure
-
     for blob in blobs:
-        if matches(blob.path, cfg.generated) or matches(blob.path, cfg.docs):
+        if blob.kind not in KINDS:
             continue
         meaning, comments, _ = measure(blob)
         meaning_lines += meaning

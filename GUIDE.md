@@ -54,17 +54,18 @@ Read these in order. Each one uses only what came before it.
 `tools/harmos/report.py` first. One `Result` per check, one `Finding` per thing found.
 Every check returns this shape and nothing else, so the renderer is written once.
 
-`tools/harmos/source.py` is the file set: `(path, bytes)` pairs read either from the
-working tree or from the git index. The index is what a pre-commit check must
-measure, because that is the commit being made. Everything downstream consumes a list
-of `Blob` and never touches the filesystem.
+`tools/harmos/lang.py` is the only place that knows anything language-specific. Path to
+grammar, which nodes are comments, which are definitions. Adding a language is a
+one-line change here.
+
+`tools/harmos/source.py` is the file set. Each file is a `Blob` carrying its path, its
+bytes, its kind, and its syntax tree, read either from the working tree or from the
+git index. The index is what a pre-commit check must measure, because that is the
+commit being made. A file is classified and parsed once here, and everything
+downstream consumes a list of `Blob` without touching the filesystem or a parser.
 
 `tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`. Defaults are
 the bundle's rules.
-
-`tools/harmos/lang.py` is the only place that knows anything language-specific. Path to
-grammar, which nodes are comments, which are definitions, and which imports point
-back into the repository. Adding a language is a one-line change here.
 
 Then the six analyses, each independent of the others:
 
@@ -73,7 +74,8 @@ Then the six analyses, each independent of the others:
 - `tools/harmos/clones.py`, duplicated structure and the shape it shares
 - `tools/harmos/generate.py`, regions derived from one source
 - `tools/harmos/links.py`, paths written in prose that must resolve
-- `tools/harmos/guide.py`, this file's coverage and its order
+- `tools/harmos/guide.py`, this file's coverage, and its order against the imports
+  that point back into the repository
 
 `tools/harmos/runner.py` wraps the external formatter, linter and tests, which are
 declared in `harmos.toml` rather than known here.

@@ -16,12 +16,14 @@ from hashlib import blake2b
 
 from . import lang
 from .report import Finding, Result
-from .source import Blob, matches
+from .source import Blob, Kind, matches
 
 PURPOSE = (
     "a model that retrieves one copy edits it and never sees the other, so duplicated "
     "structure is where the next wrong answer comes from"
 )
+
+KINDS = frozenset({Kind.CODE, Kind.OPTIMIZATION})
 
 
 @dataclass(frozen=True)
@@ -66,8 +68,7 @@ def digest(parts: list[str]) -> str:
 
 
 def analyse(blob: Blob, min_nodes: int):
-    tree, language = lang.parse(blob.path, blob.data)
-    if tree is None:
+    if blob.tree is None:
         return [], []
 
     sizes: dict[int, int] = {}
@@ -75,7 +76,7 @@ def analyse(blob: Blob, min_nodes: int):
     candidates = []
     definitions = []
 
-    for node in postorder(tree.root_node):
+    for node in postorder(blob.tree.root_node):
         children = named(node)
         sizes[node.id] = 1 + sum(sizes[c.id] for c in children)
         prints[node.id] = digest([node.type, *(prints[c.id] for c in children)])
@@ -91,7 +92,7 @@ def analyse(blob: Blob, min_nodes: int):
         if size >= min_nodes:
             candidates.append((prints[node.id], span, node))
         if lang.is_definition(node) and size >= min_nodes // 2:
-            definitions.append((span, node, language))
+            definitions.append((span, node))
 
     return candidates, definitions
 
@@ -182,7 +183,7 @@ def exact_groups(candidates, cfg) -> list[Finding]:
 def similar_pairs(definitions, cfg, covered: set[str]) -> list[Finding]:
     sized = [
         (span, node, blob, trigrams(node))
-        for span, node, blob, _language in definitions
+        for span, node, blob in definitions
         if span.last_line - span.first_line + 1 >= cfg.clone_min_similar_lines
     ]
     sized.sort(key=lambda item: item[0].size)
@@ -219,15 +220,11 @@ def run(cfg, blobs: list[Blob]) -> Result:
     candidates = []
     definitions = []
     for blob in blobs:
-        if matches(blob.path, cfg.tests) or matches(blob.path, cfg.generated):
-            continue
-        if matches(blob.path, cfg.docs):
-            continue
-        if matches(blob.path, cfg.allow_clones):
+        if blob.kind not in KINDS or matches(blob.path, cfg.allow_clones):
             continue
         found, defs = analyse(blob, cfg.clone_min_nodes)
         candidates.extend((f, s, n, blob) for f, s, n in found)
-        definitions.extend((s, n, blob, language) for s, n, language in defs)
+        definitions.extend((s, n, blob) for s, n in defs)
 
     identical = exact_groups(candidates, cfg)
     covered = {

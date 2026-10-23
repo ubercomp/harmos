@@ -13,16 +13,89 @@ in terms of what the reader already has, applied to a dependency graph.
 
 from __future__ import annotations
 
+import re
+
 from . import lang
 from .report import Finding, Result
-from .source import Blob, git, matches
+from .source import Blob, Kind, git, matches
 
 PURPOSE = (
     "a system with no stated reading order is understood by whoever has already read "
     "it, which is a dependence rather than a document"
 )
 
+KINDS = frozenset({Kind.CODE, Kind.OPTIMIZATION})
+
 SUFFIXES = ("", ".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".go", "/index.ts", "/__init__.py")
+
+IMPORT_TYPES = frozenset(
+    {
+        "import_statement",
+        "import_from_statement",
+        "import_declaration",
+        "use_declaration",
+    }
+)
+
+RELATIVE_PY = re.compile(r"^\s*from\s+(\.+)([A-Za-z0-9_.]*)\s+import\s+(.*)$", re.DOTALL)
+RELATIVE_JS = re.compile(r"""['"](\.{1,2}/[^'"]*)['"]""")
+
+
+def _normalize(parts: list[str]) -> str:
+    out: list[str] = []
+    for part in parts:
+        if part in {"", "."}:
+            continue
+        if part == "..":
+            if out:
+                out.pop()
+            continue
+        out.append(part)
+    return "/".join(out)
+
+
+def _python(text: str, directory: str) -> set[str]:
+    found = RELATIVE_PY.match(text)
+    if not found:
+        return set()
+    dots, module, names = found.groups()
+    base = directory.split("/") if directory else []
+    for _ in range(len(dots) - 1):
+        if base:
+            base.pop()
+    if module:
+        return {_normalize([*base, *module.split(".")])}
+    plain = re.sub(r"[()\s]", "", names).split(",")
+    return {_normalize([*base, name.split("as")[0]]) for name in plain if name}
+
+
+def _javascript(text: str, directory: str) -> set[str]:
+    return {
+        _normalize([*directory.split("/"), *target.split("/")])
+        for target in RELATIVE_JS.findall(text)
+    }
+
+
+def import_targets(blob: Blob) -> set[str]:
+    """Repo-relative stems this file imports from inside the repository.
+
+    Covers the toolchains the rules mandate, Python and TypeScript, and only
+    relative imports, which are the ones a reading order depends on.
+    """
+    if blob.tree is None or blob.language is None:
+        return set()
+    directory = blob.path.rsplit("/", 1)[0] if "/" in blob.path else ""
+
+    out: set[str] = set()
+    for node in lang.walk(blob.tree.root_node):
+        if node.type not in IMPORT_TYPES:
+            continue
+        text = blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")
+        if blob.language == "python":
+            out |= _python(text, directory)
+        elif blob.language in {"typescript", "tsx", "javascript"}:
+            out |= _javascript(text, directory)
+    return {stem for stem in out if stem}
 
 
 def positions(text: str, paths: list[str]) -> dict[str, int]:
@@ -38,12 +111,7 @@ def positions(text: str, paths: list[str]) -> dict[str, int]:
 
 def counted(cfg, blobs: list[Blob]) -> list[Blob]:
     return [
-        blob
-        for blob in blobs
-        if not matches(blob.path, cfg.tests)
-        and not matches(blob.path, cfg.generated)
-        and not matches(blob.path, cfg.docs)
-        and not matches(blob.path, cfg.guide_exempt)
+        blob for blob in blobs if blob.kind in KINDS and not matches(blob.path, cfg.guide_exempt)
     ]
 
 
@@ -112,7 +180,7 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
         here = position.get(blob.path)
         if here is None:
             continue
-        for stem in lang.import_targets(blob.path, blob.data):
+        for stem in import_targets(blob):
             target = resolve(stem, present)
             if target is None or target == blob.path:
                 continue
