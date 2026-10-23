@@ -1,13 +1,17 @@
 """Lines of meaning against the budget.
 
-Meaning is a line with content that is not a comment, measured from the syntax tree
-so that a comment is a comment in every language. Optimizations are counted in their
-own column, because the system must run with them off.
+Meaning is a line with content that is not a comment and not a test, measured from the
+syntax tree so that a comment is a comment and a test is a test in every language. A
+test file is one the policy's patterns name; a test inside a source file is found from
+the tree, wherever it sits. Both are shown and neither consumes the budget.
+Optimizations are counted in their own column, because the system must run with them
+off.
 """
 
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
 
 from . import lang
 from .report import Finding, Result
@@ -19,58 +23,73 @@ PURPOSE = (
 )
 
 
-def comment_mask(tree, size: int) -> bytearray:
-    mask = bytearray(size)
-    if tree is None:
-        return mask
-    for node in lang.walk(tree.root_node):
-        if lang.is_comment(node):
-            start = min(node.start_byte, size)
-            end = min(node.end_byte, size)
-            mask[start:end] = b"\x01" * (end - start)
-    return mask
+@dataclass(frozen=True)
+class Count:
+    meaning: int
+    comments: int
+    tests: int
+    language: str
 
 
-def measure(blob: Blob) -> tuple[int, int, str]:
-    mask = comment_mask(blob.tree, len(blob.data))
+def mask(ranges, size: int) -> bytearray:
+    out = bytearray(size)
+    for start, end in ranges:
+        start, end = min(start, size), min(end, size)
+        out[start:end] = b"\x01" * (end - start)
+    return out
 
-    meaning = 0
-    comments = 0
+
+def measure(blob: Blob) -> Count:
+    size = len(blob.data)
+    if blob.tree is None:
+        comment = tests = bytearray(size)
+    else:
+        nodes = [n for n in lang.walk(blob.tree.root_node) if lang.is_comment(n)]
+        comment = mask(((n.start_byte, n.end_byte) for n in nodes), size)
+        tests = mask(lang.test_spans(blob.tree, blob.language), size)
+
+    meaning = comments = inline = 0
     offset = 0
     for line in blob.data.split(b"\n"):
-        end = offset + len(line)
-        visible = bytes(
-            byte for position, byte in enumerate(line, start=offset) if not mask[position]
-        )
-        if visible.strip():
+        visible = [
+            position
+            for position, byte in enumerate(line, start=offset)
+            if not comment[position] and not chr(byte).isspace()
+        ]
+        if not visible:
+            comments += bool(line.strip())
+        elif all(tests[position] for position in visible):
+            inline += 1
+        else:
             meaning += 1
-        elif line.strip():
-            comments += 1
-        offset = end + 1
+        offset += len(line) + 1
 
-    return meaning, comments, blob.language or "other"
+    return Count(meaning, comments, inline, blob.language or "other")
 
 
 def run(cfg, blobs: list[Blob]) -> Result:
     per_language: Counter[str] = Counter()
     optimization = 0
-    tests = 0
+    by_path = 0
+    inline = 0
     docs = 0
     counted = 0
 
     for blob in blobs:
-        meaning, _comments, language = measure(blob)
+        count = measure(blob)
         if blob.kind is Kind.TEST:
-            tests += meaning
+            by_path += count.meaning + count.tests
         elif blob.kind is Kind.DOC:
-            docs += meaning
-            counted += meaning
-            per_language["documentation"] += meaning
+            docs += count.meaning
+            counted += count.meaning
+            per_language["documentation"] += count.meaning
         elif blob.kind is Kind.OPTIMIZATION:
-            optimization += meaning
+            optimization += count.meaning
+            inline += count.tests
         elif blob.kind is Kind.CODE:
-            per_language[language] += meaning
-            counted += meaning
+            per_language[count.language] += count.meaning
+            counted += count.meaning
+            inline += count.tests
 
     headroom = cfg.lines - counted
     over_main = counted > cfg.lines
@@ -83,8 +102,10 @@ def run(cfg, blobs: list[Blob]) -> Result:
         table.append(("--- optimization", f"{optimization} / {cfg.optimization_lines}"))
     if docs:
         table.append(("--- of which documentation", str(docs)))
-    if tests:
-        table.append(("--- tests (uncounted)", str(tests)))
+    if by_path:
+        table.append(("--- tests by path (uncounted)", str(by_path)))
+    if inline:
+        table.append(("--- tests inline (uncounted)", str(inline)))
 
     findings = []
     if over_main:

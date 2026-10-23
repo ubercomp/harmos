@@ -1,12 +1,13 @@
 """Extension to grammar, and the one place that knows anything language-specific.
 
-Maps a path to a tree-sitter parser and classifies nodes as comment, docstring or
-definition. Every other check reads structure through here, so adding a language is
-a single-table change.
+Maps a path to a tree-sitter parser and classifies nodes as comment, docstring,
+definition or test. Every other check reads structure through here, so adding a
+language is a single-table change.
 """
 
 from __future__ import annotations
 
+import re
 from functools import cache
 
 EXTENSIONS: dict[str, str] = {
@@ -158,3 +159,119 @@ def walk(node):
         current = stack.pop()
         yield current
         stack.extend(reversed(current.children))
+
+
+RUST_TEST_ATTRIBUTE = re.compile(
+    rb"#!?\[\s*(cfg\s*\(\s*test\s*\)|test\b|\w+::test\b|rstest\b|bench\b)"
+)
+SCRIPT_TEST_CALLS = frozenset({"describe", "it", "test", "suite", "bench"})
+PYTHON_RUNNERS = (b"unittest.main(", b"doctest.testmod(", b"pytest.main(")
+DOCTEST_PROMPT = (">>>", "...")
+
+
+def _item_after(node):
+    following = node.next_named_sibling
+    while following is not None and (following.type == "attribute_item" or is_comment(following)):
+        following = following.next_named_sibling
+    return following
+
+
+def _rust_tests(root) -> list[tuple[int, int]]:
+    spans = []
+    for node in walk(root):
+        if node.type == "inner_attribute_item" and RUST_TEST_ATTRIBUTE.match(node.text):
+            spans.append((root.start_byte, root.end_byte))
+        if node.type == "attribute_item" and RUST_TEST_ATTRIBUTE.match(node.text):
+            item = _item_after(node)
+            spans.append((node.start_byte, (item or node).end_byte))
+    return spans
+
+
+def _script_tests(root) -> list[tuple[int, int]]:
+    spans = []
+    for node in walk(root):
+        if node.type == "expression_statement":
+            call = next((c for c in node.children if c.is_named), None)
+            if call is not None and call.type == "call_expression":
+                callee = call.child_by_field_name("function")
+                while callee is not None and callee.type == "member_expression":
+                    callee = callee.child_by_field_name("object")
+                if callee is not None and callee.text.decode() in SCRIPT_TEST_CALLS:
+                    spans.append((node.start_byte, node.end_byte))
+        if node.type == "if_statement":
+            condition = node.child_by_field_name("condition")
+            if condition is not None and b"import.meta.vitest" in condition.text:
+                spans.append((node.start_byte, node.end_byte))
+    return spans
+
+
+def _doctest_lines(node) -> list[tuple[int, int]]:
+    spans = []
+    offset = node.start_byte
+    example = False
+    for raw in node.text.split(b"\n"):
+        text = raw.strip().decode("utf-8", "replace")
+        if text.startswith(DOCTEST_PROMPT):
+            example = True
+            spans.append((offset, offset + len(raw)))
+        elif example and text and not text.startswith(('"""', "'''")):
+            spans.append((offset, offset + len(raw)))
+        else:
+            example = False
+        offset += len(raw) + 1
+    return spans
+
+
+def _python_tests(root) -> list[tuple[int, int]]:
+    spans = []
+    for node in walk(root):
+        name = node.child_by_field_name("name")
+        if (
+            node.type == "function_definition"
+            and name is not None
+            and name.text.startswith(b"test")
+        ):
+            whole = (
+                node.parent
+                if node.parent is not None and node.parent.type == "decorated_definition"
+                else node
+            )
+            spans.append((whole.start_byte, whole.end_byte))
+        if node.type == "class_definition" and name is not None:
+            bases = node.child_by_field_name("superclasses")
+            if name.text.startswith(b"Test") or (bases is not None and b"TestCase" in bases.text):
+                spans.append((node.start_byte, node.end_byte))
+        if node.type == "if_statement":
+            condition = node.child_by_field_name("condition")
+            body = node.child_by_field_name("consequence")
+            if (
+                condition is not None
+                and b"__name__" in condition.text
+                and body is not None
+                and any(runner in body.text for runner in PYTHON_RUNNERS)
+            ):
+                spans.append((node.start_byte, node.end_byte))
+        if node.type == "string":
+            spans.extend(_doctest_lines(node))
+    return spans
+
+
+def test_spans(tree, language: str) -> list[tuple[int, int]]:
+    """Byte ranges that are test code wherever they sit in a source file.
+
+    Rust: a `#[cfg(test)]` or `#[test]` item, or a file under `#![cfg(test)]`. Zig: a
+    `test` block. TypeScript and JavaScript: a `describe`, `it`, `test`, `suite` or
+    `bench` call at statement level, and an `if (import.meta.vitest)` block. Python: a
+    function named `test...`, a class named `Test...` or deriving from `TestCase`, a
+    doctest example with its output, and a `__main__` block that calls a test runner.
+    """
+    root = tree.root_node
+    if language == "rust":
+        return _rust_tests(root)
+    if language == "zig":
+        return [(n.start_byte, n.end_byte) for n in walk(root) if n.type == "TestDecl"]
+    if language in {"typescript", "tsx", "javascript"}:
+        return _script_tests(root)
+    if language == "python":
+        return _python_tests(root)
+    return []

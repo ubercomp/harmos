@@ -150,9 +150,14 @@ machine output. `harmos config` prints the resolved policy.
 
 **Lines of meaning** are non-blank, non-comment lines, measured from the syntax tree
 so a comment is a comment in every language. Tests, documentation and generated code
-are counted and shown but do not consume the budget. Optimizations have their own
-column, because the system must run with them off. A Python docstring is meaning,
-since it is the contract of what it opens, and the comment audit reads it anyway.
+are counted and shown but do not consume the budget. A test is a file the policy's
+patterns name, or test code found from the tree wherever it sits: a Rust `#[cfg(test)]`
+module or `#[test]` function, a Zig `test` block, a `describe`, `it` or `test` call or
+an `import.meta.vitest` block in TypeScript, and in Python a `test` function, a `Test`
+class, a doctest, or a `__main__` block that calls a test runner. The two are shown as
+separate columns. Optimizations have their own column, because the system must run
+with them off. A Python docstring is meaning, since it is the contract of what it
+opens, and the comment audit reads it anyway.
 
 **Clones** are found by hashing structure with identifiers, literals and operators
 normalized away, so a renamed copy still matches. Near-identical definitions are caught by

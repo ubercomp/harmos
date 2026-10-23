@@ -186,9 +186,9 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
     for blob in blobs:
         if blob.kind not in KINDS:
             continue
-        meaning, comments, _ = measure(blob)
-        meaning_lines += meaning
-        comment_lines += comments
+        count = measure(blob)
+        meaning_lines += count.meaning + count.tests
+        comment_lines += count.comments
         if matches(blob.path, cfg.allow_comments):
             continue
         if scope is not None and blob.path not in scope:

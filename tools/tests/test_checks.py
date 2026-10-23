@@ -83,8 +83,8 @@ def test_budget_counts_meaning_not_comments_or_blanks():
 
 def test_budget_counts_trailing_comment_lines_as_meaning():
     text = "x = 1  # because the protocol requires a non-zero seed\n"
-    meaning, comment_only, language = budget.measure(blob("src/a.py", text))
-    assert (meaning, comment_only, language) == (1, 0, "python")
+    count = budget.measure(blob("src/a.py", text))
+    assert (count.meaning, count.comments, count.language) == (1, 0, "python")
 
 
 def test_budget_fails_over_the_limit():
@@ -107,7 +107,7 @@ def test_budget_counts_docs_and_exempts_tests():
     assert rows["--- meaning"].startswith("2 /")
     assert rows["--- of which documentation"] == "1"
     assert rows["--- optimization"].startswith("1 /")
-    assert rows["--- tests (uncounted)"] == "1"
+    assert rows["--- tests by path (uncounted)"] == "1"
     assert rows["documentation"] == "1"
 
 
@@ -198,8 +198,8 @@ def test_comments_audit_docstrings_like_comments():
 
 
 def test_docstrings_are_meaning_for_the_budget():
-    meaning, comment_only, _ = budget.measure(blob("src/a.py", DOCSTRINGS))
-    assert (meaning, comment_only) == (10, 0)
+    count = budget.measure(blob("src/a.py", DOCSTRINGS))
+    assert (count.meaning + count.tests, count.comments) == (10, 0)
 
 
 def test_comments_fails_on_ratio_alone():
@@ -336,8 +336,7 @@ def test_clones_skips_tests_and_docs():
     ],
 )
 def test_budget_identifies_many_languages(path, text, language):
-    _meaning, _comments, detected = budget.measure(blob(path, text))
-    assert detected == language
+    assert budget.measure(blob(path, text)).language == language
 
 
 def test_typescript_comments_and_clones_work():
@@ -356,8 +355,8 @@ def test_a_language_the_grammar_pack_lacks_raises():
 
 
 def test_unknown_extension_counts_lines_without_a_grammar():
-    meaning, comment_only, language = budget.measure(blob("a.unknownext", "hello\n\n"))
-    assert (meaning, comment_only, language) == (1, 0, "other")
+    count = budget.measure(blob("a.unknownext", "hello\n\n"))
+    assert (count.meaning, count.comments, count.language) == (1, 0, "other")
 
 
 SCRIPT_HEADER = '''#!/usr/bin/env -S uv run --script
@@ -692,3 +691,54 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
         "harmos.toml",
         "harmos.toml:budget.lines",
     ]
+
+
+INLINE_TESTS = {
+    "a.rs": (
+        "fn a() {}\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n"
+        "    fn t() {}\n}\n#[test]\n#[should_panic]\nfn lone() {}\n",
+        1,
+        9,
+    ),
+    "a.zig": (
+        'const std = @import("std");\nfn add(a: i32, b: i32) i32 {\n    return a + b;\n}\n'
+        'test "add" {\n    try std.testing.expect(add(1, 2) == 3);\n}\n',
+        4,
+        3,
+    ),
+    "a.ts": (
+        "export function f() {\n  return 1;\n}\n"
+        "describe('f', () => {\n  it('works', () => {});\n});\n"
+        "test.skip('x', () => {});\n"
+        "if (import.meta.vitest) {\n  const { it } = import.meta.vitest;\n}\n",
+        3,
+        7,
+    ),
+    "a.py": (
+        'def f():\n    """Add.\n\n    >>> f()\n    1\n    """\n    return 1\n\n\n'
+        "def test_f():\n    assert f() == 1\n\n\n"
+        "class TestF:\n    def test_x(self):\n        pass\n\n\n"
+        '@fixture\ndef testing_tool():\n    return 2\n\n\nif __name__ == "__main__":\n'
+        "    import doctest\n\n    doctest.testmod()\n",
+        4,
+        13,
+    ),
+    "main.py": ('def main():\n    pass\n\n\nif __name__ == "__main__":\n    main()\n', 4, 0),
+}
+
+
+@pytest.mark.parametrize(
+    ("path", "text", "meaning", "tests"), [(k, *v) for k, v in INLINE_TESTS.items()]
+)
+def test_inline_tests_are_found_from_the_tree(path, text, meaning, tests):
+    count = budget.measure(blob(f"src/{path}", text))
+    assert (count.meaning, count.tests) == (meaning, tests)
+
+
+def test_budget_shows_inline_tests_in_their_own_column():
+    rust, *_ = INLINE_TESTS["a.rs"]
+    blobs = [blob("src/a.rs", rust), blob("tests/test_a.py", "x = 1\n")]
+    rows = dict(budget.run(config(), blobs).table)
+    assert rows["rust"] == "1"
+    assert rows["--- tests inline (uncounted)"] == "9"
+    assert rows["--- tests by path (uncounted)"] == "1"

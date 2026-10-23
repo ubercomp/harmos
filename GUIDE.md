@@ -59,8 +59,8 @@ Read these in order. Each one uses only what came before it.
 Every check returns this shape and nothing else, so the renderer is written once.
 
 `tools/harmos/lang.py` is the only place that knows anything language-specific. Path to
-grammar, which nodes are comments, which are definitions. Adding a language is a
-one-line change here.
+grammar, which nodes are comments, which are definitions, which spans are tests. Adding
+a language is a one-line change here.
 
 `tools/harmos/source.py` is the file set. Each file is a `Blob` carrying its path, its
 bytes, its kind, and its syntax tree, read either from the working tree or from the
