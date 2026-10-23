@@ -85,7 +85,7 @@ Two further notes on composing bundles:
 
 - **Keep the always-on part to one page each.** Two bundles loading ten rule files
   apiece would fill the context between them and contradict each other where they
-  overlap. That is why `rules/00-core.md` exists and the other nine are read on
+  overlap. That is why `rules/00-core.md` exists and the rest are read on
   demand. Pass `--all-rules` to load everything.
 - **Rules cannot ship inside a plugin.** They have to be a file under
   `~/.claude/rules/` or an `@` import in a `CLAUDE.md`, which is what the installer
@@ -159,10 +159,11 @@ A fresh clone has none of this. Stealth is per machine, by construction.
     harmos survey
 
 prints what the checks measure and three things they do not: lines by directory, the
-import graph with its cycles, orphans and most-depended-on files and a reading order
-derived from it, and each declared dependency with the files that import it. It ends
-with the baseline the policy should start from, so that the gate passes on the untouched
-system and only ratchets down. The `harmos-adopt` skill turns that into a dated plan.
+import graph for Python and TypeScript with its cycles, orphans and most-depended-on
+files and a reading order derived from it, and each declared dependency with the
+files that import it. It ends with the baseline the policy should start from, so that
+the gate passes on the untouched system and only ratchets down. The `harmos-adopt`
+skill turns that into a dated plan.
 
 ## The checks
 
@@ -177,7 +178,7 @@ the run; the analyses after them all run and report together.
 | `stealth` | in stealth only: fails if any file in the tree names the tool |
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists |
-| `guide` | checks that `GUIDE.md` covers every counted file, in an order the imports allow, and changes when files do |
+| `guide` | checks that `GUIDE.md` covers every counted file, in an order the Python and TypeScript imports allow, and changes when files do |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
 | `budget` | counts lines of meaning against 20,000 |
@@ -260,12 +261,20 @@ that says why; see `rules/05-constitution.md`.
 
 ## Development
 
+Once per clone, because the setting is not versioned:
+
+```sh
+git config core.hooksPath .git-hooks
+```
+
+Then:
+
 ```sh
 uv run --project tools pytest -q
 uv run --project tools ruff check harmos tests
 harmos check
 ```
 
-The bundle is subject to its own rules. `harmos check` runs over `rules/`, `skills/`
-and `tools/` exactly as it runs over any project, and the generated regions in this
+The bundle is subject to its own rules. `harmos check` runs over this repository
+exactly as it runs over any project, and the generated regions in this
 file are produced by the spec in `harmos.toml`.

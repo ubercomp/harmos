@@ -29,17 +29,17 @@ prose is true; the checks settle what a machine can settle and say so.
 | policy | a project's `harmos.toml`: thresholds, which paths count as what, and the commands to run |
 | blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index |
 | kind | what a blob is for the checks: code, test, doc, generated or optimization, decided once from the policy; test lines inside a code file are found from the tree |
-| check | a pure function from policy and blobs to a result: budget, comments, clones, generate, links, guide, amendments |
+| check | a function from the policy and an input to a result: budget, comments, clones, generate, links, stealth and guide take the blobs; guide on the index and amendments also read the staged diff from git |
 | gate | `harmos check`: the steps in order, run by the pre-commit hook on the index; a step is a check or one of the declared commands for format, lint and test |
 | result | what a step returns: whether it passed, a headline, its findings, its purpose and what to do |
 | finding | one thing a step found: where, what, and which kind of failure |
 | shape | a subtree with identifiers, literals and operators removed; what the clone check hashes and compares |
 | generated region | a stretch of a file derived from other files by a spec in the policy, marked so nobody edits it by hand |
-| reading order | `GUIDE.md`: every counted file named, in an order the imports allow |
+| reading order | `GUIDE.md`: every counted file named, in an order the Python and TypeScript imports allow; other languages are parsed but not graphed |
 | amendment | a change to a governed path: a rule, the hook, or a value in the policy |
 | allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, or an `[[allow]]` entry in the policy when the tree must not name the tool; added only on the user's instruction, listed by the gate |
 | stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them; the policy is then local, and the tree is checked for any trace of the tool |
-| survey | the measurements of a system before it is under the rules: lines by directory, the import graph with its cycles and orphans, dependencies by import sites, and a reading order to start the guide from |
+| survey | the measurements of a system before it is under the rules: lines by directory, the Python and TypeScript import graph with its cycles and orphans, dependencies by import sites, and a reading order to start the guide from |
 
 ## 3. Layers
 
@@ -49,7 +49,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | `tools/harmos/report.py`, rendering | 1 | |
 | `tools/harmos/config.py` | 1, after one read of the policy file | |
 | `tools/harmos/source.py` | reads git and the filesystem at the boundary, then 1 | the files have to come from somewhere; git is asked once and the answer is a value |
-| `tools/harmos/amendments.py` | reads git, then 1 | the staged diff is the input |
+| `tools/harmos/amendments.py`, and `tools/harmos/guide.py` on the index | reads git, then 1 | the staged diff is the input |
 | `tools/harmos/runner.py`, the format step | 4, the working tree is shared mutable state | a formatter rewrites files; the step measures what it left against the index |
 | `tools/harmos/generate.py` with `--write`, `tools/harmos/sources.py` with `--fetch` | writes at the boundary, only on an explicit flag | the gate itself never writes |
 | `tools/harmos/cli.py` | composition and exit code | |
@@ -60,8 +60,10 @@ There is no concurrency. Each run is one process that reads, computes and prints
 
 What must be correct is small: that the index is what gets measured when `--staged`
 is passed, that every declared step runs in the declared order, that a failed step
-produces a non-zero exit, and that the generator is a fixed point. Those are tested,
-and the hook is two lines so there is nothing between git and the gate to be wrong.
+produces a non-zero exit, and that the generator is a fixed point. The fixed point and
+the format step's use of the index are tested; the step order, the exit code and the
+index reader are exercised only by running the command. The hook is two lines, so
+there is nothing between git and the gate to be wrong.
 
 What is allowed to be wrong is every heuristic: the comment classifier's regular
 expressions, the clone similarity, the guide's substring coverage, the reference
@@ -81,7 +83,7 @@ is the supervisor, and every run is a restart from a known state.
 ## 5. Budget
 
 The limit is 20,000 lines of meaning for the bundle, documentation included, and
-`harmos budget` prints the count. Roughly a fifth is spent, and more than half of that
+`harmos budget` prints the count. Roughly a quarter is spent, and more than half of that
 is documentation, which is the right proportion for a bundle whose product is rules.
 
 Outside the count, each by a declared rule in the policy or its defaults:

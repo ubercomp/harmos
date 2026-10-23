@@ -4,7 +4,8 @@ What to read to understand this bundle, in the order that makes each part follow
 the one before. Nothing here is read before something it depends on, which `harmos
 guide` enforces against the import graph.
 
-About an hour for the whole thing.
+About four hours for the whole thing. The principles and the rules are the first two,
+the code and its tests the second two.
 
 ## 1. What it is for
 
@@ -27,8 +28,7 @@ nothing else you will still behave correctly most of the time.
 `rules/05-constitution.md` next, because it says who may change the rest and what
 ratifies a change. It outranks every other rule.
 
-Then the rest, in the order they are numbered. Each is one page and each names the
-part of `PRINCIPLES.md` it comes from:
+Then the rest, in the order they are numbered:
 
 - `rules/10-commit.md`, the commit loop and what may not appear in history
 - `rules/15-exposition.md`, artifacts as standalone exposition
@@ -74,15 +74,17 @@ downstream consumes a list of `Blob` without touching the filesystem or a parser
 `tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`, or from
 under the git directory in stealth. Defaults are the bundle's rules.
 
-Then the eight analyses, each independent of the others:
+Then the eight analyses. Each reads only the files above it, and `comments` reads the
+measure in `budget`:
 
 - `tools/harmos/budget.py`, lines of meaning per language against the limit
 - `tools/harmos/comments.py`, how many comments and which say nothing
 - `tools/harmos/clones.py`, duplicated structure and the shape it shares
 - `tools/harmos/generate.py`, regions derived from one source
 - `tools/harmos/links.py`, paths written in prose that must resolve
-- `tools/harmos/guide.py`, this file's coverage, and its order against the imports
-  that point back into the repository
+- `tools/harmos/guide.py`, this file's coverage, its order against the Python and
+  TypeScript imports that point back into the repository, and, on the index, whether
+  a commit that adds or removes a file touches it
 - `tools/harmos/amendments.py`, changes to the rules, the hook and the policy file,
   listed for whoever commits
 - `tools/harmos/stealth.py`, that the tree names nothing when the policy is hidden
