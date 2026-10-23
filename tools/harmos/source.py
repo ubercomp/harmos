@@ -40,9 +40,10 @@ class Blob:
     tree: Tree | None
 
 
-def git(root: Path, *args: str) -> str:
+def git(root: Path, *args: str, stdin: str = "") -> str:
     out = subprocess.run(
         ["git", "-C", str(root), *args],
+        input=stdin.encode(),
         capture_output=True,
         check=True,
     )
@@ -88,18 +89,25 @@ def blob(path: str, data: bytes, cfg) -> Blob:
     return Blob(path, data, kind(path, cfg), language, tree)
 
 
-def worktree(root: Path) -> Iterator[tuple[str, bytes]]:
+def worktree_paths(root: Path) -> list[str]:
     listing = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
-    for path in filter(None, listing.split("\0")):
+    return [
+        path
+        for path in filter(None, listing.split("\0"))
+        if (root / path).is_file() and not (root / path).is_symlink()
+    ]
+
+
+def worktree(root: Path) -> Iterator[tuple[str, bytes]]:
+    for path in worktree_paths(root):
         full = root / path
-        if not full.is_file() or full.is_symlink():
-            continue
         if full.stat().st_size > MAX_BYTES:
             continue
         yield path, full.read_bytes()
 
 
-def index(root: Path) -> Iterator[tuple[str, bytes]]:
+def index_entries(root: Path) -> list[tuple[str, str]]:
+    """Every regular file in the index as (path, blob sha)."""
     listing = git(root, "ls-files", "--stage", "-z")
     entries = []
     for line in filter(None, listing.split("\0")):
@@ -108,7 +116,20 @@ def index(root: Path) -> Iterator[tuple[str, bytes]]:
         if mode in {"160000", "120000"}:
             continue
         entries.append((path, sha))
+    return entries
 
+
+def digests(root: Path, paths: list[str]) -> dict[str, str]:
+    """Blob sha of each path as it is in the working tree, for the ones that exist."""
+    present = [path for path in paths if (root / path).is_file()]
+    if not present:
+        return {}
+    shas = git(root, "hash-object", "--stdin-paths", stdin="\n".join(present) + "\n").split()
+    return dict(zip(present, shas, strict=True))
+
+
+def index(root: Path) -> Iterator[tuple[str, bytes]]:
+    entries = index_entries(root)
     if not entries:
         return
 

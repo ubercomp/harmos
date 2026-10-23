@@ -65,8 +65,8 @@ def _python(text: str, directory: str) -> set[str]:
             base.pop()
     if module:
         return {_normalize([*base, *module.split(".")])}
-    plain = re.sub(r"[()\s]", "", names).split(",")
-    return {_normalize([*base, name.split("as")[0]]) for name in plain if name}
+    items = re.sub(r"[()]", " ", names).split(",")
+    return {_normalize([*base, item.split()[0]]) for item in items if item.strip()}
 
 
 def _javascript(text: str, directory: str) -> set[str]:
@@ -123,18 +123,21 @@ def resolve(stem: str, present: set[str]) -> str | None:
     return None
 
 
-def structural_changes(cfg) -> list[str]:
-    listing = git(cfg.root, "diff", "--cached", "--name-status", "-z")
+def added_or_removed(listing: str) -> list[str]:
+    """Paths whose existence a staged `git diff --name-status -z` changes: added,
+    deleted, or the new name of a rename."""
     fields = [part for part in listing.split("\0") if part]
     out = []
     index = 0
     while index < len(fields) - 1:
         status = fields[index]
-        path = fields[index + 1]
-        step = 3 if status.startswith("R") else 2
-        if status[0] in {"A", "D", "R"}:
-            out.append(path)
-        index += step
+        if status.startswith("R"):
+            out.append(fields[index + 2])
+            index += 3
+            continue
+        if status[0] in {"A", "D"}:
+            out.append(fields[index + 1])
+        index += 2
     return out
 
 
@@ -195,7 +198,7 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
                 )
 
     if staged:
-        changed = structural_changes(cfg)
+        changed = added_or_removed(git(cfg.root, "diff", "--cached", "--name-status", "-z"))
         structural = [p for p in changed if p in present or not p.startswith("docs/")]
         if structural and cfg.guide not in changed:
             findings.append(

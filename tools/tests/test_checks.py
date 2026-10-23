@@ -1,8 +1,9 @@
+import sys
 from pathlib import Path
 
 import pytest
 
-from harmos import budget, clones, comments, generate, guide, links, source
+from harmos import budget, clones, comments, generate, guide, links, runner, source
 from harmos.config import Config
 from harmos.source import Blob, Kind
 
@@ -434,3 +435,98 @@ def test_generate_applies_two_specs_to_one_file():
 
 def test_generate_is_quiet_with_no_specs():
     assert generate.run(config(), []).ok
+
+
+def test_import_targets_resolve_relative_python_and_javascript():
+    assert guide.import_targets(blob("tools/x/a.py", "from .budget import measure\n")) == {
+        "tools/x/budget"
+    }
+    grouped = "from . import (\n    measure,\n    base as b,\n)\n"
+    assert guide.import_targets(blob("tools/x/a.py", grouped)) == {
+        "tools/x/measure",
+        "tools/x/base",
+    }
+    assert guide.import_targets(blob("pkg/sub/x.py", "from ..top import y\n")) == {"pkg/top"}
+    scripts = "import { f } from './b';\nimport g from '../c/d';\n"
+    assert guide.import_targets(blob("src/a.ts", scripts)) == {"src/b", "c/d"}
+
+
+def test_guide_requires_coverage_and_order():
+    blobs = [
+        blob("GUIDE.md", "Read `src/a.py` then `src/b.py`.\n"),
+        blob("src/a.py", "from .b import x\n"),
+        blob("src/b.py", "x = 1\n"),
+        blob("src/c.py", "y = 2\n"),
+    ]
+    result = guide.run(config(), blobs)
+    assert not result.ok
+    assert {(f.where, f.kind) for f in result.findings} == {
+        ("src/a.py", "out-of-order"),
+        ("src/c.py", "uncovered"),
+    }
+
+
+def test_guide_passes_when_the_order_follows_the_imports():
+    blobs = [
+        blob("GUIDE.md", "Read `src/b.py` then `src/a.py`.\n"),
+        blob("src/a.py", "from .b import x\n"),
+        blob("src/b.py", "x = 1\n"),
+    ]
+    assert guide.run(config(), blobs).ok
+
+
+def test_guide_reports_a_missing_guide_and_honours_exemptions():
+    assert "missing" in kinds(guide.run(config(), [blob("src/a.py", "x = 1\n")]))
+    blobs = [blob("GUIDE.md", "Nothing to read.\n"), blob("src/a.py", "x = 1\n")]
+    assert guide.run(config(guide_exempt=["src/a.py"]), blobs).ok
+
+
+def test_added_or_removed_reads_name_status():
+    listing = "A\0src/new.py\0M\0src/old.py\0R100\0src/from.py\0src/to.py\0D\0gone.py\0"
+    assert guide.added_or_removed(listing) == ["src/new.py", "src/to.py", "gone.py"]
+
+
+def test_links_reports_dangling_references_only_for_declared_patterns():
+    cfg = config(must_resolve=["rules/*.md", "src/*"])
+    blobs = [
+        blob("rules/a.md", "See `rules/b.md`, `src/x.py`, `src/` and `other/z.md`.\n"),
+        blob("rules/b.md", "# B\n"),
+        blob("src/y.py", "x = 1\n"),
+    ]
+    result = links.run(cfg, blobs)
+    assert [(f.where, f.what) for f in result.findings] == [
+        ("rules/a.md:1", "src/x.py does not exist")
+    ]
+    assert links.run(config(), blobs).ok
+
+
+FORMATTER = (
+    f"{sys.executable} -c \"import pathlib; p = pathlib.Path('a.py'); "
+    "p.write_text(p.read_text().replace('x=1', 'x = 1'))\""
+)
+
+
+def test_format_step_judges_the_index_not_the_working_tree(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    file = tmp_path / "a.py"
+    cfg = config(root=tmp_path, format=[FORMATTER])
+
+    file.write_text("x=1\n")
+    source.git(tmp_path, "add", "a.py")
+    result = runner.run(cfg, "format", staged=True)
+    assert [(f.where, f.kind) for f in result.findings] == [("a.py", "re-stage")]
+
+    source.git(tmp_path, "add", "a.py")
+    assert runner.run(cfg, "format", staged=True).ok
+
+    file.write_text("x=1\n")
+    assert runner.run(cfg, "format", staged=True).ok
+
+    file.write_text("x=1\n")
+    source.git(tmp_path, "add", "a.py")
+    file.write_text("x = 1\n")
+    assert not runner.run(cfg, "format", staged=True).ok
+
+    file.write_text("x=1\n")
+    assert not runner.run(cfg, "format", staged=False).ok
+    assert runner.run(cfg, "format", staged=False).ok
