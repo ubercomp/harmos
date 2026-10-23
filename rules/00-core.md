@@ -52,7 +52,8 @@ rule file loaded every session, so it stays under a page.
   `exclude`, split files, or move code to dodge a count.
 - A threshold may be amended, in a commit whose message says why.
 - A coincidental finding is allowed at its site: `harmos: allow <check> because
-  <reason>`. Only the user writes one. The agent proposes the sentence and stops.
+  <reason>`. One is written only when the user says so, with the user's reason,
+  never on the agent's own initiative.
 
 → `20-bootstrap.md`, `05-constitution.md`
 

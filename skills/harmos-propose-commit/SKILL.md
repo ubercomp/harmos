@@ -51,8 +51,9 @@ The checks run before the commit, not after, and the user ratifies by committing
 ## Never, without being asked
 
 Push. Open a pull request. Publish. Tag. Rewrite history. Those are outward-facing
-and irreversible, and approval for one does not carry to the next. Nor write a
-`harmos: allow` comment: the user writes those, and the gate lists each new one.
+and irreversible, and approval for one does not carry to the next. Nor add a
+`harmos: allow` comment on your own initiative: the user decides those, and the gate
+lists each new one.
 
 ## If a threshold is genuinely wrong
 

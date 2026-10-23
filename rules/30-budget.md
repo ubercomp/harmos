@@ -45,11 +45,12 @@ When the check reports a group:
 
 1. Look at the printed skeleton and name the concept the copies share.
 2. If the concept is real, extract it once and call it from both sites.
-3. If the copies are coincidentally similar, the user writes the allowance at the
-   site: a comment `harmos: allow clones because <reason>`, covering the next
-   definition or the whole file. The gate lists every new allowance at commit time
-   and refuses one without a reason. The agent may propose the sentence and may not
-   write it. Never widen the threshold instead.
+3. If the copies are coincidentally similar, an allowance goes at the site: a comment
+   `harmos: allow clones because <reason>`, covering the next definition or the
+   whole file. The gate lists every new allowance at commit time and refuses one
+   without a reason. The decision is the user's: the agent proposes the sentence and
+   writes it only when told to, with the reason the user gives. Never widen the
+   threshold instead.
 
 Three near-identical implementations mean the abstraction was missed, not that the
 threshold is too strict.
@@ -80,7 +81,7 @@ Never write a comment that:
 The check counts the ratio and names each spurious comment with its category. It is
 not a style opinion; it is the same anti-duplication rule applied to prose. A file
 whose comments are deliberate, a transcript or a worked example, carries
-`harmos: allow comments because <reason>` at its top, written by the user.
+`harmos: allow comments because <reason>` at its top, on the user's say-so.
 
 ## When the budget binds
 

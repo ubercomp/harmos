@@ -37,7 +37,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | generated region | a stretch of a file derived from other files by a spec in the policy, marked so nobody edits it by hand |
 | reading order | `GUIDE.md`: every counted file named, in an order the imports allow |
 | amendment | a change to a governed path: a rule, the hook, or a value in the policy |
-| allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check; written by the user, listed by the gate |
+| allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check; added only on the user's instruction, listed by the gate |
 
 ## 3. Layers
 
