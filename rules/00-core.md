@@ -101,8 +101,9 @@ rule file loaded every session, so it stays under a page.
 - Name the error kernel: what must be correct, and what is allowed to be wrong.
 - Parts should be nearly decomposable: strong interaction inside a part, weak and rare
   between parts. The residual coupling is where the surprises live, so name it.
-- Let it crash. Validate once at the boundary, then trust. Do not program
-  defensively, do not catch broadly, do not return a default for an unexpected case.
+- Let it crash. Validate once at the trust boundary, then trust inside it. Do not
+  program defensively, do not catch broadly, do not return a default for an unexpected
+  case.
 - Everything long-lived has a supervisor that notices it died and restarts it.
 - One command runs it from a clean clone, and configuration arrives as data.
 - A long-lived process emits its events as facts and answers for its health. Every

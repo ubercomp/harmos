@@ -47,10 +47,15 @@ re-ran the damaged state. Fail fast, keep a second copy with the state, restart 
 
 ## Do not program defensively
 
-Validate once, at the boundary where data enters the system. After that, trust it.
-A function given arguments outside its contract should crash.
+Validate once, at the boundary where data enters a trust domain, then trust it inside
+that domain. A function given arguments outside its contract should crash. A trust
+boundary is wherever a caller's word stops being good, a parser, a deserializer, an
+endpoint acting for someone else, and across it nothing is taken on that word:
+authority arrives as a capability under `rules/45-layer-order.md`, and a sensitive
+operation traps where it is defined under `rules/40-virtualization.md`.
 
-- Delete input checks that re-verify what a caller upstream already guaranteed.
+- Delete input checks that re-verify, inside one trust domain, what a caller upstream
+  already guaranteed.
 - Delete `catch` blocks that log and continue with a degraded value. That converts a
   loud failure into a silent wrong answer, which is strictly worse.
 - Never return a default to paper over an unexpected case. If the specification does
