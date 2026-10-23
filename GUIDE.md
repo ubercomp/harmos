@@ -43,6 +43,7 @@ part of `PRINCIPLES.md` it comes from:
 - `rules/60-supervision.md`, the error kernel and letting it crash
 - `rules/65-distribution.md`, what the network forces you to assume
 - `rules/67-log-and-view.md`, the log of facts and the views derived from it
+- `rules/68-operations.md`, running it, watching it, and changing it while it runs
 - `rules/70-feedback.md`, where to intervene
 - `rules/80-working.md`, the operational agreements
 

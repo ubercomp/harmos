@@ -60,7 +60,8 @@ For each process, task, worker, connection, or subscription:
 
 An empty cell is the finding. A thing with no supervisor is a single point of failure
 regardless of how carefully it was written. A restart loop with no bound is a thrash
-waiting for load; bound it and escalate to the simpler task.
+waiting for load; bound it and escalate to the simpler task. The filled table is the
+runbook, kept beside `docs/DESIGN.md` under `rules/68-operations.md`.
 
 ## 5. Check the hierarchy of tasks exists
 

@@ -10,8 +10,7 @@ rule file loaded every session, so it stays under a page.
 ## Commits
 
 - Commit early and often. Never commit without asking. Never commit broken code.
-- Run `harmos check` before proposing a commit. Propose the staged diff and the exact
-  message, then wait.
+- Run the gate before proposing a commit. Propose the staged diff and the message, wait.
 - **No machine appears in the history.** No `Co-Authored-By` naming a model or tool,
   no "generated with", no model name, no session link, no marker emoji, anywhere in a
   commit, a trailer, a pull request, a comment, or documentation.
@@ -29,13 +28,12 @@ rule file loaded every session, so it stays under a page.
 ## Writing
 
 - Every system has documentation and a `GUIDE.md` saying what to read in what order.
-  Documentation counts against the budget; tests do not. An assumption you were going
-  to explain in prose is free if you assert it in a test instead.
+  Documentation is inside the budget and tests are outside, so an assumption is free as
+  a test.
 - Every artifact is standalone exposition, written as if read at one moment by a
   reader who was not present. The logic of teaching, not the logic of discovery.
-- No "now", "currently", "previously", "updated", "legacy", "we tried", "as
-  discussed", no reference to a session or a prior attempt. Present tense of a thing
-  that simply is.
+- No "now", "previously", "legacy", "we tried", "as discussed", no reference to a
+  session or a prior attempt. Present tense of a thing that simply is.
 - Discovery goes in the commit message, a changelog, or a dated decision record under
   `docs/decisions/`. Nowhere else.
 - Anything repeated is generated from one source, never retyped. The generator is
@@ -105,10 +103,13 @@ rule file loaded every session, so it stays under a page.
   between parts. The residual coupling is where the surprises live, so name it.
 - Let it crash. Validate once at the boundary, then trust. Do not program
   defensively, do not catch broadly, do not return a default for an unexpected case.
-- Everything long-lived has a supervisor that notices it died and knows how to restart
-  it.
+- Everything long-lived has a supervisor that notices it died and restarts it.
+- One command runs it from a clean clone, and configuration arrives as data.
+- A long-lived process emits its events as facts and answers for its health. Every
+  queue is bounded and every call has a deadline.
+- An alert closes on a person who can act, raised on what the user suffers.
 
-→ `60-supervision.md`
+→ `60-supervision.md`, `68-operations.md`
 
 ## Distribution
 

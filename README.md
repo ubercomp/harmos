@@ -238,6 +238,7 @@ that says why; see `rules/05-constitution.md`.
 | `60-supervision.md` | error kernel, let it crash, supervise, no defensive code |
 | `65-distribution.md` | state the assumptions the network forces, order by happened-before, coordinate only what is exclusive |
 | `67-log-and-view.md` | keep the facts immutable and in order, derive every view from them, and make a user action a fact |
+| `68-operations.md` | one command runs it, its events are facts, every call has a deadline, an alert closes on a person |
 | `70-feedback.md` | put feedback where the decision is made, and assume every measure will be gamed |
 | `80-working.md` | scope, verification, irreversible actions, toolchain, writing |
 <!-- /generated -->

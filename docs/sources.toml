@@ -328,9 +328,10 @@ title = "The Log: What every software engineer should know about real-time data'
 authors = "Kreps"
 cite = "LinkedIn Engineering, December 2013; expanded as I Heart Logs, O'Reilly, 2014"
 principles = "8"
-file = "kreps-2013-the-log.html"
-url = "https://www.linkedin.com/blog/engineering/distributed-systems/the-log-what-every-software-engineer-should-know-about-real-time-datas-unifying"
-note = "LinkedIn moves the page and refuses automated fetches. Save it from a browser, or use the O'Reilly booklet."
+file = "kreps-2013-the-log.pdf"
+url = "https://www.linkedin.com/blog/engineering/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying"
+sha256 = "ef4653b49c7a928b6f8fd05bad646af60cc640930e6f02f1db1abdd203fe7bd2"
+note = "LinkedIn refuses automated fetches. The hash is of a browser's print of the page; save it the same way, or use the O'Reilly booklet."
 
 [[source]]
 id = "kleppmann-2017-ddia"
@@ -483,3 +484,42 @@ cite = "Graphics Press, 1983; second edition 2001"
 principles = "8"
 file = "tufte-1983-visual-display.pdf"
 note = "In print and not ours to redistribute. Data-ink and small multiples are quoted rather than relied on."
+
+[[source]]
+id = "hamilton-2007-internet-scale"
+title = "On Designing and Deploying Internet-Scale Services"
+authors = "Hamilton"
+cite = "LISA 2007, 231-242"
+principles = "3"
+file = "hamilton-2007-internet-scale.pdf"
+url = "https://www.usenix.org/legacy/event/lisa07/tech/full_papers/hamilton/hamilton.pdf"
+sha256 = "5544abdd55c15346d1103d28b31f16bbd7f683fd9fb89ed1554aac6b378d31d9"
+
+[[source]]
+id = "sre-book-2016-monitoring"
+title = "Site Reliability Engineering, chapter 6: Monitoring Distributed Systems"
+authors = "Beyer, Jones, Petoff, Murphy, editors; the chapter by Ewaschuk"
+cite = "O'Reilly, 2016; published free by Google"
+principles = "3"
+file = "sre-book-2016-monitoring.html"
+url = "https://sre.google/sre-book/monitoring-distributed-systems/"
+note = "A page with no stable bytes, so no hash. The whole book is free at the same host; this chapter carries the argument."
+
+[[source]]
+id = "nygard-2018-release-it"
+title = "Release It! Design and Deploy Production-Ready Software"
+authors = "Nygard"
+cite = "Pragmatic Bookshelf, second edition, 2018"
+principles = "3"
+file = "nygard-2018-release-it.pdf"
+note = "In print and not ours to redistribute. The stability patterns are named rather than quoted."
+
+[[source]]
+id = "dean-barroso-2013-tail"
+title = "The Tail at Scale"
+authors = "Dean, Barroso"
+cite = "Communications of the ACM 56(2), February 2013, 74-80"
+principles = "3"
+file = "dean-barroso-2013-tail.pdf"
+url = "https://dl.acm.org/doi/pdf/10.1145/2408776.2408794"
+note = "Open access at the ACM, which answers a browser and not always a script."

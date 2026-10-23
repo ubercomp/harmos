@@ -229,7 +229,27 @@ different intentions, so the fix is three functions: one that fetches and crashe
 absent, one that searches and reports absence, one that tests. Guessing the caller's
 intention is how error handling gets tangled with the normal case.
 
-> `rules/60-supervision.md`
+### Running it
+
+Armstrong's six requirements end with code upgrade and stable storage, which are the
+operator's two, and three later sources carry the argument to the day the system is
+live. Hamilton, *On Designing and Deploying Internet-Scale Services*, 2007,
+`docs/sources.toml` entry `hamilton-2007-internet-scale`, is the operability checklist
+from someone who ran the systems: expect failures and design for them, version
+everything, make it operations-friendly, and automate the response rather than the
+page. The SRE book, *Site Reliability Engineering*, 2016, entry
+`sre-book-2016-monitoring`, gives the four signals, latency, traffic, errors and
+saturation; alerting on the symptoms a user suffers rather than on causes; and the
+error budget, which turns reliability from a virtue into a number that decides between
+the next feature and the next fix. Nygard, *Release It!*, 2018, entry
+`nygard-2018-release-it`, names the stability patterns, timeouts, bulkheads, circuit
+breakers and bounded queues, each a place where a failure is contained instead of
+propagated, which is this section's isolation implemented in the middle of a request.
+Dean and Barroso, *The Tail at Scale*, 2013, entry `dean-barroso-2013-tail`, supply the
+reason deadlines are not optional: at scale the slow one percent is reached on every
+request, so a system is as slow as its slowest part unless it is designed not to wait.
+
+> `rules/60-supervision.md`, `rules/68-operations.md`
 
 ## 4. Reach for the weakest layer that works
 
