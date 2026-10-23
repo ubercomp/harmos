@@ -51,7 +51,7 @@ HISTORY = re.compile(
     r"earlier (?:session|version|attempt|commit)|"
     r"this was|we (?:now|used|changed|moved|renamed|replaced|removed|added)|"
     r"(?:changed|moved|renamed|replaced|refactor(?:ed)?|updated|fixed)\s+(?:from|to|in|the)|"
-    r"old (?:version|code|way|impl)|new (?:version|impl)\b|"
+    r"old (?:version|code|way|impl)|"
     r"last (?:session|time|iteration)|per (?:our|the) (?:discussion|conversation)|"
     r"for now|temporary(?:ly)?|leftover|legacy code)\b",
     re.IGNORECASE,
@@ -76,7 +76,7 @@ KINDS = frozenset({Kind.CODE, Kind.TEST, Kind.OPTIMIZATION})
 
 TODO = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")
 TODO_REF = re.compile(r"(#\d+|[A-Z][A-Z0-9]+-\d+|https?://)")
-DECORATION = re.compile(r"(.)\1{3,}")
+DECORATION = re.compile(r"([-=*#~_+/\\])\1{3,}")
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*")
 LINE_MARKER = re.compile(rb"^[ \t]*(///|//!|//|#|--|;+|%+)")
 
@@ -141,7 +141,7 @@ def classify(text: str, following: str, language: str) -> str | None:
     if KEEP_WHY.search(body):
         return None
 
-    if DECORATION.search(body) or LABEL.match(body):
+    if DECORATION.search(lines[0]) or LABEL.match(body):
         return "label"
 
     if parses_as_code("\n".join(lines), language):

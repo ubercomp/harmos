@@ -1014,3 +1014,18 @@ def test_survey_matches_a_rust_crate_used_by_path_and_lists_it_once():
     assert rows["serde"]["verdict"] == "one file"
     assert rows["anyhow"]["manifests"] == ["crates/b/Cargo.toml", "crates/c/Cargo.toml"]
     assert len(rows) == 3
+
+
+def test_a_divider_is_punctuation_on_the_first_line_of_a_block():
+    text = (
+        "/// Layout of the blob tree.\n///\n/// `dir/NNNN/NNN/{seq}.bin`: the sequence split 4/3.\n"
+        "pub fn layout() {}\n"
+        "// ---- inputs ----\n// each new version the monitor sees is written here\n"
+        "pub fn inputs() {}\n"
+        "// the old version of the parser kept two passes\npub fn parse() {}\n"
+    )
+    result = comments.run(config(max_comment_ratio=5.0), [blob("src/a.rs", text)])
+    assert [(f.where, f.kind) for f in result.findings] == [
+        ("src/a.rs:5", "label"),
+        ("src/a.rs:8", "history"),
+    ]
