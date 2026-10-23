@@ -24,6 +24,9 @@ exclude = []
 generated = []
 optimization = []
 
+[amendments]
+paths = ["harmos.toml", ".git-hooks/*"]
+
 [commands]
 format = []
 lint = []

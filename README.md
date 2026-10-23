@@ -141,6 +141,7 @@ the run; the analyses after them all run and report together.
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
 | `budget` | counts lines of meaning against 20,000 |
+| `amendments` | lists changes to the rules, the hook, and any value in `harmos.toml`, so the ratifier sees them; never fails |
 
 Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
 measure the git index, which is what the commit will contain, and `--json` for

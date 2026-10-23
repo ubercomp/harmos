@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from . import (
+    amendments,
     budget,
     clones,
     comments,
@@ -34,6 +35,7 @@ STEPS = (
     "comments",
     "clones",
     "budget",
+    "amendments",
 )
 
 BUNDLE = Path(__file__).resolve().parents[2]
@@ -46,13 +48,15 @@ def load(args) -> tuple[config.Config, list[source.Blob]]:
     return cfg, blobs
 
 
-def analysis(cfg, blobs, name: str, scope: set[str] | None) -> Result:
+def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Result:
     if name == "generate":
         return generate.run(cfg, blobs)
     if name == "links":
         return links.run(cfg, blobs)
     if name == "guide":
-        return guide.run(cfg, blobs, staged=scope is not None)
+        return guide.run(cfg, blobs, staged=staged)
+    if name == "amendments":
+        return amendments.run(cfg, staged=staged)
     if name == "budget":
         return budget.run(cfg, blobs)
     if name == "clones":
@@ -132,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg, blobs = load(args)
         scope = None if args.all or not args.staged else source.staged_paths(cfg.root)
         for step in internal:
-            result = analysis(cfg, blobs, step, scope)
+            result = analysis(cfg, blobs, step, scope, args.staged)
             results.append(result)
             failed = failed or not result.ok
 

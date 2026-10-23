@@ -71,6 +71,7 @@ class Config:
     must_resolve: list[str] = field(default_factory=list)
     guide: str = "GUIDE.md"
     guide_exempt: list[str] = field(default_factory=list)
+    amendments: list[str] = field(default_factory=lambda: ["harmos.toml", ".git-hooks/*"])
     format: list[str] = field(default_factory=list)
     lint: list[str] = field(default_factory=list)
     test: list[str] = field(default_factory=list)
@@ -114,6 +115,7 @@ def load(root: Path) -> Config:
     guide = raw.get("guide", {})
     cfg.guide = str(guide.get("file", cfg.guide))
     cfg.guide_exempt = list(guide.get("exempt", []))
+    cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
 
     commands = raw.get("commands", {})
     cfg.format = list(commands.get("format", []))

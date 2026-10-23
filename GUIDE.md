@@ -67,7 +67,7 @@ downstream consumes a list of `Blob` without touching the filesystem or a parser
 `tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`. Defaults are
 the bundle's rules.
 
-Then the six analyses, each independent of the others:
+Then the seven analyses, each independent of the others:
 
 - `tools/harmos/budget.py`, lines of meaning per language against the limit
 - `tools/harmos/comments.py`, how many comments and which say nothing
@@ -76,6 +76,8 @@ Then the six analyses, each independent of the others:
 - `tools/harmos/links.py`, paths written in prose that must resolve
 - `tools/harmos/guide.py`, this file's coverage, and its order against the imports
   that point back into the repository
+- `tools/harmos/amendments.py`, changes to the rules, the hook and the policy file,
+  listed for whoever commits
 
 `tools/harmos/runner.py` wraps the external formatter, linter and tests, which are
 declared in `harmos.toml` rather than known here.

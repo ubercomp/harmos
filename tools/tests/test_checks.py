@@ -4,7 +4,18 @@ from pathlib import Path
 
 import pytest
 
-from harmos import budget, cli, clones, comments, generate, guide, links, runner, source
+from harmos import (
+    amendments,
+    budget,
+    cli,
+    clones,
+    comments,
+    generate,
+    guide,
+    links,
+    runner,
+    source,
+)
 from harmos.config import Config
 from harmos.source import Blob, Kind
 
@@ -483,9 +494,33 @@ def test_guide_reports_a_missing_guide_and_honours_exemptions():
     assert guide.run(config(guide_exempt=["src/a.py"]), blobs).ok
 
 
-def test_added_or_removed_reads_name_status():
+def test_name_status_reads_every_entry_and_renames_by_new_name():
     listing = "A\0src/new.py\0M\0src/old.py\0R100\0src/from.py\0src/to.py\0D\0gone.py\0"
-    assert guide.added_or_removed(listing) == ["src/new.py", "src/to.py", "gone.py"]
+    assert guide.name_status(listing) == [
+        ("A", "src/new.py"),
+        ("M", "src/old.py"),
+        ("R100", "src/to.py"),
+        ("D", "gone.py"),
+    ]
+
+
+def test_guide_co_change_accepts_a_modified_guide(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "GUIDE.md").write_text("Read `a.py`.\n")
+    (tmp_path / "a.py").write_text("x = 1\n")
+    source.git(tmp_path, "add", "GUIDE.md", "a.py")
+    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    (tmp_path / "b.py").write_text("y = 2\n")
+    source.git(tmp_path, "add", "b.py")
+    cfg = config(root=tmp_path)
+    before = [
+        source.blob(p, (tmp_path / p).read_bytes(), cfg) for p in ("GUIDE.md", "a.py", "b.py")
+    ]
+    assert "stale" in kinds(guide.run(cfg, before, staged=True))
+    (tmp_path / "GUIDE.md").write_text("Read `a.py` then `b.py`.\n")
+    source.git(tmp_path, "add", "GUIDE.md")
+    after = [source.blob(p, (tmp_path / p).read_bytes(), cfg) for p in ("GUIDE.md", "a.py", "b.py")]
+    assert guide.run(cfg, after, staged=True).ok
 
 
 def test_links_reports_dangling_references_only_for_declared_patterns():
@@ -566,3 +601,32 @@ def test_readme_lists_the_steps_in_their_run_order():
     readme = (Path(__file__).parents[2] / "README.md").read_text()
     section = readme.split("## The checks", 1)[1].split("\n## ", 1)[0]
     assert re.findall(r"^\| `([a-z]+)` \|", section, re.MULTILINE) == list(cli.STEPS)
+
+
+def test_changed_values_reports_each_moved_key():
+    before = "[budget]\nlines = 20000\n[paths]\nexclude = []\n"
+    after = "[budget]\nlines = 25000\n[paths]\nexclude = ['vendor']\n[clones]\nmin_nodes = 40\n"
+    assert amendments.changed_values(before, after) == [
+        ("budget.lines", 20000, 25000),
+        ("clones.min_nodes", None, 40),
+        ("paths.exclude", [], ["vendor"]),
+    ]
+
+
+def test_amendments_list_governed_changes_without_failing(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text("[budget]\nlines = 20000\n")
+    source.git(tmp_path, "add", "harmos.toml")
+    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    (tmp_path / "harmos.toml").write_text("[budget]\nlines = 25000\n")
+    (tmp_path / "rules").mkdir()
+    (tmp_path / "rules" / "x.md").write_text("# x\n")
+    (tmp_path / "src.py").write_text("x = 1\n")
+    source.git(tmp_path, "add", "harmos.toml", "rules/x.md", "src.py")
+    result = amendments.run(config(root=tmp_path, amendments=["harmos.toml", "rules/*"]), True)
+    assert result.ok
+    assert [(f.where, f.what) for f in result.findings] == [
+        ("harmos.toml", "governed path changed"),
+        ("rules/x.md", "governed path changed"),
+        ("harmos.toml:budget.lines", "20000 -> 25000"),
+    ]

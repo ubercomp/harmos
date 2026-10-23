@@ -36,9 +36,14 @@ The known cheats against the checks in this bundle:
 | deleting comments to improve the ratio | the ratio is against lines of meaning, so deleting code is what moves it |
 | weakening a test until it passes | the tests are the record of what was decided |
 | `--no-verify` | removes the only unconditional loop |
+| a "because", a URL or a ticket-shaped token in a comment that gives no reason | the audit keeps it and the ratio still counts it; the reader finds a reason-shaped sentence with nothing in it |
+| one paragraph per line in documentation | prose has no formatter, so the line count is weakest here; the purpose is text someone can hold, and a two-hundred-word line is not that |
+| one sentence in the guide naming every path | coverage is a substring search and passes; the purpose was a reading order, which a list is not, and the order check still applies |
 
 Each satisfies a check and defeats it. `rules/05-constitution.md` forbids them by name,
-and every check prints what it is for so the purpose is never invisible.
+and every check prints what it is for so the purpose is never invisible. The gate also
+lists every change to the rules, the hook and the policy file, with each moved value,
+so an amendment is loud even when it is legitimate.
 
 ## Distrust indicators of effort
 

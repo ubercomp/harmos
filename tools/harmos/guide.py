@@ -123,20 +123,19 @@ def resolve(stem: str, present: set[str]) -> str | None:
     return None
 
 
-def added_or_removed(listing: str) -> list[str]:
-    """Paths whose existence a staged `git diff --name-status -z` changes: added,
-    deleted, or the new name of a rename."""
+def name_status(listing: str) -> list[tuple[str, str]]:
+    """(status, path) pairs from `git diff --name-status -z`; a rename reports its
+    new name."""
     fields = [part for part in listing.split("\0") if part]
     out = []
     index = 0
     while index < len(fields) - 1:
         status = fields[index]
         if status.startswith("R"):
-            out.append(fields[index + 2])
+            out.append((status, fields[index + 2]))
             index += 3
             continue
-        if status[0] in {"A", "D"}:
-            out.append(fields[index + 1])
+        out.append((status, fields[index + 1]))
         index += 2
     return out
 
@@ -198,9 +197,14 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
                 )
 
     if staged:
-        changed = added_or_removed(git(cfg.root, "diff", "--cached", "--name-status", "-z"))
-        structural = [p for p in changed if p in present or not p.startswith("docs/")]
-        if structural and cfg.guide not in changed:
+        entries = name_status(git(cfg.root, "diff", "--cached", "--name-status", "-z"))
+        touched = {path for _status, path in entries}
+        structural = [
+            path
+            for status, path in entries
+            if status[0] in {"A", "D", "R"} and (path in present or not path.startswith("docs/"))
+        ]
+        if structural and cfg.guide not in touched:
             findings.append(
                 Finding(
                     where=cfg.guide,

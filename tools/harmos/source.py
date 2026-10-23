@@ -50,6 +50,11 @@ def git(root: Path, *args: str, stdin: str = "") -> str:
     return out.stdout.decode("utf-8", "replace")
 
 
+def git_search(root: Path, *args: str) -> str | None:
+    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
+
+
 def repo_root(start: Path | None = None) -> Path:
     here = start or Path.cwd()
     return Path(git(here, "rev-parse", "--show-toplevel").strip())
