@@ -16,7 +16,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .source import git_dir
+from .source import git_dir, git_search
 
 FILENAME = "harmos.toml"
 STEALTH = "harmos"
@@ -96,6 +96,26 @@ def allowances(cfg, check: str) -> list[tuple[str, int, int, str]]:
         first, _, last = str(entry.get("lines", "1-")).partition("-")
         out.append((entry["path"], int(first or 1), int(last or 10**9), entry.get("because", "")))
     return out
+
+
+def hook_dir(root: Path) -> str | None:
+    """The tracked hook directory, if core.hooksPath names one inside the repository."""
+    found = git_search(root, "config", "core.hooksPath")
+    if found is None:
+        return None
+    path = found.strip().rstrip("/")
+    return None if path.startswith(("/", ".git/")) else path
+
+
+def governed(cfg) -> list[str]:
+    """The policy file and the hook directory. The constitution governs them, not the
+    policy, so they come from the file name and from git rather than from a setting
+    that could remove them: the amendments step lists them and the guide exempts them."""
+    patterns = [f"/{FILENAME}"]
+    hooks = hook_dir(cfg.root)
+    if hooks:
+        patterns.append(f"/{hooks}/*")
+    return patterns
 
 
 def load(root: Path) -> Config:

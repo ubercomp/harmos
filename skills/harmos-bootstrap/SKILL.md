@@ -48,7 +48,9 @@ Propose this as commit one. Do not bundle anything else into it.
 ## 3. Commit two: the walking skeleton
 
 The smallest end-to-end path that runs and is tested. One input to one output. A
-path, not a layer, and no abstraction that is not yet forced.
+path, not a layer, and no abstraction that is not yet forced. With it, a `GUIDE.md` of
+one line naming the file to read, because the gate asks for a reading order as soon as
+a counted file exists.
 
 ## 4. Commit three: the description
 

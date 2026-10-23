@@ -17,7 +17,7 @@ import tomllib
 from collections import Counter
 
 from . import lang
-from .config import FILENAME
+from .config import FILENAME, governed
 from .report import Finding, Result
 from .source import git, git_search, matches
 
@@ -43,23 +43,6 @@ def changed_values(before: str, after: str) -> list[tuple[str, object, object]]:
     new = flatten(tomllib.loads(after))
     keys = sorted(set(old) | set(new))
     return [(key, old.get(key), new.get(key)) for key in keys if old.get(key) != new.get(key)]
-
-
-def hook_dir(root) -> str | None:
-    """The tracked hook directory, if core.hooksPath names one inside the repository."""
-    found = git_search(root, "config", "core.hooksPath")
-    if found is None:
-        return None
-    path = found.strip().rstrip("/")
-    return None if path.startswith(("/", ".git/")) else path
-
-
-def governed(cfg) -> list[str]:
-    patterns = [f"/{FILENAME}"]
-    hooks = hook_dir(cfg.root)
-    if hooks:
-        patterns.append(f"/{hooks}/*")
-    return [*patterns, *cfg.amendments]
 
 
 def changed_paths(root, staged: bool) -> list[str]:
@@ -106,7 +89,7 @@ def added_allowances(root, staged: bool) -> list[tuple[str, int, str, str]]:
 
 
 def run(cfg, staged: bool) -> Result:
-    patterns = governed(cfg)
+    patterns = [*governed(cfg), *cfg.amendments]
     touched = [p for p in changed_paths(cfg.root, staged) if matches(p, patterns)]
     findings = [Finding(where=path, what="governed path changed", kind="tier") for path in touched]
     if FILENAME in touched:

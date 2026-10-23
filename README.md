@@ -124,7 +124,10 @@ git config core.hooksPath .git-hooks
 
 Fill in `[commands]` in `harmos.toml` with the project's formatter, linter and tests.
 A fresh clone needs `git config core.hooksPath .git-hooks` again, because the setting
-is per-clone; say so in the project's README.
+is per-clone; say so in the project's README. In every path list a bare name matches
+at any depth, a leading slash anchors it to the root, and `*` and `?` are wildcards.
+The policy file and the hook are exempt from the guide by construction, since the
+amendments step lists them instead.
 
 Or let the agent do it: invoke `bootstrap` right after the stack is chosen.
 

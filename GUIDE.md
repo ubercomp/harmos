@@ -124,5 +124,6 @@ policy with every threshold at its default.
 `tools/tests/test_checks.py` is the executable half of this document. Where the prose
 above says what a check does, a test there says it in a form that fails when it stops
 being true. Every step in the gate has at least one test there, as do the blob, its
-kind, and the import reader. Read it against section 4, and prefer it where the two
-disagree.
+kind, the import reader, the index reader, and the command itself: the step order, the
+exit code, and the gate on a project built from the templates with nothing in it. Read
+it against section 4, and prefer it where the two disagree.

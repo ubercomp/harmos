@@ -1,6 +1,3 @@
-# Project policy, on one screen. Changing a threshold is an amendment: do it in a
-# commit whose message says why. See rules/05-constitution.md.
-
 [budget]
 lines = 20000
 optimization_lines = 2000
@@ -16,7 +13,6 @@ similarity = 0.85
 min_similar_lines = 12
 min_prose_lines = 3
 
-# A bare name matches at any depth, a leading slash anchors to the root, * and ? are wildcards.
 [paths]
 include = ["."]
 exclude = []

@@ -1,4 +1,5 @@
 import re
+import shutil
 import sys
 from collections import Counter
 from pathlib import Path
@@ -849,3 +850,72 @@ def test_survey_reads_the_graph_and_weighs_the_dependencies():
     }
     assert report["baseline"]["budget.lines"] >= report["lines"]["counted"]
     assert "cycles  1" in survey.render(report)
+
+
+TEMPLATES = Path(__file__).parents[2] / "templates"
+
+
+def gate_from_templates(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    hooks = tmp_path / ".git-hooks"
+    hooks.mkdir()
+    shutil.copy(TEMPLATES / "git-hooks" / "pre-commit", hooks / "pre-commit")
+    shutil.copy(TEMPLATES / "harmos.toml", tmp_path / "harmos.toml")
+    source.git(tmp_path, "config", "core.hooksPath", ".git-hooks")
+    return tmp_path
+
+
+def steps_printed(out: str) -> list[str]:
+    return re.findall(r"^\[(?:ok  |FAIL)\] ([a-z]+):", out, re.MULTILINE)
+
+
+def test_the_gate_passes_on_a_project_built_from_the_templates(tmp_path, capsys):
+    root = gate_from_templates(tmp_path)
+    assert cli.main(["check", "--path", str(root)]) == 0
+    analyses = [s for s in cli.STEPS if s not in runner.PURPOSE and s != "stealth"]
+    assert steps_printed(capsys.readouterr().out) == analyses
+    source.git(root, "add", "-A")
+    assert cli.main(["check", "--path", str(root), "--staged"]) == 0
+
+
+def test_the_policy_and_the_hook_are_exempt_from_the_guide_by_construction(tmp_path):
+    root = gate_from_templates(tmp_path)
+    cfg = load_policy(root)
+    blobs = source.collect(root, cfg, staged=False)
+    assert {b.path for b in blobs} == {"harmos.toml", ".git-hooks/pre-commit"}
+    assert guide.counted(cfg, blobs) == []
+
+
+def test_the_gate_asks_for_a_reading_order_once_a_counted_file_exists(tmp_path, capsys):
+    root = gate_from_templates(tmp_path)
+    (root / "app.py").write_text("x = 1\n")
+    assert cli.main(["check", "--path", str(root)]) == 1
+    assert "GUIDE.md is missing" in capsys.readouterr().out
+    (root / "GUIDE.md").write_text("Read `app.py`.\n")
+    assert cli.main(["check", "--path", str(root)]) == 0
+
+
+def test_a_failing_command_stops_the_gate_with_a_non_zero_exit(tmp_path, capsys):
+    root = gate_from_templates(tmp_path)
+    (root / "harmos.toml").write_text(
+        "[commands]\n"
+        f"format = ['{sys.executable} -c pass']\n"
+        f"lint = ['{sys.executable} -c \"import sys; sys.exit(3)\"']\n"
+        f"test = ['{sys.executable} -c pass']\n"
+    )
+    assert cli.main(["check", "--path", str(root)]) == 1
+    out = capsys.readouterr().out
+    assert steps_printed(out) == ["format", "lint"]
+    assert "exit 3" in out
+
+
+def test_the_index_is_measured_not_the_working_tree(tmp_path):
+    root = gate_from_templates(tmp_path)
+    (root / "app.py").write_text("x = 1\n")
+    source.git(root, "add", "app.py")
+    (root / "app.py").write_text("x = 2\n")
+    cfg = load_policy(root)
+    staged = {b.path: b.data for b in source.collect(root, cfg, staged=True)}
+    tree = {b.path: b.data for b in source.collect(root, cfg, staged=False)}
+    assert staged == {"app.py": b"x = 1\n"}
+    assert tree["app.py"] == b"x = 2\n"

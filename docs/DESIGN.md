@@ -35,7 +35,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | finding | one thing a step found: where, what, and which kind of failure |
 | shape | a subtree with identifiers, literals and operators removed; what the clone check hashes and compares |
 | generated region | a stretch of a file derived from other files by a spec in the policy, marked so nobody edits it by hand |
-| reading order | `GUIDE.md`: every counted file named, in an order the Python and TypeScript imports allow; other languages are parsed but not graphed |
+| reading order | `GUIDE.md`: every counted file named, in an order the Python and TypeScript imports allow; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
 | amendment | a change to a governed path: a rule, the hook, or a value in the policy |
 | allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, or an `[[allow]]` entry in the policy when the tree must not name the tool; added only on the user's instruction, listed by the gate |
 | stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them; the policy is then local, and the tree is checked for any trace of the tool |
@@ -60,10 +60,11 @@ There is no concurrency. Each run is one process that reads, computes and prints
 
 What must be correct is small: that the index is what gets measured when `--staged`
 is passed, that every declared step runs in the declared order, that a failed step
-produces a non-zero exit, and that the generator is a fixed point. The fixed point and
-the format step's use of the index are tested; the step order, the exit code and the
-index reader are exercised only by running the command. The hook is two lines, so
-there is nothing between git and the gate to be wrong.
+produces a non-zero exit, and that the generator is a fixed point. Each is tested: the
+index reader against a working tree that differs from it, the step order and the exit
+code through the command on a project built from the templates, and the fixed point
+by generating twice. The hook is two lines, so there is nothing between git and the
+gate to be wrong.
 
 What is allowed to be wrong is every heuristic: the comment classifier's regular
 expressions, the clone similarity, the guide's substring coverage, the reference

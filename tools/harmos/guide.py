@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 
 from . import lang
+from .config import governed
 from .report import Finding, Result
 from .source import Blob, Kind, git, matches
 
@@ -110,9 +111,10 @@ def positions(text: str, paths: list[str]) -> dict[str, int]:
 
 
 def counted(cfg, blobs: list[Blob]) -> list[Blob]:
-    return [
-        blob for blob in blobs if blob.kind in KINDS and not matches(blob.path, cfg.guide_exempt)
-    ]
+    """Every code blob the guide must name. The policy file and the hook directory are
+    exempt by construction, since the amendments step lists them instead."""
+    exempt = [*governed(cfg), *cfg.guide_exempt]
+    return [blob for blob in blobs if blob.kind in KINDS and not matches(blob.path, exempt)]
 
 
 def resolve(stem: str, present: set[str]) -> str | None:
@@ -143,6 +145,14 @@ def name_status(listing: str) -> list[tuple[str, str]]:
 def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
     by_path = {blob.path: blob for blob in blobs}
     guide = by_path.get(cfg.guide)
+    inside = counted(cfg, blobs)
+    if guide is None and not inside:
+        return Result(
+            name="guide",
+            purpose=PURPOSE,
+            ok=True,
+            headline="no counted file, so no reading order is due",
+        )
     if guide is None:
         return Result(
             name="guide",
@@ -156,15 +166,11 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
                     kind="missing",
                 )
             ],
-            advice=(
-                "write it: what to read first, in what order, and what each part "
-                "guarantees. Invoke the describe skill"
-            ),
+            advice="write it: what to read first, in what order, and what each part guarantees",
         )
 
     text = guide.data.decode("utf-8", "replace")
     present = set(by_path)
-    inside = counted(cfg, blobs)
     position = positions(text, [blob.path for blob in inside])
     findings: list[Finding] = []
 
