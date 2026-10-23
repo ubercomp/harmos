@@ -214,11 +214,9 @@ authors = "Waldo, Wyant, Wollrath, Kendall"
 cite = "Sun Microsystems Laboratories, SMLI TR-94-29, November 1994"
 principles = "7"
 file = "waldo-1994-note.pdf"
-url = "https://scholar.harvard.edu/files/waldo/files/waldo-94.pdf"
-note = """
-The host refuses automated fetches. Obtain a copy in a browser and put it at the file
-path; a hash is recorded once a copy has been verified.
-"""
+url = "https://www.cc.gatech.edu/classes/AY2010/cs4210_fall/papers/smli_tr-94-29.pdf"
+sha256 = "eaf8aa45d7df9c68db9396a81ebd81a888a3b649d7b78e653304fa7ef2f9b7e8"
+note = "A course mirror of the Sun technical report, which Sun no longer serves."
 
 [[source]]
 id = "parnas-1972-criteria"
