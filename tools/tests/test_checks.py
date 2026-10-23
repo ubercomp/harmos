@@ -727,6 +727,18 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
     assert "rules/untracked.md" in [f.where for f in unstaged.findings]
 
 
+def test_amendments_read_a_binary_change_without_failing(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text("[budget]\nlines = 20000\n")
+    source.git(tmp_path, "add", "harmos.toml")
+    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    (tmp_path / "tone.mp3").write_bytes(b"\xff\xfb\x90\x00" * 64)
+
+    result = amendments.run(config(root=tmp_path, amendments=[]), False)
+    assert result.ok
+    assert "tone.mp3" not in [f.where.split(":")[0] for f in result.findings]
+
+
 INLINE_TESTS = {
     "a.rs": (
         "fn a() {}\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n"
@@ -919,3 +931,45 @@ def test_the_index_is_measured_not_the_working_tree(tmp_path):
     tree = {b.path: b.data for b in source.collect(root, cfg, staged=False)}
     assert staged == {"app.py": b"x = 1\n"}
     assert tree["app.py"] == b"x = 2\n"
+
+
+RUST_DOCS = """//! Crate docs.
+//!
+//! Second paragraph.
+
+/// Returns the fill for an order.
+///
+/// Splits the 9-digit sequence 4/3, the file
+/// below `floor`.
+/// The lightweight validators used to dial peers.
+/// Loop until the order no longer hits the fill limit.
+pub fn fill(order: u64, floor: u64) -> u64 { order + floor }
+
+/// Returns the floor.
+pub fn floor() -> u64 { 1 }
+
+// ---- inputs ----
+pub fn inputs() {}
+// harmos: allow clones because the two grammars differ
+pub fn parse() {}
+"""
+
+
+def test_doc_comments_are_judged_as_blocks_and_visited_once():
+    parsed = blob("src/lib.rs", RUST_DOCS)
+    result = comments.run(config(max_comment_ratio=5.0), [parsed])
+    assert [(f.where, f.kind) for f in result.findings] == [
+        ("src/lib.rs:13", "obvious"),
+        ("src/lib.rs:16", "label"),
+    ]
+    assert budget.measure(parsed).comments == 12
+    assert [a.check for a in lang.allowances(parsed.tree, parsed.data)] == ["clones"]
+
+
+def test_a_trailing_comment_does_not_join_the_line_below_it():
+    text = "x = 1  # imports\n# we changed this from the old lookup to the new one\ny = 2\n"
+    result = comments.run(config(max_comment_ratio=5.0), [blob("src/a.py", text)])
+    assert [(f.where, f.kind) for f in result.findings] == [
+        ("src/a.py:1", "label"),
+        ("src/a.py:2", "history"),
+    ]

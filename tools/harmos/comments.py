@@ -47,10 +47,11 @@ KEEP_WHY = re.compile(
 )
 
 HISTORY = re.compile(
-    r"\b(previously|used to|formerly|as discussed|as mentioned|earlier|"
+    r"\b(previously|used to (?:be|have|do)|formerly|as discussed|as mentioned|"
+    r"earlier (?:session|version|attempt|commit)|"
     r"this was|we (?:now|used|changed|moved|renamed|replaced|removed|added)|"
     r"(?:changed|moved|renamed|replaced|refactor(?:ed)?|updated|fixed)\s+(?:from|to|in|the)|"
-    r"no longer|old (?:version|code|way|impl)|new (?:version|impl)\b|"
+    r"old (?:version|code|way|impl)|new (?:version|impl)\b|"
     r"last (?:session|time|iteration)|per (?:our|the) (?:discussion|conversation)|"
     r"for now|temporary(?:ly)?|leftover|legacy code)\b",
     re.IGNORECASE,
@@ -77,15 +78,15 @@ TODO = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")
 TODO_REF = re.compile(r"(#\d+|[A-Z][A-Z0-9]+-\d+|https?://)")
 DECORATION = re.compile(r"(.)\1{3,}")
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*")
+LINE_MARKER = re.compile(rb"^[ \t]*(///|//!|//|#|--|;+|%+)")
+
+
+def stripped_lines(text: str) -> list[str]:
+    return [cleaned for line in text.splitlines() if (cleaned := MARKERS.sub("", line).strip())]
 
 
 def strip_markers(text: str) -> str:
-    lines = []
-    for line in text.splitlines():
-        cleaned = MARKERS.sub("", line).strip()
-        if cleaned:
-            lines.append(cleaned)
-    return " ".join(lines).strip()
+    return " ".join(stripped_lines(text))
 
 
 def identifiers(text: str) -> set[str]:
@@ -117,10 +118,12 @@ def parses_as_code(body: str, language: str) -> bool:
 
 
 def classify(text: str, following: str, language: str) -> str | None:
-    if SHEBANG.match(text.strip()):
+    text = text.strip()
+    if SHEBANG.match(text):
         return None
 
-    body = strip_markers(text)
+    lines = stripped_lines(text)
+    body = " ".join(lines)
     if INLINE_METADATA.match(body):
         return None
     if not body:
@@ -141,7 +144,7 @@ def classify(text: str, following: str, language: str) -> str | None:
     if DECORATION.search(body) or LABEL.match(body):
         return "label"
 
-    if parses_as_code(body, language):
+    if parses_as_code("\n".join(lines), language):
         return "commented-out-code"
 
     words = identifiers(body)
@@ -154,32 +157,61 @@ def classify(text: str, following: str, language: str) -> str | None:
     return None
 
 
+def starts_line(data: bytes, node) -> bool:
+    return not data[node.start_byte - node.start_point[1] : node.start_byte].strip()
+
+
+def marker(node) -> bytes | None:
+    found = LINE_MARKER.match(node.text)
+    return found.group(1) if found else None
+
+
+def continues(data: bytes, previous, node) -> bool:
+    return (
+        lang.is_comment(previous)
+        and lang.is_comment(node)
+        and node.start_point[0] == previous.start_point[0] + 1
+        and starts_line(data, previous)
+        and starts_line(data, node)
+        and marker(previous) is not None
+        and marker(previous) == marker(node)
+    )
+
+
+def blocks(blob: Blob) -> list[list]:
+    """The units the audit judges. A run of line comments on consecutive lines, each
+    starting its line and sharing a marker, is one block, because a doc comment is one
+    text written across lines; any other comment or docstring is a unit on its own."""
+    units: list[list] = []
+    for node in lang.outermost(
+        blob.tree.root_node, lambda n: lang.is_comment(n) or lang.is_docstring(n, blob.language)
+    ):
+        if units and continues(blob.data, units[-1][-1], node):
+            units[-1].append(node)
+        else:
+            units.append([node])
+    return units
+
+
 def audit(blob: Blob, allowed: list[tuple[int, int]]) -> tuple[int, list[Finding]]:
     if blob.tree is None or blob.language is None:
         return 0, []
 
-    total = 0
     findings: list[Finding] = []
-    for node in lang.walk(blob.tree.root_node):
-        if not (lang.is_comment(node) or lang.is_docstring(node, blob.language)):
-            continue
-        total += 1
-        line = node.start_point[0] + 1
+    units = blocks(blob)
+    for unit in units:
+        line = unit[0].start_point[0] + 1
         if any(first <= line <= last for first, last in allowed):
             continue
-        text = blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")
-        kind = classify(text, code_after(node, blob.data), blob.language)
+        text = "\n".join(
+            blob.data[n.start_byte : n.end_byte].decode("utf-8", "replace") for n in unit
+        )
+        kind = classify(text, code_after(unit[-1], blob.data), blob.language)
         if kind is None:
             continue
         snippet = strip_markers(text)[:90] or text.strip()[:90]
-        findings.append(
-            Finding(
-                where=f"{blob.path}:{node.start_point[0] + 1}",
-                what=snippet,
-                kind=kind,
-            )
-        )
-    return total, findings
+        findings.append(Finding(where=f"{blob.path}:{line}", what=snippet, kind=kind))
+    return len(units), findings
 
 
 def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:

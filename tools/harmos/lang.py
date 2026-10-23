@@ -162,6 +162,19 @@ def walk(node):
         stack.extend(reversed(current.children))
 
 
+def outermost(root, wanted):
+    """The nodes `wanted` accepts, in document order, without their descendants. A Rust
+    doc comment holds its marker and its text as child nodes that are comments too, so a
+    walk that descended would visit every doc line three times."""
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if wanted(node):
+            yield node
+            continue
+        stack.extend(reversed(node.children))
+
+
 RUST_TEST_ATTRIBUTE = re.compile(
     rb"#!?\[\s*(cfg\s*\(\s*test\s*\)|test\b|\w+::test\b|rstest\b|bench\b)"
 )
@@ -307,9 +320,7 @@ def allowances(tree, data: bytes) -> list[Allowance]:
         ]
     root = tree.root_node
     out = []
-    for node in walk(root):
-        if not is_comment(node):
-            continue
+    for node in outermost(root, is_comment):
         found = ALLOWANCE.search(node.text.decode("utf-8", "replace"))
         if not found:
             continue

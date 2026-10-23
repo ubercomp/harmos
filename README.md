@@ -213,7 +213,8 @@ file; one without a reason fails, and the gate lists every new one at commit tim
 
 **Spurious comments** are classified `history`, `commented-out-code`,
 `restates-code`, `label`, `obvious`, or `todo-without-reference`. Pragmas, licences,
-and comments that give a reason are kept.
+and comments that give a reason are kept. A run of line comments on consecutive lines
+that share a marker is one comment, so a doc block is judged as the text it is.
 
 One tree-sitter grammar pack serves all three checks across about 45 languages,
 including Move and Solidity, so adding a language is a one-line change in
