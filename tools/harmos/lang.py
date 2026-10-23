@@ -1,13 +1,14 @@
 """Extension to grammar, and the one place that knows anything language-specific.
 
 Maps a path to a tree-sitter parser and classifies nodes as comment, docstring,
-definition or test. Every other check reads structure through here, so adding a
-language is a single-table change.
+definition or test, and reads the allowances written in comments. Every other check
+reads structure through here, so adding a language is a single-table change.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from functools import cache
 
 EXTENSIONS: dict[str, str] = {
@@ -275,3 +276,49 @@ def inline_tests(tree, language: str) -> list[tuple[int, int]]:
     if language == "python":
         return _python_tests(root)
     return []
+
+
+ALLOWANCE = re.compile(
+    r"harmos:\s*allow\s+(?P<check>[a-z]+)\b[\s:,-]*(?:because\b\s*)?"
+    r"(?P<reason>.*?)\s*(?:\*/|-->|\*\)|\"{3})?\s*$",
+    re.MULTILINE,
+)
+
+
+@dataclass(frozen=True)
+class Allowance:
+    check: str
+    reason: str
+    first_line: int
+    last_line: int
+
+
+def allowances(tree, data: bytes) -> list[Allowance]:
+    """Every `harmos: allow <check> because <reason>` in the file, with the lines it
+    covers: the next definition when one follows the comment, otherwise the whole file.
+    A file with no grammar is covered whole by an HTML comment carrying the pragma."""
+    text = data.decode("utf-8", "replace")
+    if tree is None:
+        last = text.count("\n") + 1
+        return [
+            Allowance(found["check"], found["reason"].strip(), 1, last)
+            for line in text.splitlines()
+            if "<!--" in line and (found := ALLOWANCE.search(line))
+        ]
+    root = tree.root_node
+    out = []
+    for node in walk(root):
+        if not is_comment(node):
+            continue
+        found = ALLOWANCE.search(node.text.decode("utf-8", "replace"))
+        if not found:
+            continue
+        target = node.next_named_sibling
+        while target is not None and (is_comment(target) or target.type == "attribute_item"):
+            target = target.next_named_sibling
+        if target is not None and (is_definition(target) or target.type == "decorated_definition"):
+            cover = (node.start_point[0] + 1, target.end_point[0] + 1)
+        else:
+            cover = (1, root.end_point[0] + 1)
+        out.append(Allowance(found["check"], found["reason"].strip(), *cover))
+    return out

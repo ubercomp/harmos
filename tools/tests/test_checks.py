@@ -312,10 +312,34 @@ def test_clones_is_quiet_on_distinct_code():
     assert result.ok
 
 
-def test_clones_respects_the_allow_list():
-    cfg = config(clone_min_nodes=20, allow_clones=["src/b.py"])
-    result = clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", COPY_B)])
-    assert result.ok
+def test_clones_honour_an_allowance_written_at_the_site():
+    cfg = config(clone_min_nodes=20)
+    reasoned = "# harmos: allow clones because surcharges will diverge from discounts\n" + COPY_B
+    assert clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", reasoned)]).ok
+
+    bare = "# harmos: allow clones\n" + COPY_B
+    result = clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", bare)])
+    assert not result.ok
+    assert ("src/b.py:1", "allowance") in {(f.where, f.kind) for f in result.findings}
+    assert any(k.startswith("same shape") for k in kinds(result))
+
+
+def test_prose_allowance_covers_the_whole_document():
+    note = "<!-- harmos: allow clones because the table is quoted from the rule -->\n"
+    blobs = [
+        blob("rules/a.md", "# A\n\nAn introduction long enough to count.\n\n" + TABLE),
+        blob("skills/x/SKILL.md", note + "# X\n\n" + TABLE),
+    ]
+    assert clones.run(config(), blobs).ok
+
+
+def test_comments_honour_a_file_allowance():
+    text = "# harmos: allow comments because this file is a transcript kept verbatim\n" + SPURIOUS
+    assert comments.run(config(max_comment_ratio=2.0), [blob("src/a.py", text)]).ok
+    bare = "# harmos: allow comments\n" + SPURIOUS
+    assert "allowance" in kinds(
+        comments.run(config(max_comment_ratio=2.0), [blob("src/a.py", bare)])
+    )
 
 
 def test_clones_skips_tests_and_docs():
@@ -671,7 +695,7 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
         ".git-hooks/pre-commit": "#!/bin/sh\nexec harmos check --staged\n",
         "rules/x.md": "# x\n",
         "templates/harmos.toml": "[budget]\n",
-        "src.py": "x = 1\n",
+        "src.py": "# harmos: allow clones because the fixture mirrors production\nx = 1\n",
     }.items():
         (tmp_path / path).parent.mkdir(exist_ok=True)
         (tmp_path / path).write_text(text)
@@ -684,12 +708,14 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
         ("harmos.toml", "governed path changed"),
         ("rules/x.md", "governed path changed"),
         ("harmos.toml:budget.lines", "20000 -> 25000"),
+        ("src.py:1", "allow clones: the fixture mirrors production"),
     ]
     silent = amendments.run(config(root=tmp_path, amendments=[]), True)
     assert [f.where for f in silent.findings] == [
         ".git-hooks/pre-commit",
         "harmos.toml",
         "harmos.toml:budget.lines",
+        "src.py:1",
     ]
 
 

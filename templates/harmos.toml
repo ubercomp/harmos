@@ -8,7 +8,6 @@ optimization_lines = 2000
 [comments]
 max_ratio = 0.08
 max_spurious = 0
-allow = []
 
 [clones]
 min_nodes = 40
@@ -16,7 +15,6 @@ max_groups = 0
 similarity = 0.85
 min_similar_lines = 12
 min_prose_lines = 3
-allow = []
 
 # A bare name matches at any depth, a leading slash anchors to the root, * and ? are wildcards.
 [paths]

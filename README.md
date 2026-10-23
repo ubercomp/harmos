@@ -142,7 +142,7 @@ the run; the analyses after them all run and report together.
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
 | `budget` | counts lines of meaning against 20,000 |
-| `amendments` | lists changes to the rules, the hook, and any value in `harmos.toml`, so the ratifier sees them; never fails |
+| `amendments` | lists changes to the rules, the hook, any value in `harmos.toml`, and every allowance added, so the ratifier sees them; never fails |
 
 Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
 measure the git index, which is what the commit will contain, and `--json` for
@@ -164,7 +164,9 @@ normalized away, so a renamed copy still matches. Near-identical definitions are
 comparing node-type trigrams, and runs of three or more identical lines across
 documentation files are reported too. Every group prints the shared shape and an
 excerpt, because the point is to make the missing concept visible, not to report a
-number.
+number. A copy that is coincidental is allowed at its site with a comment,
+`harmos: allow clones because <reason>`, which covers the next definition or the whole
+file; one without a reason fails, and the gate lists every new one at commit time.
 
 **Spurious comments** are classified `history`, `commented-out-code`,
 `restates-code`, `label`, `obvious`, or `todo-without-reference`. Pragmas, licences,

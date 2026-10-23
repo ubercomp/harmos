@@ -51,6 +51,8 @@ rule file loaded every session, so it stays under a page.
 - A failing check is not advice. Fix the cause, never the threshold. Never widen
   `exclude`, split files, or move code to dodge a count.
 - A threshold may be amended, in a commit whose message says why.
+- A coincidental finding is allowed at its site: `harmos: allow <check> because
+  <reason>`. Only the user writes one. The agent proposes the sentence and stops.
 
 → `20-bootstrap.md`, `05-constitution.md`
 

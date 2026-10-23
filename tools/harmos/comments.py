@@ -14,7 +14,7 @@ import re
 from . import lang
 from .budget import measure
 from .report import Finding, Result
-from .source import Blob, Kind, matches
+from .source import Blob, Kind
 
 PURPOSE = (
     "a comment that restates code is a duplicate that drifts; a comment that narrates "
@@ -31,7 +31,7 @@ SHEBANG = re.compile(r"^#!")
 INLINE_METADATA = re.compile(r"^(///|#\s*///|\s*///)|^(requires-python|dependencies)\b")
 
 KEEP_PRAGMA = re.compile(
-    r"\b(noqa|type:\s*ignore|pragma|eslint-|biome-ignore|ts-(ignore|expect-error)|"
+    r"\b(noqa|type:\s*ignore|pragma|harmos:\s*allow|eslint-|biome-ignore|ts-(ignore|expect-error)|"
     r"prettier-ignore|allow\(|expect\(|deny\(|pylint|mypy|ruff|codegen|@ts-|SPDX|"
     r"Copyright|License|coding[:=])",
     re.IGNORECASE,
@@ -153,7 +153,7 @@ def classify(text: str, following: str, language: str) -> str | None:
     return None
 
 
-def audit(blob: Blob) -> tuple[int, list[Finding]]:
+def audit(blob: Blob, allowed: list[tuple[int, int]]) -> tuple[int, list[Finding]]:
     if blob.tree is None or blob.language is None:
         return 0, []
 
@@ -163,6 +163,9 @@ def audit(blob: Blob) -> tuple[int, list[Finding]]:
         if not (lang.is_comment(node) or lang.is_docstring(node, blob.language)):
             continue
         total += 1
+        line = node.start_point[0] + 1
+        if any(first <= line <= last for first, last in allowed):
+            continue
         text = blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")
         kind = classify(text, code_after(node, blob.data), blob.language)
         if kind is None:
@@ -189,11 +192,18 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
         count = measure(blob)
         meaning_lines += count.meaning + count.tests
         comment_lines += count.comments
-        if matches(blob.path, cfg.allow_comments):
-            continue
         if scope is not None and blob.path not in scope:
             continue
-        _total, found = audit(blob)
+        allowed = []
+        for grant in lang.allowances(blob.tree, blob.data):
+            if grant.check != "comments":
+                continue
+            if grant.reason:
+                allowed.append((grant.first_line, grant.last_line))
+            else:
+                where = f"{blob.path}:{grant.first_line}"
+                findings.append(Finding(where, "allow comments without a reason", kind="allowance"))
+        _total, found = audit(blob, allowed)
         findings.extend(found)
 
     ratio = comment_lines / meaning_lines if meaning_lines else 0.0

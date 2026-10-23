@@ -3,7 +3,8 @@
 rules/05-constitution.md says who may change the rules, the hook and the thresholds,
 and that each change needs a commit that says why. The gate cannot read the message it
 is about to guard, so this check never fails. It names every governed path in the
-change and every value in harmos.toml that moved, so an amendment is never silent.
+change, every value in harmos.toml that moved, and every allowance added, so an
+amendment is never silent.
 
 The policy file and the hook directory are governed by the constitution, not by the
 policy, so they come from the file name and from git rather than from a setting that
@@ -13,7 +14,9 @@ could remove them. The policy only adds paths.
 from __future__ import annotations
 
 import tomllib
+from collections import Counter
 
+from . import lang
 from .config import FILENAME
 from .report import Finding, Result
 from .source import git, git_search, matches
@@ -73,6 +76,34 @@ def policy_text(root, staged: bool) -> str:
     return path.read_text() if path.is_file() else ""
 
 
+def grants(path: str, text: str) -> list[lang.Allowance]:
+    data = text.encode()
+    tree, _language = lang.parse(path, data)
+    return lang.allowances(tree, data)
+
+
+def added_allowances(root, staged: bool) -> list[tuple[str, int, str, str]]:
+    """Allowances in the changed files that HEAD does not have, as (path, line, check,
+    reason), read through the same parser the checks use."""
+    out = []
+    for path in changed_paths(root, staged):
+        if staged:
+            after = git_search(root, "show", f":{path}")
+        else:
+            after = (root / path).read_text() if (root / path).is_file() else None
+        if after is None:
+            continue
+        head = git_search(root, "show", f"HEAD:{path}") or ""
+        before = Counter((g.check, g.reason) for g in grants(path, head))
+        for grant in grants(path, after):
+            key = (grant.check, grant.reason)
+            if before[key] > 0:
+                before[key] -= 1
+                continue
+            out.append((path, grant.first_line, grant.check, grant.reason))
+    return out
+
+
 def run(cfg, staged: bool) -> Result:
     patterns = governed(cfg)
     touched = [p for p in changed_paths(cfg.root, staged) if matches(p, patterns)]
@@ -84,15 +115,22 @@ def run(cfg, staged: bool) -> Result:
                 Finding(where=f"{FILENAME}:{key}", what=f"{old} -> {new}", kind="value")
             )
 
+    grants = added_allowances(cfg.root, staged)
+    findings += [
+        Finding(f"{path}:{line}", f"allow {check}: {reason or 'NO REASON'}", kind="allowance")
+        for path, line, check, reason in grants
+    ]
+    parts = []
+    if touched:
+        parts.append(f"{len(touched)} governed file(s) changed")
+    if grants:
+        parts.append(f"{len(grants)} allowance(s) added")
+
     return Result(
         name="amendments",
         purpose=PURPOSE,
         ok=True,
-        headline=(
-            f"AMENDMENT: {len(touched)} governed file(s) changed"
-            if touched
-            else "no governed file changed"
-        ),
+        headline=f"AMENDMENT: {', '.join(parts)}" if parts else "no governed file changed",
         findings=findings,
         table=[("governed", ", ".join(patterns))],
     )

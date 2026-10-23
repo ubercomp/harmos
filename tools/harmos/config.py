@@ -65,8 +65,6 @@ class Config:
     docs: list[str] = field(default_factory=lambda: list(DEFAULT_DOCS))
     generated: list[str] = field(default_factory=list)
     optimization: list[str] = field(default_factory=list)
-    allow_clones: list[str] = field(default_factory=list)
-    allow_comments: list[str] = field(default_factory=list)
     generate: list[dict] = field(default_factory=list)
     must_resolve: list[str] = field(default_factory=list)
     guide: str = "GUIDE.md"
@@ -91,7 +89,6 @@ def load(root: Path) -> Config:
     comments = raw.get("comments", {})
     cfg.max_comment_ratio = float(comments.get("max_ratio", cfg.max_comment_ratio))
     cfg.max_spurious = int(comments.get("max_spurious", cfg.max_spurious))
-    cfg.allow_comments = list(comments.get("allow", []))
 
     clones = raw.get("clones", {})
     cfg.clone_min_nodes = int(clones.get("min_nodes", cfg.clone_min_nodes))
@@ -99,7 +96,6 @@ def load(root: Path) -> Config:
     cfg.clone_similarity = float(clones.get("similarity", cfg.clone_similarity))
     cfg.clone_min_similar_lines = int(clones.get("min_similar_lines", cfg.clone_min_similar_lines))
     cfg.clone_min_prose_lines = int(clones.get("min_prose_lines", cfg.clone_min_prose_lines))
-    cfg.allow_clones = list(clones.get("allow", []))
 
     paths = raw.get("paths", {})
     cfg.include = list(paths.get("include", cfg.include))

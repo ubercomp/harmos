@@ -25,8 +25,8 @@ The check printed the shared shape and an excerpt. That output is the input here
 3. **Apply the necessity test** from `rules/45-layer-order.md`. Extracting is right
    when leaving the copies forces nonlocal edits later: the same change would have to
    be made in several places. If the copies will genuinely diverge, they are not
-   duplication, and the right answer is to say so in the commit message and add the
-   narrowest entry to `clones.allow`.
+   duplication: propose the sentence `harmos: allow clones because <reason>` for the
+   user to write above the definition. Do not write it yourself.
 
 4. **Write it once.** Prefer a plain function over a class, a value over a flag, a
    table over a branch. Do not introduce a base class, a plugin point, or a generic

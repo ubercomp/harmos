@@ -19,7 +19,7 @@ from hashlib import blake2b
 
 from . import lang
 from .report import Finding, Result
-from .source import Blob, Kind, matches
+from .source import Blob, Kind
 
 PURPOSE = (
     "a model that retrieves one copy edits it and never sees the other, so duplicated "
@@ -274,22 +274,49 @@ def prose_runs(blobs: list[Blob], min_lines: int) -> list[Finding]:
     return findings
 
 
+def permitted(span: Span, ranges: list[tuple[int, int]]) -> bool:
+    """Within an allowed range, or enclosing one: a scope is not a duplicate because of a
+    part the user has allowed, and its other parts are still judged on their own."""
+    return any(
+        (first <= span.first_line and span.last_line <= last)
+        or (span.first_line <= first and last <= span.last_line)
+        for first, last in ranges
+    )
+
+
+def allowed_ranges(blobs: list[Blob]) -> tuple[dict[str, list[tuple[int, int]]], list[Finding]]:
+    ranges: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    unreasoned: list[Finding] = []
+    for blob in blobs:
+        for grant in lang.allowances(blob.tree, blob.data):
+            if grant.check != "clones":
+                continue
+            if not grant.reason:
+                where = f"{blob.path}:{grant.first_line}"
+                unreasoned.append(Finding(where, "allow clones without a reason", kind="allowance"))
+                continue
+            ranges[blob.path].append((grant.first_line, grant.last_line))
+    return ranges, unreasoned
+
+
 def run(cfg, blobs: list[Blob]) -> Result:
+    ranges, unreasoned = allowed_ranges(blobs)
     candidates = []
     definitions = []
     for blob in blobs:
-        if blob.kind not in KINDS or matches(blob.path, cfg.allow_clones):
+        if blob.kind not in KINDS:
             continue
         found, defs = analyse(blob, cfg.clone_min_nodes)
-        candidates.extend((f, s, n, blob) for f, s, n in found)
-        definitions.extend((s, n, blob) for s, n in defs)
+        permit = ranges.get(blob.path, [])
+        candidates.extend((f, s, n, blob) for f, s, n in found if not permitted(s, permit))
+        definitions.extend((s, n, blob) for s, n in defs if not permitted(s, permit))
 
     same = same_groups(candidates)
     covered = [span for members in same for span, _, _ in members]
     similar = similar_groups(definitions, cfg, covered)
-    prose = prose_runs(blobs, cfg.clone_min_prose_lines)
+    prose = prose_runs([b for b in blobs if b.path not in ranges], cfg.clone_min_prose_lines)
 
-    findings = [
+    findings = unreasoned + [
         group_finding(members, "same shape", f"{len(members)} copies, {members[0][0].size} nodes")
         for members in same
     ]
@@ -316,7 +343,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
         advice=(
             "read the printed shape, name the concept the copies share, write it once "
             "and call it from both sites; for prose, keep one copy and point at it. If "
-            "the similarity is coincidental, say so in the commit message and add the "
-            "narrowest entry to clones.allow"
+            "the similarity is coincidental, the user writes `harmos: allow clones "
+            "because <reason>` above the definition, and the gate lists it at commit time"
         ),
     )
