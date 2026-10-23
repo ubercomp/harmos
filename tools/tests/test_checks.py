@@ -844,7 +844,7 @@ def test_survey_reads_the_graph_and_weighs_the_dependencies():
     assert report["graph"]["orphans"] == []
     assert report["order"].index("app/c.py") < report["order"].index("app/main.py")
     assert {d["name"]: d["verdict"] for d in report["dependencies"]} == {
-        "httpx": "light",
+        "httpx": "one file",
         "pyyaml": "unmatched",
     }
     assert report["baseline"]["budget.lines"] >= report["lines"]["counted"]

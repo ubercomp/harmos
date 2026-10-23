@@ -21,7 +21,10 @@ from .budget import measure
 from .source import Blob, Kind
 
 CODE = frozenset({Kind.CODE, Kind.OPTIMIZATION})
-ENTRY = re.compile(r"(^|/)(main|cli|app|index|server|__main__|__init__|lib|mod)\.[a-z]+$")
+ENTRY = re.compile(
+    r"(^|/)(main|cli|app|index|server|__main__|__init__|lib|mod)\.[a-z]+$"
+    r"|(^|/)(scripts|bin|examples|benches|tools)/"
+)
 PYTHON_IMPORT = re.compile(r"^\s*(?:from|import)\s+([A-Za-z_]\w*)", re.MULTILINE)
 SCRIPT_IMPORT = re.compile(r"""(?:from\s+|require\(\s*|import\s+)['"]([^'"./][^'"]*)['"]""")
 RUST_USE = re.compile(
@@ -75,7 +78,7 @@ def dependencies(blobs: list[Blob]) -> list[dict]:
             continue
         for name in declared(manifest):
             files = sorted(users.get(normal(name), set()))
-            verdict = "unmatched" if not files else ("light" if len(files) == 1 else "used")
+            verdict = "unmatched" if not files else ("one file" if len(files) == 1 else "used")
             out.append(
                 {"manifest": manifest.path, "name": name, "files": files, "verdict": verdict}
             )

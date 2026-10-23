@@ -32,7 +32,10 @@ the reading order the graph proposes.
 
 ## 3. Put the gate in at the baseline
 
-Copy the policy template and set three thresholds to the baseline the survey prints:
+First declare what nobody wrote by hand: data files, vendored code, generated code.
+Each is a `paths` entry in the policy, with the reason in the commit, and the survey is
+run again, because a baseline that counts a benchmark's JSON is not a baseline. Then
+copy the policy template and set three thresholds to what the survey now prints:
 `budget.lines`, `comments.max_spurious`, `clones.max_groups`. Each is an amendment, so
 the commit says "adoption baseline" and the date. From here no commit may raise any of
 them, and the plan says when each returns to the default. `harmos check` must pass on
@@ -66,7 +69,8 @@ or two words. Where no name comes, that is the finding. Do not collapse anything
 
 For each declared dependency: its import sites, what is used from it, and what calling
 it directly or inlining it would cost in lines. One file and a handful of symbols means
-it does not pull its weight. A dependency the survey could not match to an import is
+it does not pull its weight; one file that is the whole seam, like a parser behind
+one module, is the opposite, so the count is where to look and not the verdict. A dependency the survey could not match to an import is
 either named differently in code or unused; confirm by hand before calling it either.
 
 ## 7. Write the plan
