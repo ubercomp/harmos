@@ -153,8 +153,8 @@ are counted and shown but do not consume the budget. Optimizations have their ow
 column, because the system must run with them off. A Python docstring is meaning,
 since it is the contract of what it opens, and the comment audit reads it anyway.
 
-**Clones** are found by hashing structure with identifiers and literals normalized
-away, so a renamed copy still matches. Near-identical definitions are caught by
+**Clones** are found by hashing structure with identifiers, literals and operators
+normalized away, so a renamed copy still matches. Near-identical definitions are caught by
 comparing node-type trigrams, and runs of three or more identical lines across
 documentation files are reported too. Every group prints the shared shape and an
 excerpt, because the point is to make the missing concept visible, not to report a

@@ -56,7 +56,7 @@ class Config:
     max_spurious: int = 0
     clone_min_nodes: int = 40
     clone_max_groups: int = 0
-    clone_similarity: float = 0.92
+    clone_similarity: float = 0.85
     clone_min_similar_lines: int = 12
     clone_min_prose_lines: int = 3
     include: list[str] = field(default_factory=lambda: ["."])

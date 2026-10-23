@@ -1,5 +1,6 @@
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -259,8 +260,40 @@ def test_clones_finds_renamed_copies_across_files():
     cfg = config(clone_min_nodes=20)
     result = clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", COPY_B)])
     assert not result.ok
-    assert any("identical" in k for k in kinds(result))
+    assert any(k.startswith("same shape") for k in kinds(result))
     assert at(result, "src/a.py")
+
+
+def test_similarity_weighs_repetition_and_length():
+    assert clones.jaccard(Counter({"a": 3, "b": 1}), Counter({"a": 1, "b": 1})) == 0.5
+    assert clones.jaccard(Counter({"a": 1}), Counter()) == 0.0
+
+
+NEAR = """\
+def settle_{n}(order, rate):
+    if rate < 0:
+        raise ValueError("rate")
+    subtotal = sum(line.price * line.quantity for line in order.lines)
+    discount = subtotal * rate
+    total = subtotal - discount
+    order.total = total
+    order.audit.append(("discount", rate))
+    order.updated = clock.now()
+    log.info("discount %s", total)
+    {extra}
+    order.save()
+    return total
+"""
+
+
+def test_clones_report_three_near_copies_as_one_group():
+    extras = ["order.flag = True", "notify(order)", "order.count += 1"]
+    blobs = [blob(f"src/{n}.py", NEAR.format(n=n, extra=extra)) for n, extra in enumerate(extras)]
+    result = clones.run(config(clone_min_nodes=60), blobs)
+    similar = [f for f in result.findings if f.kind.startswith("similar shape")]
+    assert len(similar) == 1
+    assert similar[0].where.startswith("3 copies")
+    assert all(f"src/{n}.py" in similar[0].what for n in range(3))
 
 
 def test_clones_prints_the_shared_shape_and_an_excerpt():

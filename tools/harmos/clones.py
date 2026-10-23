@@ -1,8 +1,9 @@
 """Duplicated structure, and what the duplication is.
 
-Identifiers and literals are normalized away, so two copies that were renamed still
-match. Every group prints the shared shape, because the point is not to report a
-number but to make the missing concept visible.
+Identifiers, literals and operators are normalized away, so two copies that were
+renamed, or that differ only in an operator, still match: the shape is the concept and
+the operator is a parameter of it. Every group prints the shared shape, because the
+point is not to report a number but to make the missing concept visible.
 
 Duplication is the specific failure of code written through a context window: the
 copy you did not retrieve does not get edited. Documentation is scanned for repeated
@@ -12,7 +13,7 @@ runs of lines, because prose is inside the budget and retyped prose drifts the s
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from hashlib import blake2b
 
@@ -141,84 +142,89 @@ def describe(blob: Blob, node) -> str:
     )
 
 
-def trigrams(node) -> frozenset[tuple[str, str, str]]:
+def trigrams(node) -> Counter:
     types = [child.type for child in lang.walk(node) if child.is_named]
-    return frozenset(zip(types, types[1:], types[2:], strict=False))
+    return Counter(zip(types, types[1:], types[2:], strict=False))
 
 
-def jaccard(left: frozenset, right: frozenset) -> float:
+def jaccard(left: Counter, right: Counter) -> float:
+    """Weighted Jaccard over trigram counts, so repetition and length both count."""
     if not left or not right:
         return 0.0
-    return len(left & right) / len(left | right)
+    keys = left.keys() | right.keys()
+    shared = sum(min(left[key], right[key]) for key in keys)
+    return shared / sum(max(left[key], right[key]) for key in keys)
 
 
-def exact_groups(candidates, cfg) -> list[Finding]:
-    buckets: dict[str, list[tuple[Span, object, Blob]]] = defaultdict(list)
+Member = tuple[Span, object, Blob]
+
+
+def same_groups(candidates) -> list[list[Member]]:
+    buckets: dict[str, list[Member]] = defaultdict(list)
     for fingerprint, span, node, blob in candidates:
         buckets[fingerprint].append((span, node, blob))
 
     groups = [
-        (members[0][0].size, fingerprint, members)
-        for fingerprint, members in buckets.items()
-        if len({str(span) for span, _, _ in members}) > 1
+        members for members in buckets.values() if len({str(span) for span, _, _ in members}) > 1
     ]
-    groups.sort(key=lambda item: -item[0])
+    groups.sort(key=lambda members: -members[0][0].size)
 
     accepted: list[Span] = []
-    findings: list[Finding] = []
-    for size, _fingerprint, members in groups:
+    kept: list[list[Member]] = []
+    for members in groups:
         spans = [span for span, _, _ in members]
         if all(any(seen.contains(span) for seen in accepted) for span in spans):
             continue
         accepted.extend(spans)
-
-        span, node, blob = members[0]
-        findings.append(
-            Finding(
-                where=f"{len(members)} copies, {size} nodes",
-                what=", ".join(str(s) for s in spans[:6])
-                + (f", +{len(spans) - 6} more" if len(spans) > 6 else ""),
-                detail=describe(blob, node),
-                kind=f"identical {span.kind}",
-            )
-        )
-    return findings
+        kept.append(members)
+    return kept
 
 
-def similar_pairs(definitions, cfg, covered: set[str]) -> list[Finding]:
+def overlaps(span: Span, spans: list[Span]) -> bool:
+    return any(seen.contains(span) or span.contains(seen) for seen in spans)
+
+
+def similar_groups(definitions, cfg, covered: list[Span]) -> list[tuple[float, list[Member]]]:
     sized = [
         (span, node, blob, trigrams(node))
         for span, node, blob in definitions
         if span.last_line - span.first_line + 1 >= cfg.clone_min_similar_lines
+        and not overlaps(span, covered)
     ]
     sized.sort(key=lambda item: item[0].size)
 
-    findings: list[Finding] = []
-    reported: set[str] = set()
+    groups: list[tuple[float, list[Member]]] = []
+    reported: list[Span] = []
     for index, (span, node, blob, shape) in enumerate(sized):
-        if str(span) in covered or str(span) in reported:
+        if overlaps(span, reported):
             continue
-        for other_span, _other_node, _other_blob, other_shape in sized[index + 1 :]:
+        members: list[Member] = [(span, node, blob)]
+        lowest = 1.0
+        for other_span, other_node, other_blob, other_shape in sized[index + 1 :]:
             if other_span.size > span.size * 1.6:
                 break
-            if other_span.path == span.path and span.contains(other_span):
-                continue
-            if str(other_span) in covered:
+            if overlaps(other_span, reported) or overlaps(other_span, [m[0] for m in members]):
                 continue
             score = jaccard(shape, other_shape)
             if score < cfg.clone_similarity:
                 continue
-            reported.update({str(span), str(other_span)})
-            findings.append(
-                Finding(
-                    where=f"{score:.0%} similar",
-                    what=f"{span} and {other_span}",
-                    detail=describe(blob, node),
-                    kind=f"near-identical {span.kind}",
-                )
-            )
-            break
-    return findings
+            members.append((other_span, other_node, other_blob))
+            lowest = min(lowest, score)
+        if len(members) > 1:
+            reported.extend(member[0] for member in members)
+            groups.append((lowest, members))
+    return groups
+
+
+def group_finding(members: list[Member], kind: str, where: str) -> Finding:
+    span, node, blob = members[0]
+    spans = [str(s) for s, _, _ in members]
+    return Finding(
+        where=where,
+        what=", ".join(spans[:6]) + (f", +{len(spans) - 6} more" if len(spans) > 6 else ""),
+        detail=describe(blob, node),
+        kind=f"{kind} {span.kind}",
+    )
 
 
 def prose_lines(blob: Blob) -> list[tuple[int, str]]:
@@ -278,20 +284,24 @@ def run(cfg, blobs: list[Blob]) -> Result:
         candidates.extend((f, s, n, blob) for f, s, n in found)
         definitions.extend((s, n, blob) for s, n in defs)
 
-    identical = exact_groups(candidates, cfg)
-    covered = {
-        location.strip()
-        for finding in identical
-        for location in finding.what.replace(", +", ",").split(",")
-    }
-    near = similar_pairs(definitions, cfg, covered)
+    same = same_groups(candidates)
+    covered = [span for members in same for span, _, _ in members]
+    similar = similar_groups(definitions, cfg, covered)
     prose = prose_runs(blobs, cfg.clone_min_prose_lines)
 
-    findings = identical + near + prose
+    findings = [
+        group_finding(members, "same shape", f"{len(members)} copies, {members[0][0].size} nodes")
+        for members in same
+    ]
+    findings += [
+        group_finding(members, "similar shape", f"{len(members)} copies, {lowest:.0%} similar")
+        for lowest, members in similar
+    ]
+    findings += prose
     ok = len(findings) <= cfg.clone_max_groups
 
     headline = (
-        f"{len(identical)} identical, {len(near)} near-identical, {len(prose)} repeated prose"
+        f"{len(same)} same shape, {len(similar)} similar shape, {len(prose)} repeated prose"
         if findings
         else "no duplicated structure"
     )
