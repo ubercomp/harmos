@@ -15,6 +15,10 @@ and stop; the rest is reference you will come back to.
 meet. It is the only long document here and the only one written to be read once
 rather than consulted. Everything else is derived from it.
 
+`docs/DESIGN.md` is the description the bundle is built from: its concepts, the layer
+each part lives in, what must be correct, and the budget. Read it before changing
+anything.
+
 ## 2. The rules, in force order
 
 `rules/00-core.md` is the page loaded into every session. Read it whole. If you read
@@ -108,4 +112,6 @@ policy with every threshold at its default.
 
 `tools/tests/test_checks.py` is the executable half of this document. Where the prose
 above says what a check does, a test there says it in a form that fails when it stops
-being true. Read it against section 4, and prefer it where the two disagree.
+being true. Every step in the gate has at least one test there, as do the blob, its
+kind, and the import reader. Read it against section 4, and prefer it where the two
+disagree.

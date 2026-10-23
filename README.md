@@ -24,6 +24,7 @@ skills/     one directory per skill, each a SKILL.md with YAML frontmatter
 tools/      the checks. A CLI called harmos, with --json
 bin/harmos    a shim, so the CLI works without installing anything
 templates/  pre-commit hook and harmos.toml to copy into a project
+docs/       DESIGN.md, the bundle's own description, and sources.toml, the cited material by hash
 adapters/   the only part that knows about a particular agent
 ```
 
