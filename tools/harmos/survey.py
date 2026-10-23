@@ -151,11 +151,13 @@ def order(graph: dict[str, set[str]]) -> list[str]:
 def run(cfg, blobs: list[Blob]) -> dict:
     by_language: Counter[str] = Counter()
     by_directory: Counter[str] = Counter()
-    counted = 0
+    counted = data = 0
     for blob in blobs:
         count = measure(blob)
         if blob.kind in CODE or blob.kind is Kind.DOC:
             counted += count.meaning
+        if blob.kind is Kind.DATA:
+            data += count.meaning
         if blob.kind in CODE:
             by_language[count.language] += count.meaning
             by_directory["/".join(blob.path.split("/")[:-1][:2]) or "."] += count.meaning
@@ -171,6 +173,7 @@ def run(cfg, blobs: list[Blob]) -> dict:
     return {
         "lines": {
             "counted": counted,
+            "data": data,
             "by_language": dict(by_language.most_common()),
             "by_directory": by_directory.most_common(12),
         },
@@ -203,6 +206,7 @@ def render(report: dict) -> str:
     lines += [f"  {name:<28} {count}" for name, count in report["lines"]["by_language"].items()]
     lines.append("by directory")
     lines += [f"  {name:<28} {count}" for name, count in report["lines"]["by_directory"]]
+    lines.append(f"data, uncounted  {report['lines']['data']}")
     lines.append(
         f"comments  ratio {report['comments']['ratio']}, spurious {report['comments']['spurious']}"
     )

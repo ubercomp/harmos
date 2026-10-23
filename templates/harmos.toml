@@ -19,6 +19,7 @@ include = ["."]
 exclude = []
 generated = []
 optimization = []
+data = []
 
 [amendments]
 paths = []

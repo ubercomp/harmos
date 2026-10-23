@@ -77,6 +77,7 @@ class Config:
     docs: list[str] = field(default_factory=lambda: list(DEFAULT_DOCS))
     generated: list[str] = field(default_factory=list)
     optimization: list[str] = field(default_factory=list)
+    data: list[str] = field(default_factory=list)
     generate: list[dict] = field(default_factory=list)
     must_resolve: list[str] = field(default_factory=list)
     guide: str = "GUIDE.md"
@@ -156,6 +157,7 @@ def load(root: Path) -> Config:
     cfg.docs = list(paths.get("docs", cfg.docs))
     cfg.generated = list(paths.get("generated", []))
     cfg.optimization = list(paths.get("optimization", []))
+    cfg.data = list(paths.get("data", []))
 
     cfg.generate = list(raw.get("generate", []))
     cfg.must_resolve = list(raw.get("links", {}).get("must_resolve", []))

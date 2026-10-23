@@ -1029,3 +1029,20 @@ def test_a_divider_is_punctuation_on_the_first_line_of_a_block():
         ("src/a.rs:5", "label"),
         ("src/a.rs:8", "history"),
     ]
+
+
+def test_data_is_read_but_not_parsed_counted_or_compared():
+    cfg = config(data=["data"], must_resolve=["data/*"])
+    twins = [blob(f"data/{n}.json", '{"rows": [1, 2, 3]}\n' * 30, cfg) for n in ("a", "b")]
+    note = blob("README.md", "See `data/a.json`.\n", cfg)
+    assert source.kind("tests/data/a.json", cfg) is Kind.DATA
+    assert twins[0].tree is None and twins[0].language == "json"
+    rows = dict(budget.run(cfg, [*twins, note]).table)
+    assert rows["--- data (uncounted)"] == "60"
+    assert rows["--- meaning"].startswith("1 /")
+    assert clones.run(config(clone_min_nodes=8, data=["data"]), twins).ok
+    assert links.run(cfg, [*twins, note]).ok
+    assert survey.run(cfg, [*twins, note])["lines"]["data"] == 60
+    made = config(generated=["gen"])
+    shown = dict(budget.run(made, [blob("gen/x.py", "a = 1\n", made)]).table)
+    assert shown["--- generated (uncounted)"] == "1"

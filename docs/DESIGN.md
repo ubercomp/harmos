@@ -28,7 +28,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | adapter | the one part that knows about a particular agent, under `adapters/` |
 | policy | a project's `harmos.toml`: thresholds, which paths count as what, and the commands to run |
 | blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index |
-| kind | what a blob is for the checks: code, test, doc, generated or optimization, decided once from the policy; test lines inside a code file are found from the tree |
+| kind | what a blob is for the checks: code, test, doc, generated, optimization or data, decided once from the policy; test lines inside a code file are found from the tree, and data is read but not parsed |
 | check | a function from the policy and an input to a result: budget, comments, clones, generate, links, stealth and guide take the blobs; guide on the index and amendments also read the staged diff from git |
 | gate | `harmos check`: the steps in order, run by the pre-commit hook on the index; a step is a check or one of the declared commands for format, lint and test |
 | result | what a step returns: whether it passed, a headline, its findings, its purpose and what to do |

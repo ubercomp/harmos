@@ -5,7 +5,7 @@ syntax tree so that a comment is a comment and a test is a test in every languag
 test file is one the policy's patterns name; a test inside a source file is found from
 the tree, wherever it sits. Both are shown and neither consumes the budget.
 Optimizations are counted in their own column, because the system must run with them
-off.
+off. Generated code and data are shown and consume nothing.
 """
 
 from __future__ import annotations
@@ -72,6 +72,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
     optimization = 0
     by_path = 0
     inline = 0
+    generated = data = 0
     docs = 0
     counted = 0
 
@@ -90,6 +91,10 @@ def run(cfg, blobs: list[Blob]) -> Result:
             per_language[count.language] += count.meaning
             counted += count.meaning
             inline += count.tests
+        elif blob.kind is Kind.GENERATED:
+            generated += count.meaning
+        elif blob.kind is Kind.DATA:
+            data += count.meaning
 
     headroom = cfg.lines - counted
     over_main = counted > cfg.lines
@@ -106,6 +111,10 @@ def run(cfg, blobs: list[Blob]) -> Result:
         table.append(("--- tests by path (uncounted)", str(by_path)))
     if inline:
         table.append(("--- tests inline (uncounted)", str(inline)))
+    if generated:
+        table.append(("--- generated (uncounted)", str(generated)))
+    if data:
+        table.append(("--- data (uncounted)", str(data)))
 
     findings = []
     if over_main:

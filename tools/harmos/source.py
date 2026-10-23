@@ -3,7 +3,8 @@
 Read either from the working tree or from the git index. The index is what a
 pre-commit check must measure, because that is the commit being made. A Blob is
 classified and parsed once here, and every check downstream reads the kind and the
-tree rather than deciding them again.
+tree rather than deciding them again. Data is classified and read but not parsed, since
+no check looks inside it and parsing a measurement file would cost seconds for nothing.
 
 Every path list in the policy uses one pattern language: a bare name matches at any
 depth, a pattern with a slash or a wildcard is matched against the whole path, and a
@@ -34,6 +35,7 @@ class Kind(StrEnum):
     DOC = "doc"
     GENERATED = "generated"
     OPTIMIZATION = "optimization"
+    DATA = "data"
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,8 @@ def included(path: str, patterns: list[str]) -> bool:
 
 
 def kind(path: str, cfg) -> Kind:
+    if matches(path, cfg.data):
+        return Kind.DATA
     if matches(path, cfg.tests):
         return Kind.TEST
     if matches(path, cfg.docs):
@@ -104,8 +108,11 @@ def kind(path: str, cfg) -> Kind:
 
 
 def blob(path: str, data: bytes, cfg) -> Blob:
+    what = kind(path, cfg)
+    if what is Kind.DATA:
+        return Blob(path, data, what, lang.language_of(path), None)
     tree, language = lang.parse(path, data)
-    return Blob(path, data, kind(path, cfg), language, tree)
+    return Blob(path, data, what, language, tree)
 
 
 def worktree_paths(root: Path) -> list[str]:
