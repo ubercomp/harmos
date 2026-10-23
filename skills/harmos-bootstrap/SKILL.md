@@ -14,15 +14,8 @@ See `rules/20-bootstrap.md`.
 
 ## 1. Establish the stack, then stop
 
-Confirm the languages and the toolchain before writing anything:
-
-| language | toolchain |
-|---|---|
-| Python | `uv` |
-| TypeScript | Node LTS with `pnpm` |
-| formatting | `biome` where it applies, `ruff format` for Python |
-
-If the stack is ambiguous, ask. Everything below depends on it.
+Confirm the languages and the toolchain before writing anything, against the table in
+`rules/80-working.md`. If the stack is ambiguous, ask. Everything below depends on it.
 
 ## 2. Commit one: the gate
 

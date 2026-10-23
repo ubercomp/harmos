@@ -25,7 +25,7 @@ PRINCIPLES.md in the bundle, which is not reproduced here.
 
 The checks referenced below run with:
 
-    uv run --project "$META_AGENT/tools" harmos check
+    {bundle}/bin/harmos check
 
 """
 
@@ -47,7 +47,7 @@ def main() -> int:
         print("no rules found", file=sys.stderr)
         return 1
 
-    parts = [HEADER.format(count=len(files), source=BUNDLE / "rules")]
+    parts = [HEADER.format(count=len(files), source=BUNDLE / "rules", bundle=BUNDLE)]
     for path in files:
         body = path.read_text().strip()
         parts.append(body.replace("\n# ", "\n## ", 1) if body.startswith("# ") else body)

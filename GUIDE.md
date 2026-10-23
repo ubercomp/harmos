@@ -11,7 +11,7 @@ About an hour for the whole thing.
 `README.md` says what the bundle is and how it installs. Read the first two sections
 and stop; the rest is reference you will come back to.
 
-`PRINCIPLES.md` is the argument. Five sources, what each contributes, and where they
+`PRINCIPLES.md` is the argument. Six sources, what each contributes, and where they
 meet. It is the only long document here and the only one written to be read once
 rather than consulted. Everything else is derived from it.
 

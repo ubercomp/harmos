@@ -5,11 +5,13 @@ match. Every group prints the shared shape, because the point is not to report a
 number but to make the missing concept visible.
 
 Duplication is the specific failure of code written through a context window: the
-copy you did not retrieve does not get edited.
+copy you did not retrieve does not get edited. Documentation is scanned for repeated
+runs of lines, because prose is inside the budget and retyped prose drifts the same way.
 """
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from hashlib import blake2b
@@ -24,6 +26,9 @@ PURPOSE = (
 )
 
 KINDS = frozenset({Kind.CODE, Kind.OPTIMIZATION})
+PROSE_KINDS = frozenset({Kind.DOC})
+MIN_PROSE_CHARS = 16
+PROSE_SKIP = re.compile(r"^(\|[\s:|-]*\|?|`{3}.*|[-*_]{3,})$")
 
 
 @dataclass(frozen=True)
@@ -216,6 +221,53 @@ def similar_pairs(definitions, cfg, covered: set[str]) -> list[Finding]:
     return findings
 
 
+def prose_lines(blob: Blob) -> list[tuple[int, str]]:
+    out = []
+    for number, raw in enumerate(blob.data.decode("utf-8", "replace").splitlines(), start=1):
+        line = " ".join(raw.split())
+        if len(line) >= MIN_PROSE_CHARS and not PROSE_SKIP.match(line):
+            out.append((number, line))
+    return out
+
+
+def prose_runs(blobs: list[Blob], min_lines: int) -> list[Finding]:
+    lines = {b.path: prose_lines(b) for b in blobs if b.kind in PROSE_KINDS}
+    windows: dict[tuple[str, ...], list[tuple[str, int]]] = defaultdict(list)
+    for path, own in lines.items():
+        for start in range(len(own) - min_lines + 1):
+            windows[tuple(text for _, text in own[start : start + min_lines])].append((path, start))
+
+    matched = {
+        (a, b)
+        for places in windows.values()
+        for a in places
+        for b in places
+        if a < b and (a[0] != b[0] or b[1] >= a[1] + min_lines)
+    }
+
+    findings = []
+    for (path_a, at_a), (path_b, at_b) in sorted(matched):
+        if ((path_a, at_a - 1), (path_b, at_b - 1)) in matched:
+            continue
+        extra = 0
+        while ((path_a, at_a + extra + 1), (path_b, at_b + extra + 1)) in matched:
+            extra += 1
+        length = min_lines + extra
+        first = lines[path_a][at_a : at_a + length]
+        second = lines[path_b][at_b : at_b + length]
+        where_a = f"{path_a}:{first[0][0]}-{first[-1][0]}"
+        where_b = f"{path_b}:{second[0][0]}-{second[-1][0]}"
+        findings.append(
+            Finding(
+                where=f"{length} lines",
+                what=f"{where_a} and {where_b}",
+                detail="\n".join(f"  {text}" for _, text in first[:6]),
+                kind="repeated prose",
+            )
+        )
+    return findings
+
+
 def run(cfg, blobs: list[Blob]) -> Result:
     candidates = []
     definitions = []
@@ -233,12 +285,13 @@ def run(cfg, blobs: list[Blob]) -> Result:
         for location in finding.what.replace(", +", ",").split(",")
     }
     near = similar_pairs(definitions, cfg, covered)
+    prose = prose_runs(blobs, cfg.clone_min_prose_lines)
 
-    findings = identical + near
+    findings = identical + near + prose
     ok = len(findings) <= cfg.clone_max_groups
 
     headline = (
-        f"{len(identical)} identical, {len(near)} near-identical"
+        f"{len(identical)} identical, {len(near)} near-identical, {len(prose)} repeated prose"
         if findings
         else "no duplicated structure"
     )
@@ -252,7 +305,8 @@ def run(cfg, blobs: list[Blob]) -> Result:
         table=[("groups", f"{len(findings)} / {cfg.clone_max_groups}")],
         advice=(
             "read the printed shape, name the concept the copies share, write it once "
-            "and call it from both sites. If the similarity is coincidental, say so in "
-            "the commit message and add the narrowest entry to clones.allow"
+            "and call it from both sites; for prose, keep one copy and point at it. If "
+            "the similarity is coincidental, say so in the commit message and add the "
+            "narrowest entry to clones.allow"
         ),
     )

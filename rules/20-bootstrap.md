@@ -28,25 +28,10 @@ because the setting is per-clone and the next clone will not have it.
 The hook itself is two lines and delegates. Everything configurable is in
 `harmos.toml`, not in the hook, so the policy is on one screen and diffable.
 
-The hook runs, in order, failing at the first failure:
-
-| step | what it does |
-|---|---|
-| format | runs the formatters; fails if a staged file changed, telling you to re-stage |
-| lint | runs the linters |
-| test | runs the tests |
-| comments | counts comments and names the spurious ones |
-| clones | finds duplicated structure and prints the shared shape |
-| budget | counts lines of meaning against the budget |
+The hook runs the steps listed in `README.md`, in that order. A failing formatter,
+linter or test stops the run; the analyses after them all run and report together.
 
 ## Stack defaults
 
-| language | toolchain |
-|---|---|
-| Python | `uv` for everything: env, deps, running, scripts |
-| TypeScript | Node LTS with `pnpm` |
-| formatting | `biome` wherever it applies, `ruff format` for Python |
-
-Scripts are TypeScript or Python. Shell is allowed up to two lines; anything longer
-is a program in a real language. The pre-commit hook is the canonical two-line shell
-script and should remain the only one.
+The toolchain is the table in `rules/80-working.md`. The pre-commit hook is the
+canonical two-line shell script and should remain the only one.

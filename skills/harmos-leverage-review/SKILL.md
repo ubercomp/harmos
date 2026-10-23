@@ -30,15 +30,8 @@ balancing loop whose feedback arrives too late to balance anything.
 
 Weakest to strongest: parameters, buffers, stock-and-flow structure, delays,
 balancing loops, reinforcing loops, information flows, rules, self-organization,
-goals, paradigms.
-
-| weak, and common | strong, and available |
-|---|---|
-| tune a constant, raise a limit, add a retry | change who sees what, and when |
-| add a cache or queue to absorb the problem | change the rule that permits the problem |
-| reorganise the files | name the concept that was missing |
-| add a check at one call site | move the check to where the operation is defined |
-| write a document asking people to remember | make the mistake impossible or loud |
+goals, paradigms. Place the fix in the weak-versus-strong table in
+`rules/70-feedback.md`.
 
 If the fix pulls a weak lever while a strong one is available, say so and propose the
 stronger one. If the strong one is out of reach, say that too, and take the weak fix

@@ -3,7 +3,7 @@
 Rules, skills and tools to import into every project, so that the way a system gets
 built does not depend on who or what is building it.
 
-Five sources that disagree about mechanism and agree about the goal: a system you can
+Six sources that disagree about mechanism and agree about the goal: a system you can
 hold whole is a system you can change. `PRINCIPLES.md` is the argument; everything
 else is the enforcement.
 
@@ -13,6 +13,7 @@ else is the enforcement.
 | Popek and Goldberg 1974 | the three conditions a layer must satisfy, and the condition for stacking |
 | Van Roy 2006, with Felleisen | the four-layer ordering, and the test for when a concept is justified |
 | Armstrong 2003 | the error kernel, let it crash, supervision, no defensive code |
+| Simon 1962 | near-decomposability, and why the residual coupling is where the surprises live |
 | Meadows 2008 | where the leverage is, and why every measure gets gamed |
 
 ## What is agent-specific, and what is not
@@ -126,16 +127,20 @@ Or let the agent do it: invoke `bootstrap` right after the stack is chosen.
 
 ## The checks
 
-`harmos check` runs six steps and stops at the first failure.
+`harmos check` runs these steps in order. A failing formatter, linter or test stops
+the run; the analyses after them all run and report together.
 
 | step | what it does |
 |---|---|
-| format | runs the formatters; fails if a staged file changed, so you re-stage |
-| lint | runs the linters |
-| test | runs the tests |
-| comments | counts comments and names each spurious one by category |
-| clones | finds duplicated structure and prints the shared shape |
-| budget | counts lines of meaning against 20,000 |
+| `format` | runs the formatters; fails if a staged file differs from the index afterwards, so you re-stage |
+| `lint` | runs the linters |
+| `test` | runs the tests |
+| `generate` | compares every generated region with what its sources produce |
+| `links` | checks that every path written in prose, under the declared patterns, exists |
+| `guide` | checks that `GUIDE.md` covers every counted file, in an order the imports allow, and changes when files do |
+| `comments` | counts comments and names each spurious one by category |
+| `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
+| `budget` | counts lines of meaning against 20,000 |
 
 Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
 measure the git index, which is what the commit will contain, and `--json` for
@@ -149,8 +154,10 @@ since it is the contract of what it opens, and the comment audit reads it anyway
 
 **Clones** are found by hashing structure with identifiers and literals normalized
 away, so a renamed copy still matches. Near-identical definitions are caught by
-comparing node-type trigrams. Every group prints the shared shape and an excerpt,
-because the point is to make the missing concept visible, not to report a number.
+comparing node-type trigrams, and runs of three or more identical lines across
+documentation files are reported too. Every group prints the shared shape and an
+excerpt, because the point is to make the missing concept visible, not to report a
+number.
 
 **Spurious comments** are classified `history`, `commented-out-code`,
 `restates-code`, `label`, `obvious`, or `todo-without-reference`. Pragmas, licences,

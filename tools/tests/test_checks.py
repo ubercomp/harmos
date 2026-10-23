@@ -1,9 +1,10 @@
+import re
 import sys
 from pathlib import Path
 
 import pytest
 
-from harmos import budget, clones, comments, generate, guide, links, runner, source
+from harmos import budget, cli, clones, comments, generate, guide, links, runner, source
 from harmos.config import Config
 from harmos.source import Blob, Kind
 
@@ -39,6 +40,7 @@ def test_checks_agree_on_which_kinds_count():
     assert clones.KINDS == guide.KINDS == {Kind.CODE, Kind.OPTIMIZATION}
     assert clones.KINDS | {Kind.TEST} == comments.KINDS
     assert clones.KINDS | {Kind.DOC} == links.KINDS
+    assert {Kind.DOC} == clones.PROSE_KINDS
 
 
 def kinds(result) -> set[str]:
@@ -530,3 +532,37 @@ def test_format_step_judges_the_index_not_the_working_tree(tmp_path):
     file.write_text("x=1\n")
     assert not runner.run(cfg, "format", staged=False).ok
     assert runner.run(cfg, "format", staged=False).ok
+
+
+TABLE = (
+    "| weak, and common | strong, and available |\n"
+    "|---|---|\n"
+    "| tune a constant, raise a limit, add a retry | change who sees what, and when |\n"
+    "| add a cache or queue to absorb the problem | change the rule that permits the problem |\n"
+    "| reorganise the files | name the concept that was missing |\n"
+)
+
+
+def test_clones_report_repeated_prose_across_documents():
+    blobs = [
+        blob("rules/a.md", "# A\n\nAn introduction long enough to count.\n\n" + TABLE),
+        blob("skills/x/SKILL.md", "# X\n\n" + TABLE + "\nA closing line long enough to count.\n"),
+    ]
+    result = clones.run(config(), blobs)
+    assert not result.ok
+    assert [(f.where, f.what, f.kind) for f in result.findings] == [
+        ("4 lines", "rules/a.md:5-9 and skills/x/SKILL.md:3-7", "repeated prose")
+    ]
+
+
+def test_clones_ignore_prose_runs_shorter_than_the_minimum():
+    short = (
+        "| weak | strong |\n|---|---|\n| tune a constant, raise a limit | change who sees what |\n"
+    )
+    assert clones.run(config(), [blob("a.md", short), blob("b.md", short)]).ok
+
+
+def test_readme_lists_the_steps_in_their_run_order():
+    readme = (Path(__file__).parents[2] / "README.md").read_text()
+    section = readme.split("## The checks", 1)[1].split("\n## ", 1)[0]
+    assert re.findall(r"^\| `([a-z]+)` \|", section, re.MULTILINE) == list(cli.STEPS)

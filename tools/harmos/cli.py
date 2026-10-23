@@ -25,12 +25,12 @@ from . import (
 from .report import Result, render_all
 
 STEPS = (
-    "generate",
-    "links",
-    "guide",
     "format",
     "lint",
     "test",
+    "generate",
+    "links",
+    "guide",
     "comments",
     "clones",
     "budget",
