@@ -10,7 +10,8 @@ the bundle root if you need an absolute path.
 
 The gate goes in before the code. A project without an enforced commit loop accretes
 from day one, and nothing added later recovers the lines already written without it.
-See `rules/20-bootstrap.md`.
+See `rules/20-bootstrap.md`. A repository that already holds code is `harmos-adopt`'s
+job, not this one's.
 
 ## 1. Establish the stack, then stop
 

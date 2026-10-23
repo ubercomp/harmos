@@ -50,7 +50,7 @@ part of `PRINCIPLES.md` it comes from:
 
 `skills/` holds one directory per procedure, each a single `SKILL.md`. Read
 `skills/harmos-bootstrap/SKILL.md` and `skills/harmos-propose-commit/SKILL.md`, which
-are the two that run most often. The other five are read when their situation arises
+are the two that run most often. The other six are read when their situation arises
 and are listed in `README.md`.
 
 ## 4. The checks
@@ -85,6 +85,10 @@ Then the eight analyses, each independent of the others:
 - `tools/harmos/amendments.py`, changes to the rules, the hook and the policy file,
   listed for whoever commits
 - `tools/harmos/stealth.py`, that the tree names nothing when the policy is hidden
+
+`tools/harmos/survey.py` measures a system before it is under the rules: lines by
+directory, the import graph and a reading order from it, and dependencies by their
+import sites. It reads the checks above and is read by nothing but the CLI.
 
 `tools/harmos/runner.py` wraps the external formatter, linter and tests, which are
 declared in `harmos.toml` rather than known here.

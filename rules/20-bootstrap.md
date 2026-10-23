@@ -31,6 +31,15 @@ The hook itself is two lines and delegates. Everything configurable is in
 The hook runs the steps listed in `README.md`, in that order. A failing formatter,
 linter or test stops the run; the analyses after them all run and report together.
 
+## Adopting a system built without the gate
+
+The gate still goes in first, at the system's current size: `harmos survey` prints the
+baseline, and the policy's thresholds are set to it in a commit that says so. From then
+on no commit may raise a threshold, and a dated plan says when each returns to its
+default. A gate the system cannot pass is a gate nobody runs, and a threshold set below
+the baseline to look good is the same lie in the other direction. The procedure is the
+`harmos-adopt` skill.
+
 ## Stealth
 
 When the tree is not yours to add files to, the gate still goes in first, under the

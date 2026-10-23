@@ -154,6 +154,16 @@ policy:
 
 A fresh clone has none of this. Stealth is per machine, by construction.
 
+## Adopting an existing system
+
+    harmos survey
+
+prints what the checks measure and three things they do not: lines by directory, the
+import graph with its cycles, orphans and most-depended-on files and a reading order
+derived from it, and each declared dependency with the files that import it. It ends
+with the baseline the policy should start from, so that the gate passes on the untouched
+system and only ratchets down. The `harmos-adopt` skill turns that into a dated plan.
+
 ## The checks
 
 `harmos check` runs these steps in order. A failing formatter, linter or test stops
@@ -237,6 +247,7 @@ that says why; see `rules/05-constitution.md`.
 <!-- generated: skills -->
 | skill | when |
 |---|---|
+| `harmos-adopt` | an existing system, built without the gate |
 | `harmos-bootstrap` | right after the stack is chosen |
 | `harmos-describe` | writing or fixing docs/DESIGN.md |
 | `harmos-failure-review` | before shipping, or after an incident |

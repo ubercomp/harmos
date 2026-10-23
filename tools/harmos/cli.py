@@ -7,6 +7,7 @@ commit is the same gate at the point of decision, which is rules/70-feedback.md.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -24,6 +25,7 @@ from . import (
     source,
     sources,
     stealth,
+    survey,
 )
 from .report import Result, render_all
 
@@ -93,7 +95,7 @@ def hide(root: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="harmos", description=__doc__)
     parser.add_argument(
-        "command", choices=["check", *STEPS, "config", "where", "sources", "stealth"]
+        "command", choices=["check", *STEPS, "config", "where", "sources", "stealth", "survey"]
     )
     parser.add_argument("--path", default=None, help="start directory, default cwd")
     parser.add_argument(
@@ -131,6 +133,12 @@ def main(argv: list[str] | None = None) -> int:
         result = sources.run(cfg, download=args.fetch)
         print(render_all([result], args.json))
         return 0 if result.ok else 1
+
+    if args.command == "survey":
+        cfg, blobs = load(args)
+        report = survey.run(cfg, blobs)
+        print(json.dumps(report, indent=2) if args.json else survey.render(report))
+        return 0
 
     if args.command == "generate" and args.write:
         cfg, blobs = load(args)

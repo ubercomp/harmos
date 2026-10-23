@@ -19,6 +19,7 @@ from harmos import (
     runner,
     source,
     stealth,
+    survey,
 )
 from harmos.config import Config
 from harmos.config import load as load_policy
@@ -828,3 +829,23 @@ def test_policy_allowances_cover_a_path_with_a_reason():
     spurious = [blob("src/a.py", SPURIOUS)]
     file_wide = {"check": "comments", "path": "src/a.py", "because": "a transcript kept verbatim"}
     assert comments.run(config(max_comment_ratio=2.0, allow=[file_wide]), spurious).ok
+
+
+def test_survey_reads_the_graph_and_weighs_the_dependencies():
+    blobs = [
+        blob("pyproject.toml", '[project]\nname = "x"\ndependencies = ["httpx>=0.27", "pyyaml"]\n'),
+        blob("app/a.py", "from .b import f\nimport httpx\n"),
+        blob("app/b.py", "from .a import g\n"),
+        blob("app/c.py", "x = 1\n"),
+        blob("app/main.py", "from .c import x\n"),
+    ]
+    report = survey.run(config(), blobs)
+    assert report["graph"]["cycles"] == [["app/a.py", "app/b.py"]]
+    assert report["graph"]["orphans"] == []
+    assert report["order"].index("app/c.py") < report["order"].index("app/main.py")
+    assert {d["name"]: d["verdict"] for d in report["dependencies"]} == {
+        "httpx": "light",
+        "pyyaml": "unmatched",
+    }
+    assert report["baseline"]["budget.lines"] >= report["lines"]["counted"]
+    assert "cycles  1" in survey.render(report)
