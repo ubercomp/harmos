@@ -44,6 +44,8 @@ DEFAULT_EXCLUDE = [
 
 DEFAULT_DOCS = ["*.md", "*.rst", "*.txt", "docs", "LICENSE", "AGENTS.md"]
 
+MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
+
 DEFAULT_TESTS = [
     "test",
     "tests",
@@ -68,6 +70,7 @@ class Config:
     clone_similarity: float = 0.85
     clone_min_similar_lines: int = 12
     clone_min_prose_lines: int = 3
+    clone_exempt: list[str] = field(default_factory=lambda: list(MANIFESTS))
     include: list[str] = field(default_factory=lambda: ["."])
     exclude: list[str] = field(default_factory=lambda: list(DEFAULT_EXCLUDE))
     tests: list[str] = field(default_factory=lambda: list(DEFAULT_TESTS))
@@ -144,6 +147,7 @@ def load(root: Path) -> Config:
     cfg.clone_similarity = float(clones.get("similarity", cfg.clone_similarity))
     cfg.clone_min_similar_lines = int(clones.get("min_similar_lines", cfg.clone_min_similar_lines))
     cfg.clone_min_prose_lines = int(clones.get("min_prose_lines", cfg.clone_min_prose_lines))
+    cfg.clone_exempt = [*MANIFESTS, *clones.get("exempt", [])]
 
     paths = raw.get("paths", {})
     cfg.include = list(paths.get("include", cfg.include))

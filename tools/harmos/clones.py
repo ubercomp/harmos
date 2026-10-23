@@ -20,7 +20,7 @@ from hashlib import blake2b
 from . import lang
 from .config import allowances
 from .report import Finding, Result
-from .source import Blob, Kind
+from .source import Blob, Kind, matches
 
 PURPOSE = (
     "a model that retrieves one copy edits it and never sees the other, so duplicated "
@@ -314,7 +314,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
     candidates = []
     definitions = []
     for blob in blobs:
-        if blob.kind not in KINDS:
+        if blob.kind not in KINDS or matches(blob.path, cfg.clone_exempt):
             continue
         found, defs = analyse(blob, cfg.clone_min_nodes)
         permit = ranges.get(blob.path, [])

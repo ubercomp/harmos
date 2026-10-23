@@ -163,10 +163,10 @@ A fresh clone has none of this. Stealth is per machine, by construction.
 
 prints what the checks measure and three things they do not: lines by directory, the
 import graph for Python and TypeScript with its cycles, orphans and most-depended-on
-files and a reading order derived from it, and each declared dependency with the
-files that import it. It ends with the baseline the policy should start from, so that
-the gate passes on the untouched system and only ratchets down. The `harmos-adopt`
-skill turns that into a dated plan.
+files and a reading order derived from it, and each declared dependency once, with
+the manifests that declare it and the files that use it. It ends with the baseline the
+policy should start from, so that the gate passes on the untouched system and only
+ratchets down. The `harmos-adopt` skill turns that into a dated plan.
 
 ## The checks
 
@@ -205,9 +205,11 @@ opens, and the comment audit reads it anyway.
 **Clones** are found by hashing structure with identifiers, literals and operators
 normalized away, so a renamed copy still matches. Near-identical definitions are caught by
 comparing node-type trigrams, and runs of three or more identical lines across
-documentation files are reported too. Every group prints the shared shape and an
-excerpt, because the point is to make the missing concept visible, not to report a
-number. A copy that is coincidental is allowed at its site with a comment,
+documentation files are reported too. A manifest, `Cargo.toml`, `package.json` or
+`pyproject.toml`, has the shape its build tool fixes, so its shape is exempt by default
+and `clones.exempt` in the policy extends the list; its lines still count. Every group
+prints the shared shape and an excerpt, because the point is to make the missing concept
+visible, not to report a number. A copy that is coincidental is allowed at its site with a comment,
 `harmos: allow clones because <reason>`, which covers the next definition or the whole
 file; one without a reason fails, and the gate lists every new one at commit time.
 

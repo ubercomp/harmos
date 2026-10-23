@@ -18,6 +18,7 @@ from dataclasses import replace
 
 from . import clones, comments, guide
 from .budget import measure
+from .config import MANIFESTS
 from .source import Blob, Kind
 
 CODE = frozenset({Kind.CODE, Kind.OPTIMIZATION})
@@ -30,7 +31,8 @@ SCRIPT_IMPORT = re.compile(r"""(?:from\s+|require\(\s*|import\s+)['"]([^'"./][^'
 RUST_USE = re.compile(
     r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:use|extern\s+crate)\s+(?:::)?([A-Za-z_]\w*)", re.M
 )
-MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
+RUST_PATH = re.compile(r"\b([A-Za-z_]\w*)::")
+RUST_ATTRIBUTE = re.compile(r"#!?\[\s*([A-Za-z_]\w*)")
 GRAPHED = frozenset({"python", "typescript", "tsx", "javascript"})
 
 
@@ -62,7 +64,7 @@ def roots(blob: Blob) -> set[str]:
         found = SCRIPT_IMPORT.findall(text)
         return {"/".join(f.split("/")[:2]) if f.startswith("@") else f.split("/")[0] for f in found}
     if blob.language == "rust":
-        return set(RUST_USE.findall(text))
+        return {*RUST_USE.findall(text), *RUST_PATH.findall(text), *RUST_ATTRIBUTE.findall(text)}
     return set()
 
 
@@ -72,16 +74,18 @@ def dependencies(blobs: list[Blob]) -> list[dict]:
         if blob.kind in CODE:
             for root in roots(blob):
                 users[normal(root)].add(blob.path)
-    out = []
+    declared_in: dict[str, dict] = {}
     for manifest in blobs:
         if manifest.path.rsplit("/", 1)[-1] not in MANIFESTS:
             continue
         for name in declared(manifest):
-            files = sorted(users.get(normal(name), set()))
-            verdict = "unmatched" if not files else ("one file" if len(files) == 1 else "used")
-            out.append(
-                {"manifest": manifest.path, "name": name, "files": files, "verdict": verdict}
-            )
+            entry = declared_in.setdefault(normal(name), {"name": name, "manifests": []})
+            entry["manifests"].append(manifest.path)
+    out = []
+    for key, entry in sorted(declared_in.items()):
+        files = sorted(users.get(key, set()))
+        verdict = "unmatched" if not files else ("one file" if len(files) == 1 else "used")
+        out.append({**entry, "files": files, "verdict": verdict})
     return out
 
 
@@ -219,7 +223,10 @@ def render(report: dict) -> str:
     lines += [f"    {path:<40} {count}" for path, count in graph["fan_in"]]
     lines.append("dependencies")
     for dep in report["dependencies"]:
-        lines.append(f"  {dep['verdict']:<10} {dep['name']:<28} {len(dep['files'])} file(s)")
+        lines.append(
+            f"  {dep['verdict']:<10} {dep['name']:<28} {len(dep['files'])} file(s), "
+            f"declared in {len(dep['manifests'])} manifest(s)"
+        )
     lines.append("baseline for the policy")
     lines += [f"  {key} = {value}" for key, value in report["baseline"].items()]
     lines.append("reading order, to start the guide from")

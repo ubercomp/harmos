@@ -979,3 +979,38 @@ def test_amendments_reads_a_changed_file_that_is_not_utf8(tmp_path):
     source.git(tmp_path, "init", "-q")
     (tmp_path / "blob.bin").write_bytes(b"\xff\xfe\x00 harmos: allow clones because x")
     assert amendments.run(config(root=tmp_path), staged=False).ok
+
+
+CARGO = """[package]
+name = "{name}"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde = {{ workspace = true, features = ["derive"] }}
+tokio.workspace = true
+tracing.workspace = true
+hex.workspace = true
+"""
+
+
+def test_manifest_shapes_are_exempt_from_the_clone_check_by_default():
+    pair = [blob(f"crates/{n}/Cargo.toml", CARGO.format(name=n)) for n in ("alpha", "beta")]
+    assert clones.run(config(), pair).ok
+    assert not clones.run(config(clone_exempt=[]), pair).ok
+
+
+def test_survey_matches_a_rust_crate_used_by_path_and_lists_it_once():
+    blobs = [
+        blob("crates/a/Cargo.toml", '[dependencies]\nmoneybot-config = { path = "../c" }\n'),
+        blob("crates/b/Cargo.toml", '[dependencies]\nanyhow = "1"\nserde = "1"\n'),
+        blob("crates/c/Cargo.toml", '[dependencies]\nanyhow = "1"\n'),
+        blob("crates/a/src/main.rs", "fn main() { moneybot_config::data_path(); }\n"),
+        blob("crates/b/src/lib.rs", '#[serde(rename = "x")]\nstruct S;\n'),
+    ]
+    rows = {d["name"]: d for d in survey.run(config(), blobs)["dependencies"]}
+    assert rows["moneybot-config"]["verdict"] == "one file"
+    assert rows["serde"]["verdict"] == "one file"
+    assert rows["anyhow"]["manifests"] == ["crates/b/Cargo.toml", "crates/c/Cargo.toml"]
+    assert len(rows) == 3

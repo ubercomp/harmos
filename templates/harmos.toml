@@ -12,6 +12,7 @@ max_groups = 0
 similarity = 0.85
 min_similar_lines = 12
 min_prose_lines = 3
+exempt = []
 
 [paths]
 include = ["."]
