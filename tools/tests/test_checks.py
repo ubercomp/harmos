@@ -973,3 +973,9 @@ def test_a_trailing_comment_does_not_join_the_line_below_it():
         ("src/a.py:1", "label"),
         ("src/a.py:2", "history"),
     ]
+
+
+def test_amendments_reads_a_changed_file_that_is_not_utf8(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "blob.bin").write_bytes(b"\xff\xfe\x00 harmos: allow clones because x")
+    assert amendments.run(config(root=tmp_path), staged=False).ok

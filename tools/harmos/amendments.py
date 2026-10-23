@@ -74,7 +74,8 @@ def added_allowances(root, staged: bool) -> list[tuple[str, int, str, str]]:
         if staged:
             after = git_search(root, "show", f":{path}")
         else:
-            after = (root / path).read_text() if (root / path).is_file() else None
+            file = root / path
+            after = file.read_bytes().decode("utf-8", "replace") if file.is_file() else None
         if after is None:
             continue
         head = git_search(root, "show", f"HEAD:{path}") or ""
