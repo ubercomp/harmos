@@ -718,6 +718,10 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
         "src.py:1",
     ]
 
+    (tmp_path / "rules" / "untracked.md").write_text("# new rule\n")
+    unstaged = amendments.run(config(root=tmp_path, amendments=["rules/*"]), False)
+    assert "rules/untracked.md" in [f.where for f in unstaged.findings]
+
 
 INLINE_TESTS = {
     "a.rs": (

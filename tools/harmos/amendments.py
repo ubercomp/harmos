@@ -66,6 +66,7 @@ def changed_paths(root, staged: bool) -> list[str]:
     listing = git(root, "diff", "--cached", "--name-only", "-z")
     if not staged:
         listing += git(root, "diff", "--name-only", "-z")
+        listing += git(root, "ls-files", "--others", "--exclude-standard", "-z")
     return sorted(set(filter(None, listing.split("\0"))))
 
 
