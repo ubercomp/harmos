@@ -11,7 +11,7 @@ About an hour for the whole thing.
 `README.md` says what the bundle is and how it installs. Read the first two sections
 and stop; the rest is reference you will come back to.
 
-`PRINCIPLES.md` is the argument. Seven sources, what each contributes, and where they
+`PRINCIPLES.md` is the argument. Eight sources, what each contributes, and where they
 meet. It is the only long document here and the only one written to be read once
 rather than consulted. Everything else is derived from it.
 
@@ -42,6 +42,7 @@ part of `PRINCIPLES.md` it comes from:
 - `rules/55-growing.md`, how a concept enters the system
 - `rules/60-supervision.md`, the error kernel and letting it crash
 - `rules/65-distribution.md`, what the network forces you to assume
+- `rules/67-log-and-view.md`, the log of facts and the views derived from it
 - `rules/70-feedback.md`, where to intervene
 - `rules/80-working.md`, the operational agreements
 

@@ -51,9 +51,8 @@ rule file loaded every session, so it stays under a page.
 - A failing check is not advice. Fix the cause, never the threshold. Never widen
   `exclude`, split files, or move code to dodge a count.
 - A threshold may be amended, in a commit whose message says why.
-- A coincidental finding is allowed at its site: `harmos: allow <check> because
-  <reason>`. One is written only when the user says so, with the user's reason,
-  never on the agent's own initiative.
+- A finding is allowed at its site with `harmos: allow <check> because <reason>`,
+  written only when the user says so, with the user's reason.
 
 → `20-bootstrap.md`, `05-constitution.md`
 
@@ -62,14 +61,12 @@ rule file loaded every session, so it stays under a page.
 - Under 20,000 lines of meaning for the whole system, all languages together. The
   limit is a pruning regime, not austerity: hitting it means cut, and cutting is how
   the system stays vigorous.
-- The cut material stays, transformed. Prose becomes a test, a duplicate becomes a
-  named concept, a comment becomes a better name. Documentation is inside the budget
-  and tests are outside it so the cut has somewhere to land.
+- The cut material stays, transformed: prose becomes a test, a duplicate a named
+  concept, a comment a better name. Tests are outside the budget so the cut can land.
 - Zero duplicated structure. When a clone is reported, name the shared concept and
   write it once.
-- In general, do not comment. Comment only for a reason the code cannot state: an
-  invariant, a workaround and what breaks without it, a specification or ticket
-  reference, a public interface contract, or a machine-readable pragma.
+- Do not comment, except for what the code cannot say: an invariant, a workaround and
+  what breaks without it, a specification reference, an interface contract, a pragma.
 - Never narrate history in a comment. Never leave commented-out code or a bare `TODO`.
 - Optimizations are counted separately and must be removable with the behaviour
   unchanged.
@@ -87,8 +84,7 @@ rule file loaded every session, so it stays under a page.
   changes. If the edit is local, you do not need it. Local means local to the need,
   not to the diff.
 - Before adding a layer, show that every sensitive operation traps, that the dominant
-  operation runs directly, and that there are no timing dependencies. If one fails,
-  say so and write down what it buys.
+  operation runs directly, and that nothing depends on timing. If one fails, say so.
 - Reach for the weakest layer that works: pure functions, then deterministic
   concurrency, then message passing, then shared mutable state. Message passing is the
   default for concurrency, not shared state.
@@ -123,6 +119,15 @@ rule file loaded every session, so it stays under a page.
 - Coordinate only what must be exclusive. Let the rest converge.
 
 → `65-distribution.md`
+
+## State and the view
+
+- Essential state is a log of immutable facts with their transaction. Derived state
+  is a pure function of the log and can be rebuilt; say which is which.
+- A screen is a view of the model, and a user action is a fact applied to it. No
+  state lives in a widget.
+
+→ `67-log-and-view.md`
 
 ## Change
 

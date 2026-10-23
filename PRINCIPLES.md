@@ -4,10 +4,10 @@ Every source is listed in `docs/sources.toml` with a URL and a hash. `harmos sou
 --fetch` puts them in `docs/sources/`, which git ignores, and verifies each one.
 Nothing here cites a file that only exists on one machine.
 
-Seven sources, one claim: **a system you can hold whole is a system you can change.**
+Eight sources, one claim: **a system you can hold whole is a system you can change.**
 Everything below is an argument about how to keep a system holdable while it grows.
 
-They disagree about the mechanism, and that is why all seven are needed.
+They disagree about the mechanism, and that is why all eight are needed.
 
 | source | how to stay holdable | what it costs |
 |---|---|---|
@@ -18,6 +18,7 @@ They disagree about the mechanism, and that is why all seven are needed.
 | Simon 1962, 1969 | near-decomposability: the structure complexity must have to be understandable at all | the decomposition is approximate, and the residual coupling is where the surprises live |
 | Goodhart 1975, Meadows 2008 | put the feedback where the decision is, and assume the measure will be gamed | no metric measures the thing you actually want |
 | Lamport 1978, Fischer Lynch Paterson 1985, Waldo 1994, Shapiro 2011 | state the assumption the network forces, then build on only that | every guarantee across machines costs a round trip, a coordinator, or a weaker guarantee |
+| Moseley and Marks 2006, Codd 1970, Hickey 2013, Helland 2015, Kreps 2013, Elm | keep the facts immutable and in order, and derive every view, the screen included | a view is a recomputation, and the log must be kept |
 
 ---
 
@@ -551,6 +552,92 @@ what merely converges. Those four answers are the distributed half of
 `docs/DESIGN.md`, and a system without them has a dependence on luck.
 
 > `rules/65-distribution.md`
+
+## 8. The system is a log of facts, and every view is a function of it
+
+One idea stated five times, for complexity itself, the database, the pipeline and the
+interface: keep the facts, immutable and in order, and derive everything else. The
+screen is a derivation like any other, and what the person does at it is a fact
+written back.
+
+**Complexity is state, and most state is accidental.** Moseley and Marks, *Out of the
+Tar Pit*, 2006. `docs/sources.toml` entry `moseley-marks-2006-tar-pit`. Essential state
+is what the user cares about; accidental state is everything kept for performance or
+convenience, and it is where the complexity lives. Their prescription is functional
+relational programming: essential state as relations, essential logic as pure
+functions over them, and accidental state derived and discardable. Read with §1, it
+is the line between meaning and optimization drawn through the data rather than the
+code.
+
+**Facts, not places.** Codd, *A Relational Model of Data for Large Shared Data Banks*,
+1970, and Hickey, *The Datomic Information Model*, 2013. `docs/sources.toml` entries
+`codd-1970-relational` and `hickey-2013-datomic-model`. Codd separated what is stored
+from how it is stored, so a program asks for facts and never for a place. Datomic
+takes the next step: a fact is an entity, an attribute, a value and the transaction
+that asserted it, and it is never updated in place, only retracted by a later fact.
+The database is then a value, any past state is a query away, and a reader holds a
+consistent snapshot without a lock. This is the identity-and-value rule of §4 applied
+to the store, and it is why the store can be a persistent tree.
+
+**Append-only changes everything.** Helland, *Immutability Changes Everything*, 2015,
+and Kreps, *The Log*, 2013. `docs/sources.toml` entries `helland-2015-immutability`
+and `kreps-2013-the-log`. Helland's survey is that every layer that scaled did so by
+giving up update in place: log-structured stores, immutable files, versioned records,
+and accountants who do not use erasers. Kreps names the structure they share, the
+ordered append-only log, as the unifying abstraction: every table, index and cache is
+a materialized view of it, and a replica is a consumer that has read to a point.
+Kleppmann, *Designing Data-Intensive Applications*, 2017, and *Turning the database
+inside-out*, 2015, `docs/sources.toml` entries `kleppmann-2017-ddia` and
+`kleppmann-2015-inside-out`, carry the argument to its end: the database's own
+internals, log, index and view, are the architecture of the whole system, turned
+inside out.
+
+**The interface is a view, and FRP is how that was learned.** Elliott and Hudak,
+*Functional Reactive Animation*, 1997, and Czaplicki, *Elm*, 2012, and *A Farewell to
+FRP*, 2016. `docs/sources.toml` entries `elliott-hudak-1997-fran`, `czaplicki-2012-elm`
+and `czaplicki-2016-farewell`. Fran made time a first-class value: a behaviour is a
+function of time, an event is a stream of occurrences, and an animation is composed
+from them rather than updated by them. Elm brought that to interfaces and then, in
+its most useful contribution, removed the signals. The architecture that survived is a
+model, an update that is a pure function of the model and a message, and a view that
+is a pure function of the model. That is the log and the view again, inside one
+process, with the person's actions as the log.
+
+### The interface, from the people who made it
+
+The rule they agree on is the one above: show the state, make the action a fact, and
+keep the loop short. Each is a `docs/sources.toml` entry.
+
+- **Engelbart**, *Augmenting Human Intellect*, 1962, `engelbart-1962-augmenting`. The
+  interface is part of the system's capability, not a skin on it. Human and tool are
+  one loop, and the tool is designed to raise what the human can hold.
+- **Sutherland**, *Sketchpad*, 1963, `sutherland-1963-sketchpad`. The picture is a view
+  of a model held as constraints, and manipulating the picture edits the model. The
+  model-view cut and direct manipulation, in one thesis.
+- **Ingalls**, *Design Principles Behind Smalltalk*, 1981, `ingalls-1981-smalltalk`.
+  Everything a value, every value an object the person can inspect and change, late
+  binding throughout, and a system small enough for one person to understand.
+- **Shneiderman**, *Direct Manipulation*, 1983, and *The Eyes Have It*, 1996,
+  `shneiderman-1983-direct` and `shneiderman-1996-eyes`. Continuous representation of
+  the object of interest, physical actions instead of syntax, reversible operations
+  with immediate feedback; and for information, overview first, zoom and filter,
+  details on demand.
+- **Porter and Duff**, *Compositing Digital Images*, 1984,
+  `porter-duff-1984-compositing`. The one graphics result that is a rule rather than a
+  technique: store colour premultiplied by coverage and compositing is algebra; store
+  it unpremultiplied and every blend is a bug at the edges.
+- **Victor**, *Magic Ink*, 2006, and *Up and Down the Ladder of Abstraction*, 2011,
+  `victor-2006-magic-ink` and `victor-2011-ladder`. Most software is information
+  software, so the design question is what the person needs to see, with interaction
+  as the last resort; and understanding a system means moving between the concrete
+  instance and the abstraction over it, with the interface showing both.
+- **Norman**, *The Design of Everyday Things*, and **Tufte**, *The Visual Display of
+  Quantitative Information*, `norman-2013-everyday-things` and
+  `tufte-1983-visual-display`. Affordances, mappings and feedback from the one;
+  data-ink, small multiples and the lie factor from the other. In print, and quoted
+  rather than relied on.
+
+> `rules/67-log-and-view.md`
 
 ## Cut along the joints
 

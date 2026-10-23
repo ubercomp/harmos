@@ -3,7 +3,7 @@
 Rules, skills and tools to import into every project, so that the way a system gets
 built does not depend on who or what is building it.
 
-Seven sources that disagree about mechanism and agree about the goal: a system you can
+Eight sources that disagree about mechanism and agree about the goal: a system you can
 hold whole is a system you can change. `PRINCIPLES.md` is the argument; everything
 else is the enforcement.
 
@@ -16,6 +16,7 @@ else is the enforcement.
 | Simon 1962 | near-decomposability, and why the residual coupling is where the surprises live |
 | Meadows 2008 | where the leverage is, and why every measure gets gamed |
 | Lamport 1978, Fischer, Lynch and Paterson 1985, Waldo 1994, Shapiro 2011 | the assumptions the network forces, and what converges without coordination |
+| Moseley and Marks 2006, Codd 1970, Hickey 2013, Helland 2015, Kreps 2013, Elm, and the interface masters | the log of facts, the views derived from it, and the screen as one of them |
 
 ## What is agent-specific, and what is not
 
@@ -199,6 +200,7 @@ that says why; see `rules/05-constitution.md`.
 | `55-growing.md` | a concept is defined at its first appearance, in terms already given, and is then first-class |
 | `60-supervision.md` | error kernel, let it crash, supervise, no defensive code |
 | `65-distribution.md` | state the assumptions the network forces, order by happened-before, coordinate only what is exclusive |
+| `67-log-and-view.md` | keep the facts immutable and in order, derive every view from them, and make a user action a fact |
 | `70-feedback.md` | put feedback where the decision is made, and assume every measure will be gamed |
 | `80-working.md` | scope, verification, irreversible actions, toolchain, writing |
 <!-- /generated -->
