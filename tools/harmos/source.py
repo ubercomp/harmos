@@ -12,6 +12,7 @@ leading slash anchors it to the repository root.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -62,6 +63,11 @@ def git_search(root: Path, *args: str) -> str | None:
 def repo_root(start: Path | None = None) -> Path:
     here = start or Path.cwd()
     return Path(git(here, "rev-parse", "--show-toplevel").strip())
+
+
+def git_dir(root: Path) -> Path:
+    found = Path(git(root, "rev-parse", "--git-dir").strip())
+    return found if found.is_absolute() else root / found
 
 
 def matches(path: str, patterns: list[str]) -> bool:
@@ -175,6 +181,17 @@ def staged_paths(root: Path) -> set[str]:
     return set(filter(None, listing.split("\0")))
 
 
+def hidden_documents(cfg) -> list[Blob]:
+    """In stealth, the guide, the design and the decisions live beside the policy under
+    the git directory. They are read from disk, since no git listing names them."""
+    if cfg.stealth is None:
+        return []
+    return [
+        blob(os.path.relpath(path, cfg.root), path.read_bytes(), cfg)
+        for path in sorted(cfg.stealth.rglob("*.md"))
+    ]
+
+
 def collect(root: Path, cfg, staged: bool) -> list[Blob]:
     files = index(root) if staged else worktree(root)
     out = []
@@ -184,4 +201,4 @@ def collect(root: Path, cfg, staged: bool) -> list[Blob]:
         if BINARY in data[:4096]:
             continue
         out.append(blob(path, data, cfg))
-    return out
+    return [*out, *hidden_documents(cfg)]

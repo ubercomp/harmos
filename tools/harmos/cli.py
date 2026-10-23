@@ -7,6 +7,7 @@ commit is the same gate at the point of decision, which is rules/70-feedback.md.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from . import (
     runner,
     source,
     sources,
+    stealth,
 )
 from .report import Result, render_all
 
@@ -29,6 +31,7 @@ STEPS = (
     "format",
     "lint",
     "test",
+    "stealth",
     "generate",
     "links",
     "guide",
@@ -57,6 +60,8 @@ def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Res
         return guide.run(cfg, blobs, staged=staged)
     if name == "amendments":
         return amendments.run(cfg, staged=staged)
+    if name == "stealth":
+        return stealth.run(cfg, blobs)
     if name == "budget":
         return budget.run(cfg, blobs)
     if name == "clones":
@@ -64,9 +69,32 @@ def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Res
     return comments.run(cfg, blobs, scope)
 
 
+def hide(root: Path) -> int:
+    """Put the policy and the hook under the git directory and point git at the hook,
+    so the tree carries nothing. Refuses when the tree already has a policy."""
+    if (root / config.FILENAME).is_file():
+        print(f"{config.FILENAME} is in the tree; stealth is for a tree that must not carry it")
+        return 1
+    hidden = source.git_dir(root) / config.STEALTH
+    hooks = hidden / "hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    policy = hidden / config.FILENAME
+    if not policy.is_file():
+        policy.write_bytes((BUNDLE / "templates" / config.FILENAME).read_bytes())
+    hook = hooks / "pre-commit"
+    hook.write_bytes((BUNDLE / "templates" / "git-hooks" / "pre-commit").read_bytes())
+    hook.chmod(0o755)
+    source.git(root, "config", "core.hooksPath", os.path.relpath(hooks, root))
+    print(f"policy  {policy}\nhook    {hook}\nhooksPath set; fill in [commands] in the policy")
+    print(f"guide and design go beside it: {hidden / 'GUIDE.md'}, {hidden / 'DESIGN.md'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="harmos", description=__doc__)
-    parser.add_argument("command", choices=["check", *STEPS, "config", "where", "sources"])
+    parser.add_argument(
+        "command", choices=["check", *STEPS, "config", "where", "sources", "stealth"]
+    )
     parser.add_argument("--path", default=None, help="start directory, default cwd")
     parser.add_argument(
         "--staged",
@@ -95,6 +123,9 @@ def main(argv: list[str] | None = None) -> int:
         print(BUNDLE)
         return 0
 
+    if args.command == "stealth":
+        return hide(source.repo_root(Path(args.path).resolve() if args.path else None))
+
     if args.command == "sources":
         cfg = config.load(source.repo_root(Path(args.path).resolve() if args.path else None))
         result = sources.run(cfg, download=args.fetch)
@@ -117,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     requested = STEPS if args.command == "check" else (args.command,)
+    if cfg.stealth is None:
+        requested = tuple(step for step in requested if step != "stealth")
     external = [s for s in requested if s in runner.PURPOSE]
     internal = [s for s in requested if s not in runner.PURPOSE]
 

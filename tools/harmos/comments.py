@@ -13,6 +13,7 @@ import re
 
 from . import lang
 from .budget import measure
+from .config import allowances
 from .report import Finding, Result
 from .source import Blob, Kind
 
@@ -185,6 +186,14 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
     comment_lines = 0
     meaning_lines = 0
     findings: list[Finding] = []
+    policy: dict[str, list[tuple[int, int]]] = {}
+    for path, first, last, reason in allowances(cfg, "comments"):
+        if reason:
+            policy.setdefault(path, []).append((first, last))
+        else:
+            findings.append(
+                Finding(f"{path}:{first}", "allow comments without a reason", kind="allowance")
+            )
 
     for blob in blobs:
         if blob.kind not in KINDS:
@@ -194,7 +203,7 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
         comment_lines += count.comments
         if scope is not None and blob.path not in scope:
             continue
-        allowed = []
+        allowed = list(policy.get(blob.path, []))
         for grant in lang.allowances(blob.tree, blob.data):
             if grant.check != "comments":
                 continue

@@ -127,11 +127,15 @@ def run(cfg, staged: bool) -> Result:
     if grants:
         parts.append(f"{len(grants)} allowance(s) added")
 
+    table = [("governed", ", ".join(patterns))]
+    if cfg.stealth is not None:
+        table.append(("policy", f"{cfg.stealth / FILENAME}, outside the tree and unlisted"))
+
     return Result(
         name="amendments",
         purpose=PURPOSE,
         ok=True,
         headline=f"AMENDMENT: {', '.join(parts)}" if parts else "no governed file changed",
         findings=findings,
-        table=[("governed", ", ".join(patterns))],
+        table=table,
     )

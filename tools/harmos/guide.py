@@ -196,7 +196,7 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
                     )
                 )
 
-    if staged:
+    if staged and cfg.stealth is None:
         entries = name_status(git(cfg.root, "diff", "--cached", "--name-status", "-z"))
         touched = {path for _status, path in entries}
         structural = [

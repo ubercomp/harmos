@@ -2,15 +2,24 @@
 
 Defaults are the bundle's rules. A project overrides them in a commit that says why,
 which is the amendment procedure from rules/05-constitution.md.
+
+A tree that must not carry the policy keeps it in stealth: under the git directory, in
+a `harmos` folder beside the hooks, found when the root has no policy file. The guide
+and the design live there too, and allowances are `[[allow]]` entries in the policy
+rather than comments in the tree.
 """
 
 from __future__ import annotations
 
+import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .source import git_dir
+
 FILENAME = "harmos.toml"
+STEALTH = "harmos"
 
 DEFAULT_EXCLUDE = [
     ".git",
@@ -70,16 +79,35 @@ class Config:
     guide: str = "GUIDE.md"
     guide_exempt: list[str] = field(default_factory=list)
     amendments: list[str] = field(default_factory=list)
+    allow: list[dict] = field(default_factory=list)
+    stealth: Path | None = None
     format: list[str] = field(default_factory=list)
     lint: list[str] = field(default_factory=list)
     test: list[str] = field(default_factory=list)
+
+
+def allowances(cfg, check: str) -> list[tuple[str, int, int, str]]:
+    """Policy allowances for one check as (path, first line, last line, reason); a
+    missing `lines` covers the whole file, and a missing reason is the empty string."""
+    out = []
+    for entry in cfg.allow:
+        if entry["check"] != check:
+            continue
+        first, _, last = str(entry.get("lines", "1-")).partition("-")
+        out.append((entry["path"], int(first or 1), int(last or 10**9), entry.get("because", "")))
+    return out
 
 
 def load(root: Path) -> Config:
     cfg = Config(root=root)
     path = root / FILENAME
     if not path.is_file():
-        return cfg
+        hidden = git_dir(root) / STEALTH
+        path = hidden / FILENAME
+        if not path.is_file():
+            return cfg
+        cfg.stealth = hidden
+        cfg.guide = os.path.relpath(hidden / "GUIDE.md", root)
 
     raw = tomllib.loads(path.read_text())
     budget = raw.get("budget", {})
@@ -110,6 +138,7 @@ def load(root: Path) -> Config:
 
     guide = raw.get("guide", {})
     cfg.guide = str(guide.get("file", cfg.guide))
+    cfg.allow = list(raw.get("allow", []))
     cfg.guide_exempt = list(guide.get("exempt", []))
     cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
 

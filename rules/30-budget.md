@@ -49,8 +49,9 @@ When the check reports a group:
    `harmos: allow clones because <reason>`, covering the next definition or the
    whole file. The gate lists every new allowance at commit time and refuses one
    without a reason. The decision is the user's: the agent proposes the sentence and
-   writes it only when told to, with the reason the user gives. Never widen the
-   threshold instead.
+   writes it only when told to, with the reason the user gives. In stealth the
+   allowance is an `[[allow]]` entry in the hidden policy, with the same reason, since
+   a comment would name the tool. Never widen the threshold instead.
 
 Three near-identical implementations mean the abstraction was missed, not that the
 threshold is too strict.

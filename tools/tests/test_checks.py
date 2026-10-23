@@ -18,8 +18,10 @@ from harmos import (
     links,
     runner,
     source,
+    stealth,
 )
 from harmos.config import Config
+from harmos.config import load as load_policy
 from harmos.source import Blob, Kind
 
 
@@ -772,3 +774,57 @@ def test_budget_shows_inline_tests_in_their_own_column():
     assert rows["rust"] == "1"
     assert rows["--- tests inline (uncounted)"] == "9"
     assert rows["--- tests by path (uncounted)"] == "1"
+
+
+def stealth_repo(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "src.py").write_text("x = 1\n")
+    source.git(tmp_path, "add", "src.py")
+    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    assert cli.main(["stealth", "--path", str(tmp_path)]) == 0
+    return tmp_path
+
+
+def test_stealth_puts_everything_under_the_git_directory(tmp_path):
+    root = stealth_repo(tmp_path)
+    hidden = root / ".git" / "harmos"
+    assert (hidden / "harmos.toml").is_file()
+    assert (hidden / "hooks" / "pre-commit").stat().st_mode & 0o111
+    assert source.git(root, "config", "core.hooksPath").strip() == ".git/harmos/hooks"
+    assert source.git(root, "status", "--short") == ""
+    cfg = load_policy(root)
+    assert cfg.stealth == hidden
+    assert cfg.guide == ".git/harmos/GUIDE.md"
+    (hidden / "GUIDE.md").write_text("Read `src.py`.\n")
+    blobs = source.collect(root, cfg, staged=False)
+    assert ".git/harmos/GUIDE.md" in {b.path for b in blobs}
+    assert guide.run(cfg, blobs, staged=True).ok
+    assert cli.main(["stealth", "--path", str(tmp_path)]) == 0
+
+
+def test_stealth_step_fails_on_any_trace_in_the_tree(tmp_path):
+    root = stealth_repo(tmp_path)
+    cfg = load_policy(root)
+    (root / ".git" / "harmos" / "GUIDE.md").write_text("Kept for harmos; read `src.py`.\n")
+    (root / "src.py").write_text("x = 1  # harmos: allow clones because no\n")
+    result = stealth.run(cfg, source.collect(root, cfg, staged=False))
+    assert [(f.where, f.kind) for f in result.findings] == [("src.py:1", "trace")]
+    (root / "src.py").write_text("x = 1\n")
+    assert stealth.run(cfg, source.collect(root, cfg, staged=False)).ok
+
+
+def test_stealth_refuses_a_tree_that_carries_the_policy(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text("[budget]\nlines = 20000\n")
+    assert cli.main(["stealth", "--path", str(tmp_path)]) == 1
+
+
+def test_policy_allowances_cover_a_path_with_a_reason():
+    pair = [blob("src/a.py", COPY_A), blob("src/b.py", COPY_B)]
+    granted = {"check": "clones", "path": "src/b.py", "because": "surcharges will diverge"}
+    assert clones.run(config(clone_min_nodes=20, allow=[granted]), pair).ok
+    bare = {"check": "clones", "path": "src/b.py"}
+    assert "allowance" in kinds(clones.run(config(clone_min_nodes=20, allow=[bare]), pair))
+    spurious = [blob("src/a.py", SPURIOUS)]
+    file_wide = {"check": "comments", "path": "src/a.py", "because": "a transcript kept verbatim"}
+    assert comments.run(config(max_comment_ratio=2.0, allow=[file_wide]), spurious).ok

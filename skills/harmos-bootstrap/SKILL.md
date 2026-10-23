@@ -55,9 +55,19 @@ path, not a layer, and no abstraction that is not yet forced.
 Invoke `harmos-describe` for this. The description is maintained first and the code
 follows, so it exists before there is much code to describe.
 
+## Stealth
+
+If the tree is not yours to add files to, replace commit one with `harmos stealth`:
+the policy, the hook, the guide and the design live under the git directory and the
+tree stays clean. Fill in `[commands]` in the hidden policy, confirm `harmos check`
+passes with the `stealth` step running, and never name the tool in a commit message,
+a comment or a file. Commits two and three still happen, with the guide and the design
+written beside the policy.
+
 ## Checks
 
-- The hook is executable and tracked in the repository.
+- The hook is executable and tracked in the repository, or under the git directory in
+  stealth.
 - `core.hooksPath` is set and the README says so.
 - `harmos check` exits zero.
 - `harmos check` actually fails when it should: add a line with a deliberate spurious

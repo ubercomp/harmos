@@ -128,6 +128,32 @@ is per-clone; say so in the project's README.
 
 Or let the agent do it: invoke `bootstrap` right after the stack is chosen.
 
+## Stealth
+
+For a tree that must not carry the policy, the hook or the guide:
+
+    harmos stealth
+
+Everything then lives under the git directory, which git never tracks and `git clean`
+never touches: `.git/harmos/harmos.toml`, `.git/harmos/hooks/pre-commit`, and beside
+them `GUIDE.md`, `DESIGN.md` and `decisions/`. `core.hooksPath` points at the hidden
+hook. The tools find the policy there whenever the root has none, read the hidden
+documents into every check, and run one extra step, `stealth`, that fails if any file
+in the tree contains the word harmos.
+
+Three things change. The guide's co-change check does not run, since the guide is in
+no diff. The policy is local and unlisted by the amendments step, so nobody but you
+governs it. And an allowance cannot be a comment, so it is an entry in the hidden
+policy:
+
+    [[allow]]
+    check = "clones"
+    path = "src/parser.py"
+    lines = "10-80"
+    because = "the two grammars will diverge"
+
+A fresh clone has none of this. Stealth is per machine, by construction.
+
 ## The checks
 
 `harmos check` runs these steps in order. A failing formatter, linter or test stops
@@ -138,6 +164,7 @@ the run; the analyses after them all run and report together.
 | `format` | runs the formatters; fails if a staged file differs from the index afterwards, so you re-stage |
 | `lint` | runs the linters |
 | `test` | runs the tests |
+| `stealth` | in stealth only: fails if any file in the tree names the tool |
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists |
 | `guide` | checks that `GUIDE.md` covers every counted file, in an order the imports allow, and changes when files do |

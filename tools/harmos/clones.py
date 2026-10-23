@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from hashlib import blake2b
 
 from . import lang
+from .config import allowances
 from .report import Finding, Result
 from .source import Blob, Kind
 
@@ -284,9 +285,18 @@ def permitted(span: Span, ranges: list[tuple[int, int]]) -> bool:
     )
 
 
-def allowed_ranges(blobs: list[Blob]) -> tuple[dict[str, list[tuple[int, int]]], list[Finding]]:
+def allowed_ranges(
+    cfg, blobs: list[Blob]
+) -> tuple[dict[str, list[tuple[int, int]]], list[Finding]]:
     ranges: dict[str, list[tuple[int, int]]] = defaultdict(list)
     unreasoned: list[Finding] = []
+    for path, first, last, reason in allowances(cfg, "clones"):
+        if reason:
+            ranges[path].append((first, last))
+        else:
+            unreasoned.append(
+                Finding(f"{path}:{first}", "allow clones without a reason", kind="allowance")
+            )
     for blob in blobs:
         for grant in lang.allowances(blob.tree, blob.data):
             if grant.check != "clones":
@@ -300,7 +310,7 @@ def allowed_ranges(blobs: list[Blob]) -> tuple[dict[str, list[tuple[int, int]]],
 
 
 def run(cfg, blobs: list[Blob]) -> Result:
-    ranges, unreasoned = allowed_ranges(blobs)
+    ranges, unreasoned = allowed_ranges(cfg, blobs)
     candidates = []
     definitions = []
     for blob in blobs:

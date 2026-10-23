@@ -31,7 +31,8 @@ guarantees.
 
 It is not a table of contents and not an index. It is the order a competent stranger
 should read the system in, chosen so that nothing is met before the thing it depends
-on. See `rules/55-growing.md`: the first encounter with a concept is its definition,
+on. In stealth it lives beside the policy under the git directory, is read into every
+check from there, and has no co-change check. See `rules/55-growing.md`: the first encounter with a concept is its definition,
 and the guide is where that order is declared for the system as a whole.
 
 Requirements:

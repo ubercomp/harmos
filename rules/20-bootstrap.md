@@ -31,6 +31,15 @@ The hook itself is two lines and delegates. Everything configurable is in
 The hook runs the steps listed in `README.md`, in that order. A failing formatter,
 linter or test stops the run; the analyses after them all run and report together.
 
+## Stealth
+
+When the tree is not yours to add files to, the gate still goes in first, under the
+git directory instead. `harmos stealth` puts the policy and the hook there and points
+`core.hooksPath` at the hook, and the guide and the design go beside them. The tree
+carries nothing, and the `stealth` step fails if it ever names the tool. The cost is
+that the policy is local and unlisted, the guide has no co-change check, and an
+allowance is an `[[allow]]` entry in the policy rather than a comment at the site.
+
 ## Stack defaults
 
 The toolchain is the table in `rules/80-working.md`. The pre-commit hook is the

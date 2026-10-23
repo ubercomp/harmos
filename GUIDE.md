@@ -70,10 +70,10 @@ git index. The index is what a pre-commit check must measure, because that is th
 commit being made. A file is classified and parsed once here, and everything
 downstream consumes a list of `Blob` without touching the filesystem or a parser.
 
-`tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`. Defaults are
-the bundle's rules.
+`tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`, or from
+under the git directory in stealth. Defaults are the bundle's rules.
 
-Then the seven analyses, each independent of the others:
+Then the eight analyses, each independent of the others:
 
 - `tools/harmos/budget.py`, lines of meaning per language against the limit
 - `tools/harmos/comments.py`, how many comments and which say nothing
@@ -84,6 +84,7 @@ Then the seven analyses, each independent of the others:
   that point back into the repository
 - `tools/harmos/amendments.py`, changes to the rules, the hook and the policy file,
   listed for whoever commits
+- `tools/harmos/stealth.py`, that the tree names nothing when the policy is hidden
 
 `tools/harmos/runner.py` wraps the external formatter, linter and tests, which are
 declared in `harmos.toml` rather than known here.
@@ -97,7 +98,8 @@ how a failure becomes an exit code. Read it after the parts it wires together.
 ## 5. The seams
 
 `.git-hooks/pre-commit` is two lines and calls `harmos check --staged`. That is the
-whole mechanism by which the rules bind. `bin/harmos` is the same call one level down,
+whole mechanism by which the rules bind. In stealth the same two lines live at
+`.git/harmos/hooks/pre-commit`, which `harmos stealth` writes. `bin/harmos` is the same call one level down,
 a shim that runs the checks through `uv` for anyone who has not installed them, and
 `tools/pyproject.toml` declares the two dependencies and the single console script
 that puts `harmos` on the path.
