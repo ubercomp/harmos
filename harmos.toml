@@ -1,0 +1,43 @@
+[budget]
+lines = 20000
+optimization_lines = 2000
+
+[comments]
+max_ratio = 0.08
+max_spurious = 0
+
+[clones]
+min_nodes = 40
+max_groups = 0
+similarity = 0.92
+min_similar_lines = 12
+
+[paths]
+include = ["."]
+exclude = []
+
+[commands]
+format = ["uv run --project tools ruff format tools"]
+lint = ["uv run --project tools ruff check tools"]
+test = ["uv run --project tools pytest -q"]
+
+[guide]
+file = "GUIDE.md"
+exempt = ["tools/harmos/__init__.py", ".gitignore", "harmos.toml"]
+
+[links]
+must_resolve = ["rules/*.md", "skills/*/SKILL.md", "templates/*", "tools/harmos/*.py"]
+
+[[generate]]
+name = "rules"
+into = "README.md"
+source = "rules/*.md"
+header = ["| file | in one line |", "|---|---|"]
+line = "| `{file}` | {summary} |"
+
+[[generate]]
+name = "skills"
+into = "README.md"
+source = "skills/*/SKILL.md"
+header = ["| skill | when |", "|---|---|"]
+line = "| `{name}` | {summary} |"

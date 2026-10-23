@@ -1,0 +1,211 @@
+# harmos
+
+Rules, skills and tools to import into every project, so that the way a system gets
+built does not depend on who or what is building it.
+
+Five sources that disagree about mechanism and agree about the goal: a system you can
+hold whole is a system you can change. `PRINCIPLES.md` is the argument; everything
+else is the enforcement.
+
+| source | contributes |
+|---|---|
+| Kay and VPRI's STEPS reports | lines of meaning, removable optimizations, the description as source |
+| Popek and Goldberg 1974 | the three conditions a layer must satisfy, and the condition for stacking |
+| Van Roy 2006, with Felleisen | the four-layer ordering, and the test for when a concept is justified |
+| Armstrong 2003 | the error kernel, let it crash, supervision, no defensive code |
+| Meadows 2008 | where the leverage is, and why every measure gets gamed |
+
+## What is agent-specific, and what is not
+
+```
+rules/      plain markdown. 00-core.md is one page and always on; the rest on demand
+skills/     one directory per skill, each a SKILL.md with YAML frontmatter
+tools/      the checks. A CLI called harmos, with --json
+bin/harmos    a shim, so the CLI works without installing anything
+templates/  pre-commit hook and harmos.toml to copy into a project
+adapters/   the only part that knows about a particular agent
+```
+
+Nothing in `rules/`, `skills/` or `tools/` names an agent. `adapters/` is the import
+page, in the sense of `rules/40-virtualization.md`: one short list of everything the
+bundle needs from the outside world. Porting to a new agent means writing one adapter,
+not touching the bundle.
+
+## Install the tools once
+
+The checks are an ordinary command-line program. Put it on `PATH` and every skill,
+from any bundle, and every agent can call it without knowing where this repository is:
+
+```sh
+uv tool install --editable ./tools
+harmos where     # prints the bundle root
+harmos check     # the gate
+```
+
+Editable, so editing this repository changes behaviour immediately. If you would
+rather install nothing, `./bin/harmos` does the same thing through `uv run`.
+
+## Install for Claude Code
+
+```sh
+./adapters/claude-code/install.py              # prints a plan, changes nothing
+./adapters/claude-code/install.py --apply
+```
+
+One symlink per skill and one for the rules:
+
+| link | effect |
+|---|---|
+| `~/.claude/skills/harmos-<skill>` -> `skills/harmos-<skill>` | skills become `/harmos-bootstrap`, `/harmos-shrink`, ... |
+| `~/.claude/rules/harmos-core.md` -> `rules/00-core.md` | one page of rules, every session |
+
+### Using two bundles at once
+
+Claude Code names a skill after its directory entry under `~/.claude/skills/` and does
+not look inside subdirectories, so a bundle cannot claim a namespace by nesting. The
+prefix therefore lives in each skill's own name. Two bundles with different prefixes:
+
+```sh
+./adapters/claude-code/install.py --apply
+ln -s /path/to/other-bundle/skills/work-bootstrap ~/.claude/skills/work-bootstrap
+```
+
+give `/harmos-bootstrap` and `/work-bootstrap` with no collision, both live-editable
+through the symlink. A bare name collides by accident, and which one wins is filesystem
+read order. A prefixed name collides only when two bundles pick the same prefix, which
+is a choice you can see.
+
+The installer refuses to replace anything already present.
+
+Two further notes on composing bundles:
+
+- **Keep the always-on part to one page each.** Two bundles loading ten rule files
+  apiece would fill the context between them and contradict each other where they
+  overlap. That is why `rules/00-core.md` exists and the other nine are read on
+  demand. Pass `--all-rules` to load everything.
+- **Rules cannot ship inside a plugin.** They have to be a file under
+  `~/.claude/rules/` or an `@` import in a `CLAUDE.md`, which is what the installer
+  does.
+
+For a project-scoped install instead of a global one, copy
+`adapters/claude-code/CLAUDE.md` to the project root.
+
+## Install for another agent
+
+```sh
+./adapters/generic/build.py --skills --out /path/to/project/AGENTS.md
+./adapters/generic/build.py --core  --out /path/to/project/AGENTS.md
+```
+
+The whole contract for a new agent is three facts:
+
+1. Read `rules/00-core.md` at session start. One page.
+2. Skills are `skills/*/SKILL.md`, markdown with YAML frontmatter holding `name` and
+   `description`. Load a body when its description matches the task.
+3. Tools are the `harmos` command, with `--json` for machine output and a non-zero exit
+   when a check fails.
+
+If an agent reads a single instructions file, use `build.py`. If it has a skills
+directory, point it at `skills/`. If it has neither, the rules are still readable
+markdown.
+
+## Use in a project
+
+```sh
+cp "$(harmos where)/templates/git-hooks/pre-commit" .git-hooks/pre-commit
+chmod +x .git-hooks/pre-commit
+cp "$(harmos where)/templates/harmos.toml" .
+git config core.hooksPath .git-hooks
+```
+
+Fill in `[commands]` in `harmos.toml` with the project's formatter, linter and tests.
+A fresh clone needs `git config core.hooksPath .git-hooks` again, because the setting
+is per-clone; say so in the project's README.
+
+Or let the agent do it: invoke `bootstrap` right after the stack is chosen.
+
+## The checks
+
+`harmos check` runs six steps and stops at the first failure.
+
+| step | what it does |
+|---|---|
+| format | runs the formatters; fails if a staged file changed, so you re-stage |
+| lint | runs the linters |
+| test | runs the tests |
+| comments | counts comments and names each spurious one by category |
+| clones | finds duplicated structure and prints the shared shape |
+| budget | counts lines of meaning against 20,000 |
+
+Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
+measure the git index, which is what the commit will contain, and `--json` for
+machine output. `harmos config` prints the resolved policy.
+
+**Lines of meaning** are non-blank, non-comment lines, measured from the syntax tree
+so a comment is a comment in every language. Tests, documentation and generated code
+are counted and shown but do not consume the budget. Optimizations have their own
+column, because the system must run with them off.
+
+**Clones** are found by hashing structure with identifiers and literals normalized
+away, so a renamed copy still matches. Near-identical definitions are caught by
+comparing node-type trigrams. Every group prints the shared shape and an excerpt,
+because the point is to make the missing concept visible, not to report a number.
+
+**Spurious comments** are classified `history`, `commented-out-code`,
+`restates-code`, `label`, `obvious`, or `todo-without-reference`. Pragmas, licences,
+and comments that give a reason are kept.
+
+One tree-sitter grammar pack serves all three checks across about 45 languages,
+including Move and Solidity, so adding a language is a one-line change in
+`tools/harmos/lang.py`.
+
+Thresholds live in `harmos.toml`. Changing one is an amendment and belongs in a commit
+that says why; see `rules/05-constitution.md`.
+
+## The rules
+
+<!-- generated: rules -->
+| file | in one line |
+|---|---|
+| `00-core.md` | the non-negotiables, one page, always on |
+| `05-constitution.md` | who may change which rules, and what ratifies it |
+| `10-commit.md` | commit early, never without asking, never broken, no machine in the history |
+| `15-exposition.md` | artifacts are standalone exposition; the order of discovery belongs in history |
+| `20-bootstrap.md` | the gate goes in before the code |
+| `25-guide.md` | every system has documentation and a GUIDE.md stating what to read in what order |
+| `30-budget.md` | 20,000 lines of meaning, no duplication, almost no comments |
+| `35-generated.md` | anything repeated is generated from one source, and the generator is idempotent |
+| `40-virtualization.md` | the three conditions a layer must satisfy |
+| `45-layer-order.md` | reach for the weakest layer; add a concept only when the fix would be nonlocal |
+| `50-late-binding.md` | name the concepts, design the notation last, the description is the source |
+| `55-growing.md` | a concept is defined at its first appearance, in terms already given, and is then first-class |
+| `60-supervision.md` | error kernel, let it crash, supervise, no defensive code |
+| `70-feedback.md` | put feedback where the decision is made, and assume every measure will be gamed |
+| `80-working.md` | scope, verification, irreversible actions, toolchain, writing |
+<!-- /generated -->
+
+## The skills
+
+<!-- generated: skills -->
+| skill | when |
+|---|---|
+| `harmos-bootstrap` | right after the stack is chosen |
+| `harmos-describe` | writing or fixing docs/DESIGN.md |
+| `harmos-failure-review` | before shipping, or after an incident |
+| `harmos-layer-check` | before adding any abstraction |
+| `harmos-leverage-review` | a problem keeps coming back |
+| `harmos-propose-commit` | a unit of work is done |
+| `harmos-shrink` | clones reported, or over budget |
+<!-- /generated -->
+
+## Development
+
+```sh
+uv run --project tools pytest -q
+uv run --project tools ruff check harmos tests
+harmos check
+```
+
+The bundle is subject to its own rules. `harmos check` runs over `rules/`, `skills/`
+and `tools/` exactly as it runs over any project, and the generated regions in this
+file are produced by the spec in `harmos.toml`.

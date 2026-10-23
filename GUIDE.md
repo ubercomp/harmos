@@ -1,0 +1,107 @@
+# Reading order
+
+What to read to understand this bundle, in the order that makes each part follow from
+the one before. Nothing here is read before something it depends on, which `harmos
+guide` enforces against the import graph.
+
+About an hour for the whole thing.
+
+## 1. What it is for
+
+`README.md` says what the bundle is and how it installs. Read the first two sections
+and stop; the rest is reference you will come back to.
+
+`PRINCIPLES.md` is the argument. Five sources, what each contributes, and where they
+meet. It is the only long document here and the only one written to be read once
+rather than consulted. Everything else is derived from it.
+
+## 2. The rules, in force order
+
+`rules/00-core.md` is the page loaded into every session. Read it whole. If you read
+nothing else you will still behave correctly most of the time.
+
+`rules/05-constitution.md` next, because it says who may change the rest and what
+ratifies a change. It outranks every other rule.
+
+Then the rest, in the order they are numbered. Each is one page and each names the
+part of `PRINCIPLES.md` it comes from:
+
+- `rules/10-commit.md`, the commit loop and what may not appear in history
+- `rules/15-exposition.md`, artifacts as standalone exposition
+- `rules/20-bootstrap.md`, the gate before the code
+- `rules/25-guide.md`, documentation and this file
+- `rules/30-budget.md`, lines of meaning, duplication, comments
+- `rules/35-generated.md`, repetition is generated
+- `rules/40-virtualization.md`, when a layer is sound
+- `rules/45-layer-order.md`, which layer to reach for, and when a concept is needed
+- `rules/50-late-binding.md`, vocabulary and the description as source
+- `rules/55-growing.md`, how a concept enters the system
+- `rules/60-supervision.md`, the error kernel and letting it crash
+- `rules/70-feedback.md`, where to intervene
+- `rules/80-working.md`, the operational agreements
+
+## 3. The procedures
+
+`skills/` holds one directory per procedure, each a single `SKILL.md`. Read
+`skills/harmos-bootstrap/SKILL.md` and `skills/harmos-propose-commit/SKILL.md`, which
+are the two that run most often. The other five are read when their situation arises
+and are listed in `README.md`.
+
+## 4. The checks
+
+Read these in order. Each one uses only what came before it.
+
+`tools/harmos/report.py` first. One `Result` per check, one `Finding` per thing found.
+Every check returns this shape and nothing else, so the renderer is written once.
+
+`tools/harmos/source.py` is the file set: `(path, bytes)` pairs read either from the
+working tree or from the git index. The index is what a pre-commit check must
+measure, because that is the commit being made. Everything downstream consumes a list
+of `Blob` and never touches the filesystem.
+
+`tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`. Defaults are
+the bundle's rules.
+
+`tools/harmos/lang.py` is the only place that knows anything language-specific. Path to
+grammar, which nodes are comments, which are definitions, and which imports point
+back into the repository. Adding a language is a one-line change here.
+
+Then the six analyses, each independent of the others:
+
+- `tools/harmos/budget.py`, lines of meaning per language against the limit
+- `tools/harmos/comments.py`, how many comments and which say nothing
+- `tools/harmos/clones.py`, duplicated structure and the shape it shares
+- `tools/harmos/generate.py`, regions derived from one source
+- `tools/harmos/links.py`, paths written in prose that must resolve
+- `tools/harmos/guide.py`, this file's coverage and its order
+
+`tools/harmos/runner.py` wraps the external formatter, linter and tests, which are
+declared in `harmos.toml` rather than known here.
+
+`tools/harmos/sources.py` fetches and verifies the reference material in
+`docs/sources.toml`.
+
+`tools/harmos/cli.py` last. It is the composition: which steps run, in what order, and
+how a failure becomes an exit code. Read it after the parts it wires together.
+
+## 5. The seams
+
+`.git-hooks/pre-commit` is two lines and calls `harmos check --staged`. That is the
+whole mechanism by which the rules bind. `bin/harmos` is the same call one level down,
+a shim that runs the checks through `uv` for anyone who has not installed them, and
+`tools/pyproject.toml` declares the two dependencies and the single console script
+that puts `harmos` on the path.
+
+`adapters/claude-code/install.py` and `adapters/generic/build.py` are the only files
+that know about a particular agent. Read one of them to see how a new agent would be
+supported.
+
+`templates/` is what a new project copies: `templates/git-hooks/pre-commit`, which is
+byte-identical to this repository's own hook, and `templates/harmos.toml`, which is the
+policy with every threshold at its default.
+
+## 6. Verifying what you just read
+
+`tools/tests/test_checks.py` is the executable half of this document. Where the prose
+above says what a check does, a test there says it in a form that fails when it stops
+being true. Read it against section 4, and prefer it where the two disagree.

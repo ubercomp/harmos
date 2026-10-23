@@ -1,0 +1,379 @@
+from pathlib import Path
+
+import pytest
+
+from harmos import budget, clones, comments, generate
+from harmos.config import Config
+from harmos.source import Blob
+
+
+def config(**overrides) -> Config:
+    cfg = Config(root=Path("/nonexistent"))
+    for key, value in overrides.items():
+        setattr(cfg, key, value)
+    return cfg
+
+
+def blob(path: str, text: str) -> Blob:
+    return Blob(path, text.encode())
+
+
+def kinds(result) -> set[str]:
+    return {finding.kind for finding in result.findings}
+
+
+def at(result, needle: str):
+    return [f for f in result.findings if needle in f.where or needle in f.what]
+
+
+MEANING = """\
+import sys
+
+
+def total(values):
+    # sums the values because the caller needs a running count
+    return sum(values) + len(sys.argv)
+"""
+
+
+def test_budget_counts_meaning_not_comments_or_blanks():
+    result = budget.run(config(), [blob("src/a.py", MEANING)])
+    assert result.ok
+    assert ("python", "3") in result.table
+
+
+def test_budget_counts_trailing_comment_lines_as_meaning():
+    text = "x = 1  # because the protocol requires a non-zero seed\n"
+    meaning, comment_only, language = budget.measure(blob("src/a.py", text))
+    assert (meaning, comment_only, language) == (1, 0, "python")
+
+
+def test_budget_fails_over_the_limit():
+    text = "".join(f"x{n} = {n}\n" for n in range(50))
+    result = budget.run(config(lines=10), [blob("src/a.py", text)])
+    assert not result.ok
+    assert "over" in kinds(result)
+
+
+def test_budget_counts_docs_and_exempts_tests():
+    blobs = [
+        blob("src/a.py", "a = 1\n"),
+        blob("src/cache.py", "b = 2\n"),
+        blob("tests/test_a.py", "c = 3\n"),
+        blob("README.md", "# hello\n"),
+    ]
+    result = budget.run(config(optimization=["src/cache.py"]), blobs)
+    rows = dict(result.table)
+    assert rows["--- meaning"].startswith("2 /")
+    assert rows["--- of which documentation"] == "1"
+    assert rows["--- optimization"].startswith("1 /")
+    assert rows["--- tests (uncounted)"] == "1"
+    assert rows["documentation"] == "1"
+
+
+SPURIOUS = """\
+# ---------------------------------
+# imports
+import os
+
+# Returns the name
+def name(user):
+    # get the name
+    return user.name
+
+# we changed this from the old lookup to the new one
+def path(user):
+    # print(user)
+    # os.stat(user.home).st_size
+    return os.path.join(user.home, "x")
+
+# TODO clean this up
+def size(user):
+    return 1
+"""
+
+
+def test_comments_detects_every_spurious_category():
+    result = comments.run(config(max_comment_ratio=1.0), [blob("src/a.py", SPURIOUS)])
+    assert not result.ok
+    found = kinds(result)
+    assert "label" in found
+    assert "history" in found
+    assert "commented-out-code" in found
+    assert "todo-without-reference" in found
+    assert found & {"restates-code", "obvious"}
+
+
+KEEPERS = '''\
+# SPDX-License-Identifier: MIT
+"""Module docstring, which is meaning rather than a comment."""
+
+import os  # noqa: F401
+
+
+def seed(value):
+    # must stay non-zero because the upstream protocol rejects a zero seed
+    # see RFC 8446 section 4.1.2
+    return value or 1
+
+
+def widen(path):
+    # https://example.invalid/bug/41 describes why this cannot use realpath
+    return path
+'''
+
+
+def test_comments_keeps_pragmas_licences_and_reasons():
+    result = comments.run(config(max_comment_ratio=1.0), [blob("src/a.py", KEEPERS)])
+    assert result.ok, [vars(f) for f in result.findings]
+
+
+def test_comments_fails_on_ratio_alone():
+    text = "\n".join(["# because the invariant demands it"] * 30 + ["x = 1"]) + "\n"
+    result = comments.run(config(), [blob("src/a.py", text)])
+    assert not result.ok
+    assert "ratio" in result.headline
+
+
+def test_comments_ignores_documentation_files():
+    result = comments.run(config(), [blob("docs/DESIGN.md", "<!-- we changed this -->\n")])
+    assert result.ok
+
+
+def test_comments_scope_limits_findings_to_changed_files():
+    blobs = [blob("src/a.py", SPURIOUS), blob("src/b.py", SPURIOUS)]
+    everywhere = comments.run(config(max_comment_ratio=1.0), blobs, scope=None)
+    narrowed = comments.run(config(max_comment_ratio=1.0), blobs, scope={"src/a.py"})
+    assert len(narrowed.findings) * 2 == len(everywhere.findings)
+
+
+COPY_A = """\
+def apply_discount(order, rate):
+    if rate < 0:
+        raise ValueError("rate")
+    subtotal = sum(line.price * line.quantity for line in order.lines)
+    discount = subtotal * rate
+    total = subtotal - discount
+    order.total = total
+    return total
+"""
+
+COPY_B = """\
+def apply_surcharge(invoice, factor):
+    if factor < 0:
+        raise ValueError("factor")
+    base = sum(row.amount * row.count for row in invoice.rows)
+    extra = base * factor
+    result = base - extra
+    invoice.result = result
+    return result
+"""
+
+COPY_TS = """\
+export function applyDiscount(order: Order, rate: number): number {
+  if (rate < 0) {
+    throw new Error("rate");
+  }
+  const subtotal = order.lines.reduce((a, l) => a + l.price * l.quantity, 0);
+  const total = subtotal - subtotal * rate;
+  order.total = total;
+  return total;
+}
+"""
+
+
+def test_clones_finds_renamed_copies_across_files():
+    cfg = config(clone_min_nodes=20)
+    result = clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", COPY_B)])
+    assert not result.ok
+    assert any("identical" in k for k in kinds(result))
+    assert at(result, "src/a.py")
+
+
+def test_clones_prints_the_shared_shape_and_an_excerpt():
+    cfg = config(clone_min_nodes=20)
+    result = clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", COPY_B)])
+    detail = result.findings[0].detail
+    assert "shape: (" in detail
+    assert "first instance:" in detail
+    assert "apply_discount" in detail or "subtotal" in detail
+
+
+def test_clones_is_quiet_on_distinct_code():
+    cfg = config(clone_min_nodes=20)
+    distinct = "def f(a):\n    return a\n"
+    result = clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", distinct)])
+    assert result.ok
+
+
+def test_clones_respects_the_allow_list():
+    cfg = config(clone_min_nodes=20, allow_clones=["src/b.py"])
+    result = clones.run(cfg, [blob("src/a.py", COPY_A), blob("src/b.py", COPY_B)])
+    assert result.ok
+
+
+def test_clones_skips_tests_and_docs():
+    cfg = config(clone_min_nodes=20)
+    result = clones.run(cfg, [blob("tests/test_a.py", COPY_A), blob("tests/test_b.py", COPY_B)])
+    assert result.ok
+
+
+@pytest.mark.parametrize(
+    ("path", "text", "language"),
+    [
+        ("a.ts", "const x: number = 1;\n", "typescript"),
+        ("a.rs", "fn main() { let x = 1; }\n", "rust"),
+        ("a.go", "package main\n", "go"),
+        ("a.move", "module a::b { }\n", "move"),
+        ("a.sol", "contract A { }\n", "solidity"),
+        ("a.erl", "-module(a).\n", "erlang"),
+    ],
+)
+def test_budget_identifies_many_languages(path, text, language):
+    _meaning, _comments, detected = budget.measure(blob(path, text))
+    assert detected == language
+
+
+def test_typescript_comments_and_clones_work():
+    spurious = "// imports\nimport x from 'y';\n// we renamed this from z\nconst a = x;\n"
+    result = comments.run(config(max_comment_ratio=1.0), [blob("src/a.ts", spurious)])
+    assert {"label", "history"} <= kinds(result)
+
+    cfg = config(clone_min_nodes=20)
+    pair = clones.run(cfg, [blob("src/a.ts", COPY_TS), blob("src/b.ts", COPY_TS)])
+    assert not pair.ok
+
+
+def test_unknown_extension_counts_lines_without_a_grammar():
+    meaning, comment_only, language = budget.measure(blob("a.unknownext", "hello\n\n"))
+    assert (meaning, comment_only, language) == (1, 0, "other")
+
+
+SCRIPT_HEADER = '''#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["httpx"]
+# ///
+"""A script."""
+
+x = 1
+'''
+
+
+def test_comments_keeps_shebang_and_inline_script_metadata():
+    result = comments.run(config(max_comment_ratio=5.0), [blob("run.py", SCRIPT_HEADER)])
+    assert not result.findings, [vars(f) for f in result.findings]
+    assert result.ok
+
+
+RULE_A = "---\nsummary: first thing\n---\n# A\n"
+RULE_B = "---\nsummary: second thing\n---\n# B\n"
+TARGET = "# Doc\n\n<!-- generated: rules -->\nstale\n<!-- /generated -->\n\ntail\n"
+
+RULES_SPEC = {
+    "name": "rules",
+    "into": "README.md",
+    "source": "rules/*.md",
+    "header": ["| file | summary |", "|---|---|"],
+    "line": "| `{file}` | {summary} |",
+}
+
+
+def generated_setup(target=TARGET, spec=None):
+    cfg = config(generate=[dict(spec or RULES_SPEC)])
+    blobs = [
+        blob("rules/a.md", RULE_A),
+        blob("rules/b.md", RULE_B),
+        blob("README.md", target),
+    ]
+    return cfg, blobs
+
+
+def test_generate_detects_drift():
+    cfg, blobs = generated_setup()
+    result = generate.run(cfg, blobs)
+    assert not result.ok
+    assert result.findings[0].where == "README.md"
+
+
+def test_generate_renders_rows_from_frontmatter():
+    cfg, blobs = generated_setup()
+    _before, after = generate.proposed(cfg, blobs)["README.md"]
+    assert "| `a.md` | first thing |" in after
+    assert "| `b.md` | second thing |" in after
+    assert "stale" not in after
+    assert after.startswith("# Doc\n")
+    assert after.endswith("tail\n")
+
+
+def test_generate_is_idempotent_and_a_fixpoint():
+    cfg, blobs = generated_setup()
+    _before, once = generate.proposed(cfg, blobs)["README.md"]
+
+    settled = [b for b in blobs if b.path != "README.md"] + [blob("README.md", once)]
+    before_twice, twice = generate.proposed(cfg, settled)["README.md"]
+    assert twice == once
+    assert before_twice == once
+    assert generate.run(cfg, settled).ok
+
+
+def test_generate_preserves_text_outside_the_region():
+    cfg, blobs = generated_setup(
+        target="head\n<!-- generated: rules -->\n<!-- /generated -->\nmiddle\nend\n"
+    )
+    _before, after = generate.proposed(cfg, blobs)["README.md"]
+    assert after.startswith("head\n")
+    assert after.endswith("middle\nend\n")
+
+
+def test_generate_reports_a_missing_region_instead_of_crashing():
+    cfg, blobs = generated_setup(target="# Doc\nno markers here\n")
+    result = generate.run(cfg, blobs)
+    assert not result.ok
+    assert "region" in result.findings[0].what
+
+
+def test_generate_names_the_file_missing_a_field():
+    cfg, blobs = generated_setup()
+    blobs.append(blob("rules/c.md", "# C with no frontmatter\n"))
+    result = generate.run(cfg, blobs)
+    assert not result.ok
+    assert "rules/c.md" in result.findings[0].what
+    assert "summary" in result.findings[0].what
+
+
+def test_generate_reports_a_spec_matching_nothing():
+    cfg = config(generate=[{**RULES_SPEC, "source": "nowhere/*.md"}])
+    result = generate.run(cfg, [blob("README.md", TARGET)])
+    assert not result.ok
+    assert "no files" in result.findings[0].what
+
+
+def test_generate_applies_two_specs_to_one_file():
+    target = (
+        "<!-- generated: rules -->\n<!-- /generated -->\n"
+        "<!-- generated: skills -->\n<!-- /generated -->\n"
+    )
+    cfg = config(
+        generate=[
+            dict(RULES_SPEC),
+            {
+                "name": "skills",
+                "into": "README.md",
+                "source": "skills/*/SKILL.md",
+                "line": "| `{name}` | {summary} |",
+            },
+        ]
+    )
+    blobs = [
+        blob("rules/a.md", RULE_A),
+        blob("skills/go/SKILL.md", "---\nname: go\nsummary: when to go\n---\n# Go\n"),
+        blob("README.md", target),
+    ]
+    _before, after = generate.proposed(cfg, blobs)["README.md"]
+    assert "| `a.md` | first thing |" in after
+    assert "| `go` | when to go |" in after
+
+
+def test_generate_is_quiet_with_no_specs():
+    assert generate.run(config(), []).ok

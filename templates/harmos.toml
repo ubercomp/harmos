@@ -1,0 +1,29 @@
+# Project policy, on one screen. Changing a threshold is an amendment: do it in a
+# commit whose message says why. See rules/05-constitution.md.
+
+[budget]
+lines = 20000
+optimization_lines = 2000
+
+[comments]
+max_ratio = 0.08
+max_spurious = 0
+allow = []
+
+[clones]
+min_nodes = 40
+max_groups = 0
+similarity = 0.92
+min_similar_lines = 12
+allow = []
+
+[paths]
+include = ["."]
+exclude = []
+generated = []
+optimization = []
+
+[commands]
+format = []
+lint = []
+test = []

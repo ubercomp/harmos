@@ -1,0 +1,188 @@
+# The sources PRINCIPLES.md argues from, by URL and hash.
+#
+# The files are not in this repository: most are someone else's copyright and none
+# are ours to redistribute. `harmos sources --fetch` downloads them into docs/sources/,
+# which is ignored by git, and verifies each against the hash recorded here. A hash
+# mismatch means the file at that URL changed and the citation needs re-checking.
+#
+# A source with no url cannot be fetched. Put a copy at the stated file path by hand.
+
+[[source]]
+id = "steps-2012"
+title = "STEPS Toward Expressive Programming Systems, 2012 Final Report"
+authors = "Kay, Piumarta, Ohshima, Warth and others"
+cite = "Viewpoints Research Institute TR-2012-001"
+principles = "1"
+file = "steps-2012.pdf"
+url = "https://tinlizzie.org/VPRIPapers/tr2012001_steps.pdf"
+sha256 = "cd16f0160fd4b49b8e6f74598a52ebf84fbc1934714bd6b894d6340b8a7f8df1"
+
+[[source]]
+id = "steps-2011"
+title = "STEPS Toward Expressive Programming Systems, 2011 Progress Report"
+authors = "Kay, Piumarta, Ohshima, Warth and others"
+cite = "Viewpoints Research Institute TR-2011-004"
+principles = "1"
+file = "steps-2011.pdf"
+url = "https://tinlizzie.org/VPRIPapers/tr2011004_steps11.pdf"
+sha256 = "b6e2e12fbf6565f4c6d3a531114f167f11c79fd3ad267f9a5554dbc2d0cde808"
+
+[[source]]
+id = "popek-goldberg-1974"
+title = "Formal Requirements for Virtualizable Third Generation Architectures"
+authors = "Popek, Goldberg"
+cite = "Communications of the ACM 17(7), July 1974, 412-421"
+principles = "2"
+file = "popek-goldberg-1974.pdf"
+url = "https://www.princeton.edu/~rblee/ELE572Papers/Fall04Readings/secureOS/popek_virtualizable.pdf"
+sha256 = "4c166fc5aa5aa3c43bf4e5cd8f67c27a2b18ea72c61e7e7c5b30d06c8dc5b0b5"
+note = "A course scan. The publisher's copy has different bytes and the same content."
+
+[[source]]
+id = "armstrong-2003"
+title = "Making reliable distributed systems in the presence of software errors"
+authors = "Armstrong"
+cite = "PhD thesis, Royal Institute of Technology, Stockholm, 2003"
+principles = "3"
+file = "armstrong-2003.pdf"
+url = "https://erlang.org/download/armstrong_thesis_2003.pdf"
+sha256 = "da585b914eb07350e2d6f727db5eb0fb1551f49fc1270f7d4dc079f2c8c1ab7a"
+
+[[source]]
+id = "vanroy-2009-paradigms"
+title = "Programming Paradigms for Dummies: What Every Programmer Should Know"
+authors = "Van Roy"
+cite = "New Computational Paradigms for Computer Music, IRCAM, 2009"
+principles = "4"
+file = "vanroy-2009-paradigms.pdf"
+url = "https://www.info.ucl.ac.be/~pvr/VanRoyChapter.pdf"
+sha256 = "0ac21184e437f30e8fb50036cd32d7acdd17f06e92128aae69e08634c6192d96"
+note = "The taxonomy of paradigms and the concepts behind the layer ordering, at length."
+
+[[source]]
+id = "vanroy-2006-convergence"
+title = "Convergence in Language Design: A Case of Lightning Striking Four Times in the Same Place"
+authors = "Van Roy"
+cite = "FLOPS 2006, LNCS 3945, 2-12"
+principles = "4"
+file = "vanroy-2006-convergence.pdf"
+sha256 = "ed9627d966a5213f23d2d51f70300c340014f3c370b50bda812bacd1d94a98b2"
+note = """
+The four-layer ordering is stated here. Springer holds the proceedings and serves no
+stable public copy; aggregator links carry an expiry in the query string and stop
+resolving, so there is no url worth recording. Obtain it through a library and put it
+at the file path above, and the hash will verify it. vanroy-2009-paradigms covers the
+same ground and is fetchable.
+"""
+
+[[source]]
+id = "meadows-leverage-points"
+title = "Leverage Points: Places to Intervene in a System"
+authors = "Meadows"
+cite = "Sustainability Institute, 1999"
+principles = "5"
+file = "meadows-leverage-points.pdf"
+url = "https://donellameadows.org/wp-content/userfiles/Leverage_Points.pdf"
+sha256 = "af460626a5e2c2e739b53bf5c854abbf02033c773ae9560fdfee809edce25fbe"
+note = """
+Thinking in Systems is in print and not ours to redistribute. This paper is the
+twelve leverage points in the author's own words and is the source chapter six was
+built from, so it carries the argument PRINCIPLES.md section 5 relies on. The system
+traps come from chapter five of the book, which has no public equivalent.
+"""
+
+[[source]]
+id = "harris-stm-2005"
+title = "Composable Memory Transactions"
+authors = "Harris, Marlow, Peyton Jones, Herlihy"
+cite = "PPoPP 2005"
+principles = "4"
+file = "harris-stm-2005.pdf"
+note = """
+The argument that locks do not compose and that retry and orElse make blocking
+composable. Microsoft Research serves this at several URLs that change; none is stable
+enough to pin, so fetch it by title.
+"""
+
+[[source]]
+id = "steele-1998-growing"
+title = "Growing a Language"
+authors = "Steele"
+cite = "OOPSLA 1998 keynote; Higher-Order and Symbolic Computation 12(3), 1999"
+principles = "1"
+file = "steele-1998-growing.pdf"
+url = "https://www.cs.virginia.edu/~evans/cs655/readings/steele.pdf"
+sha256 = "696182dd9f6530f391e699d821d3efab2cdeb7a950faf6f53e3515669d0363d5"
+note = "The talk is also worth watching; the constraint it is delivered under is the argument."
+
+[[source]]
+id = "simon-1962-architecture"
+title = "The Architecture of Complexity"
+authors = "Simon"
+cite = "Proceedings of the American Philosophical Society 106(6), 1962, 467-482"
+principles = "5"
+file = "simon-1962-architecture.pdf"
+note = """
+Near-decomposability, hierarchy, and the two watchmakers. Later chapter 4 of The
+Sciences of the Artificial, which is in print and not ours to redistribute. The 1962
+paper carries the argument. JSTOR holds it at stable/985254 and serves no fetchable
+copy; many universities mirror it. Obtain one and put it at the file path above.
+"""
+
+[[source]]
+id = "ostrom-2009-nobel"
+title = "Beyond Markets and States: Polycentric Governance of Complex Economic Systems"
+authors = "Ostrom"
+cite = "Nobel Prize lecture, 2009; American Economic Review 100(3), 2010"
+principles = "6"
+file = "ostrom-2009-nobel.pdf"
+url = "https://www.nobelprize.org/uploads/2018/06/ostrom_lecture.pdf"
+sha256 = "5d11eb59b78e94bef479e66216078231dc803aa9bedd907314a96aba0e53c5f1"
+note = """
+The design principles for governing a commons, empirically derived. Supersedes the
+tragedy-of-the-commons treatment in Thinking in Systems, which offers privatise or
+regulate where Ostrom shows what self-governing institutions actually do.
+"""
+
+[[source]]
+id = "saint-exupery-1939"
+title = "Terre des hommes, chapter 3"
+authors = "Saint-Exupery"
+cite = "Gallimard, 1939; in English as Wind, Sand and Stars"
+principles = "1"
+file = "saint-exupery-1939.pdf"
+note = """
+The line about perfection being reached when there is nothing left to take away. In
+print and not ours to redistribute, and one sentence of it is quoted rather than
+relied on, so no copy is needed to check the argument.
+"""
+
+[[source]]
+id = "plato-phaedrus"
+title = "Phaedrus, 265e"
+authors = "Plato"
+cite = "any edition; the passage on dividing along natural joints"
+principles = "cut along the joints"
+file = "plato-phaedrus.html"
+url = "http://classics.mit.edu/Plato/phaedrus.html"
+note = """
+Public domain, Jowett translation, from the Internet Classics Archive. The passage is
+Socrates on the second principle: division into species according to the natural
+formation, where the joint is, not breaking any part as a bad carver might. No hash:
+the archive serves the page with no stable byte-for-byte guarantee, and the sentence
+quoted is short enough to check by reading.
+"""
+
+[[source]]
+id = "glaser-terra-preta"
+title = "The Terra Preta phenomenon: a model for sustainable agriculture in the humid tropics"
+authors = "Glaser, Haumaier, Guggenberger, Zech"
+cite = "Naturwissenschaften 88, 2001, 37-41"
+principles = "1"
+file = "glaser-terra-preta.pdf"
+note = """
+The charcoal-as-structure account of Amazonian dark earths: stable aromatic carbon
+carrying cation exchange capacity on a substrate that otherwise holds nothing.
+Springer holds it. Much of the Amazonian Dark Earth literature makes the same point;
+this is the most cited statement of the mechanism.
+"""
