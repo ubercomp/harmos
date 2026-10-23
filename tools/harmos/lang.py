@@ -229,7 +229,7 @@ def _python_tests(root) -> list[tuple[int, int]]:
         if (
             node.type == "function_definition"
             and name is not None
-            and name.text.startswith(b"test")
+            and name.text.startswith(b"test_")
         ):
             whole = (
                 node.parent
@@ -256,13 +256,13 @@ def _python_tests(root) -> list[tuple[int, int]]:
     return spans
 
 
-def test_spans(tree, language: str) -> list[tuple[int, int]]:
+def inline_tests(tree, language: str) -> list[tuple[int, int]]:
     """Byte ranges that are test code wherever they sit in a source file.
 
     Rust: a `#[cfg(test)]` or `#[test]` item, or a file under `#![cfg(test)]`. Zig: a
     `test` block. TypeScript and JavaScript: a `describe`, `it`, `test`, `suite` or
     `bench` call at statement level, and an `if (import.meta.vitest)` block. Python: a
-    function named `test...`, a class named `Test...` or deriving from `TestCase`, a
+    function named `test_...`, a class named `Test...` or deriving from `TestCase`, a
     doctest example with its output, and a `__main__` block that calls a test runner.
     """
     root = tree.root_node

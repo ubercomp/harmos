@@ -720,8 +720,8 @@ INLINE_TESTS = {
         "class TestF:\n    def test_x(self):\n        pass\n\n\n"
         '@fixture\ndef testing_tool():\n    return 2\n\n\nif __name__ == "__main__":\n'
         "    import doctest\n\n    doctest.testmod()\n",
-        4,
-        13,
+        7,
+        10,
     ),
     "main.py": ('def main():\n    pass\n\n\nif __name__ == "__main__":\n    main()\n', 4, 0),
 }

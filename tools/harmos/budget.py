@@ -46,7 +46,7 @@ def measure(blob: Blob) -> Count:
     else:
         nodes = [n for n in lang.walk(blob.tree.root_node) if lang.is_comment(n)]
         comment = mask(((n.start_byte, n.end_byte) for n in nodes), size)
-        tests = mask(lang.test_spans(blob.tree, blob.language), size)
+        tests = mask(lang.inline_tests(blob.tree, blob.language), size)
 
     meaning = comments = inline = 0
     offset = 0
