@@ -66,7 +66,8 @@ Rules that follow:
 - **Separate identity from value.** A reference holds an immutable value; change it by
   replacing the value, never by editing in place. This is not style. It is what makes
   a snapshot a pointer and a retry cheap, and therefore what makes everything above
-  affordable.
+  affordable. Persistent structures make it cheap in turn: an update copies one path
+  from root to leaf and shares the rest.
 - **No side effects inside a transaction.** Transactions retry. If a transaction must
   cause an effect, defer the effect to commit.
 - **Keep transactions short and avoid one hot reference.** A long read-heavy
@@ -100,7 +101,11 @@ already weakly held. A cut there costs nothing and holds forever. A cut across a
 strong interaction costs forever.
 
 The criterion is Simon's. Inside a part, interaction should be strong and frequent.
-Between parts, weak and rare. So before drawing a boundary, list what crosses it:
+Between parts, weak and rare. Parnas gives the same test from the designer's side: a
+module hides one decision that is likely to change, and its interface is what is not.
+Decompose by the decisions, never by the steps of the computation; a module whose
+interface exposes its data layout is one part wearing two names. So before drawing a
+boundary, list what crosses it:
 
 - **How often does something cross?** A boundary crossed on every operation is in the
   wrong place. Move it until the common case is inside one part.

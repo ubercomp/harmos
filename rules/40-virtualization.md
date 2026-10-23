@@ -39,6 +39,13 @@ Timing dependence is therefore not a local sin. `sleep`-based synchronization,
 wall-clock ordering, a retry tuned to one machine's latency, a test that passes
 because things happen fast enough: each one caps the depth of everything built above.
 
+## Where a guarantee can live
+
+A guarantee belongs at the endpoint that can check it. Reliable delivery inside the
+network does not spare the receiver checking that the file arrived whole, so the layer
+below may offer the check as an optimization and never as the guarantee. A layer that
+promises what it cannot verify end to end is a hybrid that has not said so.
+
 ## When a condition fails, say hybrid and write down the cost
 
 The honest fallback is to interpret more and execute directly less. More designs
@@ -55,6 +62,7 @@ All the same bug, stated precisely as a sensitive operation that does not trap:
 - An effect system with an unchecked escape.
 - A cache no invalidation path reaches.
 - A permission check in the caller instead of the callee.
+- A remote interface that looks local. See `rules/65-distribution.md`.
 
 ## Apply it to the agent too
 

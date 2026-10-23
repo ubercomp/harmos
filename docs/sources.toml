@@ -186,3 +186,101 @@ carrying cation exchange capacity on a substrate that otherwise holds nothing.
 Springer holds it. Much of the Amazonian Dark Earth literature makes the same point;
 this is the most cited statement of the mechanism.
 """
+
+[[source]]
+id = "lamport-1978-time-clocks"
+title = "Time, Clocks, and the Ordering of Events in a Distributed System"
+authors = "Lamport"
+cite = "Communications of the ACM 21(7), July 1978, 558-565"
+principles = "7"
+file = "lamport-1978-time-clocks.pdf"
+url = "https://lamport.azurewebsites.net/pubs/time-clocks.pdf"
+sha256 = "c55e7cab4230aa3d7126748a149b2db6f0d7a67296d5eccfdd50a210299a96b2"
+
+[[source]]
+id = "fischer-lynch-paterson-1985"
+title = "Impossibility of Distributed Consensus with One Faulty Process"
+authors = "Fischer, Lynch, Paterson"
+cite = "Journal of the ACM 32(2), April 1985, 374-382"
+principles = "7"
+file = "fischer-lynch-paterson-1985.pdf"
+url = "https://groups.csail.mit.edu/tds/papers/Lynch/jacm85.pdf"
+sha256 = "80e1c33be45362d6ce0eeaba0259939df16eaff592cd612d42d783e4686c82b7"
+
+[[source]]
+id = "waldo-1994-note"
+title = "A Note on Distributed Computing"
+authors = "Waldo, Wyant, Wollrath, Kendall"
+cite = "Sun Microsystems Laboratories, SMLI TR-94-29, November 1994"
+principles = "7"
+file = "waldo-1994-note.pdf"
+url = "https://scholar.harvard.edu/files/waldo/files/waldo-94.pdf"
+note = """
+The host refuses automated fetches. Obtain a copy in a browser and put it at the file
+path; a hash is recorded once a copy has been verified.
+"""
+
+[[source]]
+id = "parnas-1972-criteria"
+title = "On the Criteria To Be Used in Decomposing Systems into Modules"
+authors = "Parnas"
+cite = "Communications of the ACM 15(12), December 1972, 1053-1058"
+principles = "5"
+file = "parnas-1972-criteria.pdf"
+url = "https://www.win.tue.nl/~wstomv/edu/2ip30/references/criteria_for_modularization.pdf"
+sha256 = "7008fd6abc833ded750e52dbac4968e8eda339f66b462ca4427f1953f98df9c4"
+note = "A course mirror. The ACM copy has different bytes and the same content."
+
+[[source]]
+id = "saltzer-reed-clark-1984-end-to-end"
+title = "End-to-End Arguments in System Design"
+authors = "Saltzer, Reed, Clark"
+cite = "ACM Transactions on Computer Systems 2(4), November 1984, 277-288"
+principles = "2"
+file = "saltzer-reed-clark-1984-end-to-end.pdf"
+url = "https://web.mit.edu/Saltzer/www/publications/endtoend/endtoend.pdf"
+sha256 = "3204a1a562d9d3b72ba112f20caddfd34991d6e1e39939ace6a3e7c016519768"
+
+[[source]]
+id = "gray-1985-why-computers-stop"
+title = "Why Do Computers Stop and What Can Be Done About It?"
+authors = "Gray"
+cite = "Tandem Technical Report 85.7, June 1985"
+principles = "3"
+file = "gray-1985-why-computers-stop.pdf"
+url = "https://jimgray.azurewebsites.net/papers/TandemTR85.7_WhyDoComputersStop.pdf"
+sha256 = "3a49b3edf9742bb4cf4d3b5bb4c4c689a8d0794864e6c3a056b30f9c197c7474"
+
+[[source]]
+id = "shapiro-2011-crdt"
+title = "A comprehensive study of Convergent and Commutative Replicated Data Types"
+authors = "Shapiro, Preguiça, Baquero, Zawirski"
+cite = "INRIA Research Report RR-7506, January 2011"
+principles = "7"
+file = "shapiro-2011-crdt.pdf"
+url = "https://inria.hal.science/inria-00555588/document"
+sha256 = "6b6532b83d7881cb5fbb3859a2f06271fbb04db695755c1393be71edf3153a2e"
+note = "The research report, with the catalogue of types. The SSS 2011 paper states the result in fifteen pages."
+
+[[source]]
+id = "okasaki-1996-purely-functional"
+title = "Purely Functional Data Structures"
+authors = "Okasaki"
+cite = "PhD thesis, Carnegie Mellon University, CMU-CS-96-177, 1996; Cambridge University Press, 1998"
+principles = "4"
+file = "okasaki-1996-purely-functional.pdf"
+url = "https://www.cs.cmu.edu/~rwh/students/okasaki.pdf"
+sha256 = "f4b92ed7ea425f6f1019f20a4ef40df505327fbc5f1346ed6b7a2e28ab56d072"
+
+[[source]]
+id = "bagwell-2001-ideal-hash-trees"
+title = "Ideal Hash Trees"
+authors = "Bagwell"
+cite = "EPFL technical report, 2001"
+principles = "4"
+file = "bagwell-2001-ideal-hash-trees.pdf"
+url = "https://lampwww.epfl.ch/papers/idealhashtrees.pdf"
+note = """
+The host answers slowly or not at all to automated fetches. Obtain a copy in a browser
+and put it at the file path; a hash is recorded once a copy has been verified.
+"""

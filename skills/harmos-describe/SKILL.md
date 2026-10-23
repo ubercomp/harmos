@@ -41,7 +41,9 @@ Which of the four layers each part lives in, weakest first. See
 |---|---|---|
 
 Every entry at layer 3 or 4 owes the "why not weaker" column. Shared mutable state
-with no entry here is the most common cause of a system that cannot be held whole.
+with no entry here is the most common cause of a system that cannot be held whole. A
+part that talks across a network also fills the four-question table in
+`rules/65-distribution.md`.
 
 ### 4. Error kernel
 

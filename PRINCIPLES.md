@@ -4,10 +4,10 @@ Every source is listed in `docs/sources.toml` with a URL and a hash. `harmos sou
 --fetch` puts them in `docs/sources/`, which git ignores, and verifies each one.
 Nothing here cites a file that only exists on one machine.
 
-Six sources, one claim: **a system you can hold whole is a system you can change.**
+Seven sources, one claim: **a system you can hold whole is a system you can change.**
 Everything below is an argument about how to keep a system holdable while it grows.
 
-They disagree about the mechanism, and that is why all six are needed.
+They disagree about the mechanism, and that is why all seven are needed.
 
 | source | how to stay holdable | what it costs |
 |---|---|---|
@@ -17,6 +17,7 @@ They disagree about the mechanism, and that is why all six are needed.
 | Van Roy 2006 | layer the means of expression and always reach for the weakest layer that works | the strong layers stay available, so reaching too far is always possible |
 | Simon 1962, 1969 | near-decomposability: the structure complexity must have to be understandable at all | the decomposition is approximate, and the residual coupling is where the surprises live |
 | Goodhart 1975, Meadows 2008 | put the feedback where the decision is, and assume the measure will be gamed | no metric measures the thing you actually want |
+| Lamport 1978, Fischer Lynch Paterson 1985, Waldo 1994, Shapiro 2011 | state the assumption the network forces, then build on only that | every guarantee across machines costs a round trip, a coordinator, or a weaker guarantee |
 
 ---
 
@@ -153,6 +154,18 @@ vocabulary to say which, and a design rule:
 - **Depth is bounded by resources, and that is the only legitimate bound.** If your
   layers stop composing for any other reason, one of the three properties is broken.
 
+### Where a guarantee can live
+
+Saltzer, Reed and Clark, *End-to-End Arguments in System Design*, 1984.
+`docs/sources.toml` entry `saltzer-reed-clark-1984-end-to-end`. A function placed in
+a lower layer is complete only if the endpoints that need it could not check it
+themselves. Reliable delivery inside the network does not spare a file transfer the
+check that the file arrived whole, so the check belongs at the endpoints, and the
+lower layer may offer it only as an optimization. Read with the three conditions: a
+layer that promises a guarantee it cannot verify end to end is a hybrid that has not
+said so, and callers will discover which side of it they are on. Put the guarantee
+where it can be verified, and let the layer below carry only what it can keep.
+
 > `rules/40-virtualization.md`
 
 ## 3. Bound what must be correct; let the rest crash under supervision
@@ -186,6 +199,16 @@ is deliberately coerced into looking like software failure so there is one mecha
 not two. The payoff is a clean separation: workers do the job and carry the bugs,
 supervisors know how to start, stop and restart, and supervisor logic turns out to be
 generic while worker logic is specific.
+
+**The evidence came first, from Tandem.** Gray, *Why Do Computers Stop and What Can
+Be Done About It?*, 1985. `docs/sources.toml` entry `gray-1985-why-computers-stop`.
+Measured failures of systems built to be fault tolerant. The software faults that
+reached production were mostly transient, failing under one timing and passing under
+the next, which he named Heisenbugs. The cures he draws are the ones Armstrong later
+built a language around: fail fast, so a fault is contained at the point of
+detection; process pairs, so a second copy with the same state takes over; and
+transactions, so a restart begins from a consistent state. A retry in place would
+have re-run the damaged state. A restart from the pair did not.
 
 **Do not program defensively.** Checking inputs everywhere is a cost with no
 benefit: validate at the boundary where data enters the system, then trust it. A
@@ -278,6 +301,18 @@ persistent, structurally shared immutable values, a snapshot is a pointer and a 
 costs re-running pure code. With mutable data, a snapshot is a deep copy and a retry
 cannot be undone. That is why transactional memory bolted onto a mutable-memory
 language disappoints, and why it reads as natural in Clojure and Haskell.
+
+**The data structures that make a snapshot a pointer.** Okasaki, *Purely Functional
+Data Structures*, 1996, and Bagwell, *Ideal Hash Trees*, 2001. `docs/sources.toml`
+entries `okasaki-1996-purely-functional` and `bagwell-2001-ideal-hash-trees`. A
+persistent structure keeps every version reachable and shares all of each version
+that did not change, so an update copies one path from root to leaf and nothing
+else. Okasaki supplies the discipline and the amortization arguments that make this
+cheap; Bagwell's hash array mapped trie, a wide trie keyed by hash bits with a bitmap
+per node, is the shape under Clojure's maps and most persistent collections since.
+This is why a reference that holds an immutable value and changes by replacement is
+not a performance sacrifice: replacement costs a path, a snapshot costs a pointer,
+and a retry costs re-running pure code.
 
 So Van Roy's ordering is not a preference list. It is a **precondition chain**: how
 strong a layer four you can afford is set by how pure layer one actually is. In the
@@ -384,6 +419,15 @@ knows how the callee is implemented. A design that claims exact decomposition ha
 simply not found its leak yet. This is the same caution as the hybrid case in §2,
 arriving from the other side.
 
+**Parnas supplies the engineering criterion.** *On the Criteria To Be Used in
+Decomposing Systems into Modules*, 1972. `docs/sources.toml` entry
+`parnas-1972-criteria`. Two decompositions of one program, one by the steps of the
+computation and one by the design decisions each module hides, and only the second
+survives a change of representation. The criterion is to hide the decision likely to
+change behind an interface that is not, which is Simon's weak-interaction boundary
+stated as something a designer can do on Monday. It also names the failure: a module
+whose interface exposes its data layout is one part wearing two names.
+
 **His other contribution here is the watchmaker.** Two watchmakers assemble the same
 watch; one builds stable subassemblies of ten parts and combines them, the other
 threads all thousand parts in one sequence and starts over whenever interrupted. The
@@ -457,6 +501,56 @@ blocking; and governance is nested in layers, which is Simon's hierarchy and Pop
 Goldberg's recursion arriving a fourth time, from political economy.
 
 > `rules/70-feedback.md`, `rules/05-constitution.md`
+
+## 7. The network forces assumptions; state them before building
+
+Four results, each a boundary no design crosses, and together the reason a
+distributed system is a different kind of program rather than a larger one.
+
+**There is no now.** Lamport, *Time, Clocks, and the Ordering of Events in a
+Distributed System*, 1978. `docs/sources.toml` entry `lamport-1978-time-clocks`. The
+only order a distributed system has is happened-before: an event precedes another
+when both are on one process in that order, or when one is the sending of a message
+the other receives. Everything else is concurrent, and a total order is a convention
+the system imposes with logical clocks, not a fact it observes. A design that reads a
+wall clock to decide what happened first has a timing dependency in the sense of §2,
+and it is wrong by exactly the skew it did not measure.
+
+**Consensus cannot be guaranteed.** Fischer, Lynch and Paterson, *Impossibility of
+Distributed Consensus with One Faulty Process*, 1985. `docs/sources.toml` entry
+`fischer-lynch-paterson-1985`. In an asynchronous system where one process may stop,
+no protocol reaches agreement in every run. Every working protocol buys its way out
+with an assumption, usually a timeout treated as a failure detector and a majority
+that stays reachable, and the assumption is where it fails. The rule is to write the
+assumption down where the protocol is chosen, so that its violation is a condition
+the system expects rather than an incident.
+
+**A remote call is not a call.** Waldo, Wyant, Wollrath and Kendall, *A Note on
+Distributed Computing*, 1994. `docs/sources.toml` entry `waldo-1994-note`. Latency,
+memory access, partial failure and concurrency make a remote object different in kind
+from a local one, and an interface that hides the difference does not remove it; it
+moves it to the caller, who finds out at the worst time. This is the equivalence
+condition of §2 failing by construction. No layer makes the network behave like the
+machine, so a layer that claims to is a hybrid, and the honest interface is a message
+with a reply that may not come.
+
+**Converge without coordinating where you can.** Shapiro, Preguiça, Baquero and
+Zawirski, *A comprehensive study of Convergent and Commutative Replicated Data
+Types*, 2011. `docs/sources.toml` entry `shapiro-2011-crdt`. A replicated type whose
+merge is commutative, associative and idempotent reaches the same state on every
+replica once every update has reached every replica, with no coordinator and no
+consensus. Counters, sets, registers and sequences all have such forms. The rule that
+follows is the layer rule of §4 applied across machines: coordinate only for what
+must be exclusive, a unique name or a balance that may not go negative, and let
+everything else converge. Immutable values make the merge definable, and structural
+sharing makes it affordable.
+
+**Together.** Name the assumption, then build on only that: which failures are
+assumed away, how time is ordered, what is exclusive and therefore coordinated, and
+what merely converges. Those four answers are the distributed half of
+`docs/DESIGN.md`, and a system without them has a dependence on luck.
+
+> `rules/65-distribution.md`
 
 ## Cut along the joints
 

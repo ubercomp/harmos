@@ -38,6 +38,13 @@ crash.
 - Restart from a known state rather than resuming from a damaged one. A restart that
   is not clean is not a restart.
 
+## Measured, not argued
+
+Gray measured Tandem systems built to survive faults. The software faults that reached
+production were mostly transient, failing under one timing and passing under the next.
+A restart from a known state cured what a retry in place could not, because the retry
+re-ran the damaged state. Fail fast, keep a second copy with the state, restart from it.
+
 ## Do not program defensively
 
 Validate once, at the boundary where data enters the system. After that, trust it.

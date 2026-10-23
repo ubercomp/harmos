@@ -62,7 +62,9 @@ built an interpreter.
 State that the layer has no timing dependencies, or that it has them. This is the
 condition for composing with copies of itself, and depth bounded by resources is the
 only legitimate bound. Timing dependence caps the depth of everything above, so it is
-never a local decision.
+never a local decision. A layer that crosses a machine boundary also answers the four
+questions in `rules/65-distribution.md`: failures assumed away, order, what is
+exclusive, what converges.
 
 ## If a property fails
 

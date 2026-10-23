@@ -114,6 +114,16 @@ rule file loaded every session, so it stays under a page.
 
 → `60-supervision.md`
 
+## Distribution
+
+- Before the first message, write down which failures are assumed away, how time is
+  ordered, what is exclusive, and what merely converges.
+- The only order is happened-before. A wall clock never decides what happened first.
+- A remote call is a message whose reply may not come; make every message idempotent.
+- Coordinate only what must be exclusive. Let the rest converge.
+
+→ `65-distribution.md`
+
 ## Change
 
 - Put feedback where the decision is made. A type error beats a test failure beats a
