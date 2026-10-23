@@ -3,7 +3,8 @@
 A comment that repeats its code is a second copy that will drift. A comment that
 narrates history duplicates the commit log, which is accurate and the comment is not.
 Both are the duplication rule applied to prose. Tests are audited too: a comment in
-a test drifts like one anywhere else.
+a test drifts like one anywhere else. So is a Python docstring, which is the one
+comment the budget counts as meaning.
 """
 
 from __future__ import annotations
@@ -20,7 +21,10 @@ PURPOSE = (
     "history duplicates the log, which stays accurate"
 )
 
-MARKERS = re.compile(r"^\s*(///|//!|/\*\*|/\*|//|#+|--+|%+|;+|\*)\s*|\s*\*/\s*$")
+MARKERS = re.compile(
+    r"^\s*(///|//!|/\*\*|/\*|//|#+|--+|%+|;+|\*|[rRuU]?\"{3}|[rRuU]?'{3})\s*"
+    r"|\s*(\*/|\"{3}|'{3})\s*$"
+)
 
 SHEBANG = re.compile(r"^#!")
 
@@ -162,7 +166,7 @@ def audit(blob: Blob) -> tuple[int, list[Finding]]:
     total = 0
     findings: list[Finding] = []
     for node in lang.walk(blob.tree.root_node):
-        if not lang.is_comment(node):
+        if not (lang.is_comment(node) or lang.is_docstring(node, blob.language)):
             continue
         total += 1
         text = blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")

@@ -1,8 +1,8 @@
 """Extension to grammar, and the one place that knows anything language-specific.
 
-Maps a path to a tree-sitter parser and classifies nodes as comment or definition.
-Every other check reads structure through here, so adding a language is a
-single-table change.
+Maps a path to a tree-sitter parser and classifies nodes as comment, docstring or
+definition. Every other check reads structure through here, so adding a language is
+a single-table change.
 """
 
 from __future__ import annotations
@@ -133,6 +133,30 @@ def is_comment(node) -> bool:
 
 def is_definition(node) -> bool:
     return node.type in DEFINITION_TYPES
+
+
+def is_docstring(node, language: str | None) -> bool:
+    """A string that is the first statement of a Python module, class or function.
+
+    It is the contract of the thing it opens, so it is meaning for the budget and is
+    read by the comment audit like any other comment.
+    """
+    if language != "python" or node.type != "string":
+        return False
+    parent = node.parent
+    if parent is None:
+        return False
+    first = next((c for c in parent.children if c.is_named and not is_comment(c)), None)
+    if first is None or first.id != node.id:
+        return False
+    if parent.type == "module":
+        return True
+    enclosing = parent.parent
+    return (
+        parent.type == "block"
+        and enclosing is not None
+        and enclosing.type in {"function_definition", "class_definition"}
+    )
 
 
 def walk(node):

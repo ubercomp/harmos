@@ -129,7 +129,7 @@ def test_comments_detects_every_spurious_category():
 
 KEEPERS = '''\
 # SPDX-License-Identifier: MIT
-"""Module docstring, which is meaning rather than a comment."""
+"""The module contract: what this maps to what, and what it guarantees."""
 
 import os  # noqa: F401
 
@@ -149,6 +149,40 @@ def widen(path):
 def test_comments_keeps_pragmas_licences_and_reasons():
     result = comments.run(config(max_comment_ratio=1.0), [blob("src/a.py", KEEPERS)])
     assert result.ok, [vars(f) for f in result.findings]
+
+
+DOCSTRINGS = '''\
+"""Previously this used a regex; we changed it to the syntax tree."""
+
+import os
+
+
+def name(user):
+    """Returns the name."""
+    return user.name
+
+
+class Store:
+    """Maps a key to the value last written under it; raises KeyError when absent."""
+
+    def fetch(self, key):
+        """Get the value."""
+        return self.values[key]
+'''
+
+
+def test_comments_audit_docstrings_like_comments():
+    result = comments.run(config(max_comment_ratio=1.0), [blob("src/a.py", DOCSTRINGS)])
+    assert [(f.where, f.kind) for f in result.findings] == [
+        ("src/a.py:1", "history"),
+        ("src/a.py:7", "obvious"),
+        ("src/a.py:15", "obvious"),
+    ]
+
+
+def test_docstrings_are_meaning_for_the_budget():
+    meaning, comment_only, _ = budget.measure(blob("src/a.py", DOCSTRINGS))
+    assert (meaning, comment_only) == (10, 0)
 
 
 def test_comments_fails_on_ratio_alone():

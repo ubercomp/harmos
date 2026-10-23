@@ -1,7 +1,7 @@
 """harmos check, and each check on its own.
 
 check is the gate the pre-commit hook runs. Running it by hand before proposing a
-commit is the same gate, moved earlier, which is the point of rules/70-feedback.md.
+commit is the same gate at the point of decision, which is rules/70-feedback.md.
 """
 
 from __future__ import annotations

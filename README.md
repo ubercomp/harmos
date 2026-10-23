@@ -144,7 +144,8 @@ machine output. `harmos config` prints the resolved policy.
 **Lines of meaning** are non-blank, non-comment lines, measured from the syntax tree
 so a comment is a comment in every language. Tests, documentation and generated code
 are counted and shown but do not consume the budget. Optimizations have their own
-column, because the system must run with them off.
+column, because the system must run with them off. A Python docstring is meaning,
+since it is the contract of what it opens, and the comment audit reads it anyway.
 
 **Clones** are found by hashing structure with identifiers and literals normalized
 away, so a renamed copy still matches. Near-identical definitions are caught by
