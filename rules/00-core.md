@@ -81,7 +81,8 @@ rule file loaded every session, so it stays under a page.
   and every later appearance is use. Once defined it is first-class: a thing that can
   be passed, not a convention or a documented string.
 - Add a concept, abstraction, or layer only when its absence forces **nonlocal**
-  changes. If the edit is local, you do not need it.
+  changes. If the edit is local, you do not need it. Local means local to the need,
+  not to the diff.
 - Before adding a layer, show that every sensitive operation traps, that the dominant
   operation runs directly, and that there are no timing dependencies. If one fails,
   say so and write down what it buys.

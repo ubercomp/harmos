@@ -130,6 +130,10 @@ unrelated to the problem being solved**. The precise test:
 > If expressing the thing requires **nonlocal** changes, the concept is missing. If
 > the change is **local**, the concept is not needed and adding it is accretion.
 
+Local means local to the need, not to the diff. A workaround that fits in one module
+but that every other consumer of the same thing would have to repeat is nonlocal,
+however small the diff is. Judge the change by where the need recurs.
+
 Signatures of a missing concept, all of them nonlocal:
 
 - A parameter threaded through functions that do not use it.
