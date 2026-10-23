@@ -4,6 +4,10 @@ Read either from the working tree or from the git index. The index is what a
 pre-commit check must measure, because that is the commit being made. A Blob is
 classified and parsed once here, and every check downstream reads the kind and the
 tree rather than deciding them again.
+
+Every path list in the policy uses one pattern language: a bare name matches at any
+depth, a pattern with a slash or a wildcard is matched against the whole path, and a
+leading slash anchors it to the repository root.
 """
 
 from __future__ import annotations
@@ -63,7 +67,11 @@ def repo_root(start: Path | None = None) -> Path:
 def matches(path: str, patterns: list[str]) -> bool:
     parts = path.split("/")
     for pattern in patterns:
-        if "/" in pattern or "*" in pattern or "?" in pattern:
+        if pattern.startswith("/"):
+            anchored = pattern[1:].rstrip("/")
+            if fnmatch(path, anchored) or fnmatch(path, f"{anchored}/*"):
+                return True
+        elif "/" in pattern or "*" in pattern or "?" in pattern:
             if fnmatch(path, pattern) or fnmatch(path, f"{pattern.rstrip('/')}/*"):
                 return True
         elif pattern in parts:

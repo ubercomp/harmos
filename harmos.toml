@@ -24,10 +24,10 @@ test = ["uv run --project tools pytest -q"]
 
 [guide]
 file = "GUIDE.md"
-exempt = ["tools/harmos/__init__.py", ".gitignore", "harmos.toml"]
+exempt = ["tools/harmos/__init__.py", "/.gitignore", "/harmos.toml"]
 
 [amendments]
-paths = ["harmos.toml", ".git-hooks/*", "rules/*"]
+paths = ["rules/*", "templates/*"]
 
 [links]
 must_resolve = ["rules/*.md", "skills/*/SKILL.md", "templates/*", "tools/harmos/*.py"]

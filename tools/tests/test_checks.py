@@ -653,20 +653,42 @@ def test_changed_values_reports_each_moved_key():
     ]
 
 
-def test_amendments_list_governed_changes_without_failing(tmp_path):
+def test_patterns_anchor_with_a_leading_slash():
+    assert source.matches("templates/harmos.toml", ["harmos.toml"])
+    assert not source.matches("templates/harmos.toml", ["/harmos.toml"])
+    assert source.matches("harmos.toml", ["/harmos.toml"])
+    assert source.matches("build/x.o", ["/build"])
+    assert not source.matches("src/build/x.o", ["/build"])
+
+
+def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
     source.git(tmp_path, "init", "-q")
+    source.git(tmp_path, "config", "core.hooksPath", ".git-hooks")
     (tmp_path / "harmos.toml").write_text("[budget]\nlines = 20000\n")
     source.git(tmp_path, "add", "harmos.toml")
     source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
     (tmp_path / "harmos.toml").write_text("[budget]\nlines = 25000\n")
-    (tmp_path / "rules").mkdir()
-    (tmp_path / "rules" / "x.md").write_text("# x\n")
-    (tmp_path / "src.py").write_text("x = 1\n")
-    source.git(tmp_path, "add", "harmos.toml", "rules/x.md", "src.py")
-    result = amendments.run(config(root=tmp_path, amendments=["harmos.toml", "rules/*"]), True)
+    for path, text in {
+        ".git-hooks/pre-commit": "#!/bin/sh\nexec harmos check --staged\n",
+        "rules/x.md": "# x\n",
+        "templates/harmos.toml": "[budget]\n",
+        "src.py": "x = 1\n",
+    }.items():
+        (tmp_path / path).parent.mkdir(exist_ok=True)
+        (tmp_path / path).write_text(text)
+    source.git(tmp_path, "add", "-A")
+
+    result = amendments.run(config(root=tmp_path, amendments=["rules/*"]), True)
     assert result.ok
     assert [(f.where, f.what) for f in result.findings] == [
+        (".git-hooks/pre-commit", "governed path changed"),
         ("harmos.toml", "governed path changed"),
         ("rules/x.md", "governed path changed"),
         ("harmos.toml:budget.lines", "20000 -> 25000"),
+    ]
+    silent = amendments.run(config(root=tmp_path, amendments=[]), True)
+    assert [f.where for f in silent.findings] == [
+        ".git-hooks/pre-commit",
+        "harmos.toml",
+        "harmos.toml:budget.lines",
     ]

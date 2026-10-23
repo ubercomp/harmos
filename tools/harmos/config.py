@@ -71,7 +71,7 @@ class Config:
     must_resolve: list[str] = field(default_factory=list)
     guide: str = "GUIDE.md"
     guide_exempt: list[str] = field(default_factory=list)
-    amendments: list[str] = field(default_factory=lambda: ["harmos.toml", ".git-hooks/*"])
+    amendments: list[str] = field(default_factory=list)
     format: list[str] = field(default_factory=list)
     lint: list[str] = field(default_factory=list)
     test: list[str] = field(default_factory=list)
