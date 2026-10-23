@@ -12,7 +12,9 @@ nothing added later recovers the lines already written without the checks.
 1. **The gate.** `.git-hooks/pre-commit`, `harmos.toml`, `core.hooksPath` set, and the
    formatter and test runner installed. The hook must pass on an empty project.
 2. **The walking skeleton.** The smallest end-to-end path that runs and is tested.
-   One request, one response. One input, one output. Not a layer, a path.
+   One request, one response. One input, one output. Not a layer, a path. With it, a
+   `GUIDE.md` of one line naming the file to read, because the gate asks for a reading
+   order as soon as a counted file exists.
 3. **The description.** `README.md` saying what the system is for and
    `docs/DESIGN.md` naming the concepts and the vocabulary. See `rules/50-late-binding.md`.
 

@@ -40,7 +40,8 @@ Requirements:
 - **Start with what the system is for**, then the rules or constraints it operates
   under, then the parts, then how to verify what you read.
 - **Every counted file appears**, or is listed under `guide.exempt` in `harmos.toml`.
-  A file nobody is told to read is a file nobody reviews.
+  The policy file and the hook are exempt by construction, since the amendments step
+  lists them. A file nobody is told to read is a file nobody reviews.
 - **Nothing is read before its dependencies.** The order must be consistent with the
   import graph.
 - **Say how long it takes.** A reader deciding whether to start deserves that.
