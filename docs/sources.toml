@@ -278,7 +278,5 @@ cite = "EPFL technical report, 2001"
 principles = "4"
 file = "bagwell-2001-ideal-hash-trees.pdf"
 url = "https://lampwww.epfl.ch/papers/idealhashtrees.pdf"
-note = """
-The host answers slowly or not at all to automated fetches. Obtain a copy in a browser
-and put it at the file path; a hash is recorded once a copy has been verified.
-"""
+sha256 = "04d06b9912df9ee434b12e4b875321b514c3025ef6cc1dbf035e42511eaf6aa3"
+note = "The host answers slowly to automated fetches; a browser gets it when the fetch times out."
