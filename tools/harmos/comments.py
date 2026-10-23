@@ -111,13 +111,7 @@ def parses_as_code(body: str, language: str) -> bool:
         return False
     if not re.search(r"[(){}\[\];=]|\breturn\b|\bif\b|\bdef\b|\bfn\b|\blet\b", body):
         return False
-    parser = lang.parser_for(language)
-    if parser is None:
-        return False
-    try:
-        tree = parser.parse(body.encode())
-    except Exception:
-        return False
+    tree = lang.parser_for(language).parse(body.encode())
     return not any(node.type == "ERROR" or node.is_missing for node in lang.walk(tree.root_node))
 
 

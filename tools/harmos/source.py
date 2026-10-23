@@ -149,8 +149,8 @@ def index(root: Path) -> Iterator[tuple[str, bytes]]:
             process.stdin.write(f"{sha}\n".encode())
             process.stdin.flush()
             header = process.stdout.readline().decode().split()
-            if len(header) < 3:
-                continue
+            if len(header) != 3:
+                raise RuntimeError(f"index entry {path} ({sha}) has no object: {header}")
             size = int(header[2])
             data = process.stdout.read(size)
             process.stdout.read(1)

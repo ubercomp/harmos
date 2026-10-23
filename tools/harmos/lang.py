@@ -106,25 +106,18 @@ def language_of(path: str) -> str | None:
 
 @cache
 def parser_for(language: str):
+    """The parser for a language named in the tables above. A name the grammar pack
+    does not know is a mistake in the table, and it raises."""
     from tree_sitter_language_pack import get_parser
 
-    try:
-        return get_parser(language)
-    except Exception:
-        return None
+    return get_parser(language)
 
 
 def parse(path: str, data: bytes):
     language = language_of(path)
     if language is None:
         return None, None
-    parser = parser_for(language)
-    if parser is None:
-        return None, language
-    try:
-        return parser.parse(data), language
-    except Exception:
-        return None, language
+    return parser_for(language).parse(data), language
 
 
 def is_comment(node) -> bool:

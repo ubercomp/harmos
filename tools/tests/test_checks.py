@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tree_sitter_language_pack import Error as GrammarError
 
 from harmos import (
     amendments,
@@ -12,6 +13,7 @@ from harmos import (
     comments,
     generate,
     guide,
+    lang,
     links,
     runner,
     source,
@@ -313,6 +315,11 @@ def test_typescript_comments_and_clones_work():
     cfg = config(clone_min_nodes=20)
     pair = clones.run(cfg, [blob("src/a.ts", COPY_TS), blob("src/b.ts", COPY_TS)])
     assert not pair.ok
+
+
+def test_a_language_the_grammar_pack_lacks_raises():
+    with pytest.raises(GrammarError):
+        lang.parser_for("klingon")
 
 
 def test_unknown_extension_counts_lines_without_a_grammar():
