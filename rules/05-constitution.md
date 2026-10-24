@@ -3,7 +3,7 @@ summary: who may change which rules, and what ratifies it
 ---
 # Constitution
 
-Rules for changing the rules. Read `PRINCIPLES.md` §4 for why this file outranks the
+Rules for changing the rules. Read `PRINCIPLES.md` §6 for why this file outranks the
 others: power over the rules is the real power, so the amendment procedure is the
 highest-leverage thing in the bundle.
 
