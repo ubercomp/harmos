@@ -7,9 +7,11 @@ Under 20,000 lines of meaning, all languages together, for the whole system.
 
 ## What is counted
 
-**Lines of meaning.** Non-blank, non-comment lines in the included paths, measured
-from the syntax tree rather than by regex, so a comment is a comment in every
-language. This is the STEPS measure: Frank was 17,358 lines with 10,055 essential.
+**Lines of meaning.** Non-blank, non-comment lines in the included paths, measured from
+the syntax tree rather than by regex, so a comment is a comment in every language. Prose
+has no syntax tree and no formatter, so a line of it is 88 characters of a paragraph,
+and the count does not depend on where the author pressed return. This is the STEPS
+measure: Frank was 17,358 lines with 10,055 essential.
 
 **Everything you wrote, in every language.** One number for the system, not one per
 language. A problem solved by moving code from TypeScript to Python is not solved.
