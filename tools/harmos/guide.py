@@ -3,7 +3,8 @@
 Whether the guide's prose is *true* is not checkable. These are:
 
 - resolution: every path it names exists, which `links` covers generally
-- coverage: every counted file is either in the reading order or declared exempt
+- coverage: every counted file is either in the reading order or declared exempt;
+  a file is read where a sentence opens with it, not where it is named in passing
 - order: the declared direction holds against what each file imports, dependencies first
   by default, or the descent from the entry point, or none, since a module's opening
   statement defines it before its code is read
@@ -216,14 +217,25 @@ def read_after(blob: Blob, present: set[str], crates: dict[str, set[str]]) -> se
     return {t for t in targets if t and t != blob.path}
 
 
+OPENS = re.compile(r"(?:\A|[.:;]\s+|\n[ \t]*(?:[-*+]|\d+[.)])?[ \t]*)`?\Z")
+
+
 def positions(text: str, paths: list[str]) -> dict[str, int]:
-    """Where each path is first named in the guide. Exact match, so no path shape is
-    missed and no prose is mistaken for a reference."""
+    """Where each path is read: the first sentence or list item that opens with it. A
+    path no sentence opens with is read where it is first named, so coverage holds
+    either way, but naming a file in passing is not reading it."""
     found = {}
     for path in paths:
-        at = text.find(path)
-        if at >= 0:
-            found[path] = at
+        first = text.find(path)
+        if first < 0:
+            continue
+        found[path] = first
+        at = first
+        while at >= 0:
+            if OPENS.search(text[max(0, at - 40) : at]):
+                found[path] = at
+                break
+            at = text.find(path, at + 1)
     return found
 
 

@@ -1287,3 +1287,16 @@ def test_the_reading_order_runs_in_the_declared_direction(tmp_path):
     (tmp_path / "harmos.toml").write_text('[guide]\norder = "sideways"\n')
     with pytest.raises(ValueError):
         load_policy(tmp_path)
+
+
+def test_naming_a_file_in_passing_is_not_reading_it():
+    code = [blob("src/a.py", "from .b import x\n"), blob("src/b.py", "x = 1\n")]
+    told = blob(
+        "GUIDE.md",
+        "The composition is `src/a.py`, read last.\n\n`src/b.py` is the value.\n\n"
+        "`src/a.py` composes it.\n",
+    )
+    assert guide.run(config(), [told, *code]).ok
+    aside = blob("GUIDE.md", "Start with `src/b.py`; a caller is `src/a.py`.\n")
+    result = guide.run(config(), [aside, *code])
+    assert result.ok and dict(result.table)["covered"] == "2 / 2"
