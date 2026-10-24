@@ -58,6 +58,23 @@ DEFAULT_TESTS = [
 ]
 
 
+@dataclass(frozen=True)
+class Command:
+    """A declared formatter, linter or test runner: `run` is the shell line, `when` the
+    path patterns at least one measured file must match for it to run, empty meaning
+    always, and `deadline` the seconds it may take."""
+
+    run: str
+    when: tuple[str, ...] = ()
+    deadline: int = 600
+
+
+def command(raw, deadline: int) -> Command:
+    if isinstance(raw, str):
+        return Command(raw, (), deadline)
+    return Command(raw["run"], tuple(raw.get("when", [])), int(raw.get("deadline", deadline)))
+
+
 @dataclass
 class Config:
     root: Path
@@ -85,9 +102,10 @@ class Config:
     amendments: list[str] = field(default_factory=list)
     allow: list[dict] = field(default_factory=list)
     stealth: Path | None = None
-    format: list[str] = field(default_factory=list)
-    lint: list[str] = field(default_factory=list)
-    test: list[str] = field(default_factory=list)
+    deadline: int = 600
+    format: list[Command] = field(default_factory=list)
+    lint: list[Command] = field(default_factory=list)
+    test: list[Command] = field(default_factory=list)
 
 
 def allowances(cfg, check: str) -> list[tuple[str, int, int, str]]:
@@ -169,7 +187,8 @@ def load(root: Path) -> Config:
     cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
 
     commands = raw.get("commands", {})
-    cfg.format = list(commands.get("format", []))
-    cfg.lint = list(commands.get("lint", []))
-    cfg.test = list(commands.get("test", []))
+    cfg.deadline = int(commands.get("deadline", cfg.deadline))
+    cfg.format = [command(c, cfg.deadline) for c in commands.get("format", [])]
+    cfg.lint = [command(c, cfg.deadline) for c in commands.get("lint", [])]
+    cfg.test = [command(c, cfg.deadline) for c in commands.get("test", [])]
     return cfg

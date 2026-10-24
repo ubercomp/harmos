@@ -27,6 +27,7 @@ from . import lang
 
 BINARY = b"\x00"
 MAX_BYTES = 2_000_000
+GIT_DEADLINE = 120
 
 
 class Kind(StrEnum):
@@ -53,12 +54,15 @@ def git(root: Path, *args: str, stdin: str = "") -> str:
         input=stdin.encode(),
         capture_output=True,
         check=True,
+        timeout=GIT_DEADLINE,
     )
     return out.stdout.decode("utf-8", "replace")
 
 
 def git_search(root: Path, *args: str) -> str | None:
-    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    done = subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True, timeout=GIT_DEADLINE
+    )
     return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
 
 
@@ -180,7 +184,7 @@ def index(root: Path) -> Iterator[tuple[str, bytes]]:
     finally:
         process.stdin.close()
         process.stdout.close()
-        process.wait()
+        process.wait(timeout=GIT_DEADLINE)
 
 
 def staged_paths(root: Path) -> set[str]:

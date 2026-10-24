@@ -31,6 +31,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | kind | what a blob is for the checks: code, test, doc, generated, optimization or data, decided once from the policy; test lines inside a code file are found from the tree, and data is read but not parsed |
 | check | a function from the policy and an input to a result: budget, comments, clones, generate, links, stealth and guide take the blobs; guide on the index and amendments also read the staged diff from git |
 | gate | `harmos check`: the steps in order, run by the pre-commit hook on the index; a step is a check or one of the declared commands for format, lint and test |
+| command | a declared formatter, linter or test runner: a shell line, the path patterns a measured file must match for it to run, and the seconds it may take |
 | result | what a step returns: whether it passed, a headline, its findings, its purpose and what to do |
 | finding | one thing a step found: where, what, and which kind of failure |
 | shape | a subtree with identifiers, literals and operators removed; what the clone check hashes and compares |
@@ -51,7 +52,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | `tools/harmos/config.py` | 1, after one read of the policy file | |
 | `tools/harmos/source.py` | reads git and the filesystem at the boundary, then 1 | the files have to come from somewhere; git is asked once and the answer is a value |
 | `tools/harmos/amendments.py`, and `tools/harmos/guide.py` on the index | reads git, then 1 | the staged diff is the input |
-| `tools/harmos/runner.py`, the format step | 4, the working tree is shared mutable state | a formatter rewrites files; the step measures what it left against the index |
+| `tools/harmos/commands.py`, the format step | 4, the working tree is shared mutable state | a formatter rewrites files; the step measures what it left against the index |
 | `tools/harmos/generate.py` with `--write`, `tools/harmos/sources.py` with `--fetch` | writes at the boundary, only on an explicit flag | the gate itself never writes |
 | `tools/harmos/cli.py` | composition and exit code | |
 
@@ -59,13 +60,13 @@ There is no concurrency. Each run is one process that reads, computes and prints
 
 ## 4. Error kernel
 
-What must be correct is small: that the index is what gets measured when `--staged`
-is passed, that every declared step runs in the declared order, that a failed step
-produces a non-zero exit, and that the generator is a fixed point. Each is tested: the
-index reader against a working tree that differs from it, the step order and the exit
-code through the command on a project built from the templates, and the fixed point
-by generating twice. The hook is two lines, so there is nothing between git and the
-gate to be wrong.
+What must be correct is small: that the index is what gets measured when `--staged` is
+passed, that every declared command whose condition holds runs in the declared order,
+that a failed step produces a non-zero exit, and that the generator is a fixed point.
+Each is tested: the index reader against a working tree that differs from it, the step
+order, a skipped command, a deadline and the exit code through the command on a project
+built from the templates, and the fixed point by generating twice. The hook is two
+lines, so there is nothing between git and the gate to be wrong.
 
 What is allowed to be wrong is every heuristic: the comment classifier's regular
 expressions, the clone similarity, the guide's substring coverage, the reference
@@ -76,7 +77,8 @@ policy. A false negative is left to review, and the rules say so.
 |---|---|---|
 | a check raises | git, because the hook exits non-zero | the commit does not happen; the next run starts clean |
 | a language in the table has no grammar | the first parse of such a file raises | fix the table; nothing is silently counted as other |
-| a declared command fails | the runner, which stops at the first failure | the analyses after it do not run, so the output ends at the cause |
+| a declared command fails | the commands step, which stops at the first failure | the analyses after it do not run, so the output ends at the cause |
+| a command exceeds its deadline | the commands step, which stops it | the step fails and names the deadline |
 | a generate spec is wrong | the generate step reports it as a finding | the gate fails with the spec named |
 
 Nothing is long-lived, so there is nothing to supervise. The person running the gate

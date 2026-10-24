@@ -25,6 +25,7 @@ data = []
 paths = []
 
 [commands]
+deadline = 600
 format = []
 lint = []
 test = []

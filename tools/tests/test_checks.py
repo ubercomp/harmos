@@ -13,17 +13,17 @@ from harmos import (
     budget,
     cli,
     clones,
+    commands,
     comments,
     generate,
     guide,
     lang,
     links,
-    runner,
     source,
     stealth,
     survey,
 )
-from harmos.config import Config
+from harmos.config import Command, Config
 from harmos.config import load as load_policy
 from harmos.source import Blob, Kind
 
@@ -614,27 +614,27 @@ FORMATTER = (
 def test_format_step_judges_the_index_not_the_working_tree(tmp_path):
     source.git(tmp_path, "init", "-q")
     file = tmp_path / "a.py"
-    cfg = config(root=tmp_path, format=[FORMATTER])
+    cfg = config(root=tmp_path, format=[Command(FORMATTER)])
 
     file.write_text("x=1\n")
     source.git(tmp_path, "add", "a.py")
-    result = runner.run(cfg, "format", staged=True)
+    result = commands.run(cfg, "format", staged=True)
     assert [(f.where, f.kind) for f in result.findings] == [("a.py", "re-stage")]
 
     source.git(tmp_path, "add", "a.py")
-    assert runner.run(cfg, "format", staged=True).ok
+    assert commands.run(cfg, "format", staged=True).ok
 
     file.write_text("x=1\n")
-    assert runner.run(cfg, "format", staged=True).ok
+    assert commands.run(cfg, "format", staged=True).ok
 
     file.write_text("x=1\n")
     source.git(tmp_path, "add", "a.py")
     file.write_text("x = 1\n")
-    assert not runner.run(cfg, "format", staged=True).ok
+    assert not commands.run(cfg, "format", staged=True).ok
 
     file.write_text("x=1\n")
-    assert not runner.run(cfg, "format", staged=False).ok
-    assert runner.run(cfg, "format", staged=False).ok
+    assert not commands.run(cfg, "format", staged=False).ok
+    assert commands.run(cfg, "format", staged=False).ok
 
 
 TABLE = (
@@ -885,7 +885,7 @@ def steps_printed(out: str) -> list[str]:
 def test_the_gate_passes_on_a_project_built_from_the_templates(tmp_path, capsys):
     root = gate_from_templates(tmp_path)
     assert cli.main(["check", "--path", str(root)]) == 0
-    analyses = [s for s in cli.STEPS if s not in runner.PURPOSE and s != "stealth"]
+    analyses = [s for s in cli.STEPS if s not in commands.PURPOSE and s != "stealth"]
     assert steps_printed(capsys.readouterr().out) == analyses
     source.git(root, "add", "-A")
     assert cli.main(["check", "--path", str(root), "--staged"]) == 0
@@ -1062,3 +1062,37 @@ def test_documentation_is_measured_by_characters_not_by_line_breaks():
     assert budget.measure(blob("b.md", items)).meaning == 3 + 3 + 2 + 1
     toml = blob("docs/x.toml", "a = 1\nb = 2\n")
     assert toml.kind is Kind.DOC and budget.measure(toml).meaning == 2
+
+
+def test_a_command_is_a_value_with_a_condition_and_a_deadline(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text(
+        "[commands]\ndeadline = 30\nformat = ['ruff format .']\n"
+        "test = [{ run = 'cargo test', when = ['*.rs'], deadline = 900 }]\n"
+    )
+    cfg = load_policy(tmp_path)
+    assert cfg.format == [Command("ruff format .", (), 30)]
+    assert cfg.test == [Command("cargo test", ("*.rs",), 900)]
+
+
+def test_a_command_runs_only_when_a_measured_path_matches_its_condition(tmp_path, capsys):
+    root = gate_from_templates(tmp_path)
+    (root / "app.py").write_text("x = 1\n")
+    (root / "GUIDE.md").write_text("Read `app.py`.\n")
+    policy = "[commands]\ntest = [{ run = 'touch .git/ran', when = ['*.rs'] }]\n"
+    (root / "harmos.toml").write_text(policy)
+    assert cli.main(["check", "--path", str(root)]) == 0
+    assert "skipped" in capsys.readouterr().out
+    assert not (root / ".git" / "ran").exists()
+    (root / "lib.rs").write_text("fn main() {}\n")
+    (root / "GUIDE.md").write_text("Read `app.py` and `lib.rs`.\n")
+    assert cli.main(["check", "--path", str(root)]) == 0
+    assert (root / ".git" / "ran").exists()
+
+
+def test_a_command_that_exceeds_its_deadline_fails_the_step(tmp_path, capsys):
+    root = gate_from_templates(tmp_path)
+    sleep = f"{sys.executable} -c 'import time; time.sleep(5)'"
+    (root / "harmos.toml").write_text(f'[commands]\nlint = [{{ run = "{sleep}", deadline = 1 }}]\n')
+    assert cli.main(["check", "--path", str(root)]) == 1
+    assert "exceeded its deadline of 1 s" in capsys.readouterr().out

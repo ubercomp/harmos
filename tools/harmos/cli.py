@@ -16,12 +16,12 @@ from . import (
     amendments,
     budget,
     clones,
+    commands,
     comments,
     config,
     generate,
     guide,
     links,
-    runner,
     source,
     sources,
     stealth,
@@ -158,14 +158,14 @@ def main(argv: list[str] | None = None) -> int:
     requested = STEPS if args.command == "check" else (args.command,)
     if cfg.stealth is None:
         requested = tuple(step for step in requested if step != "stealth")
-    external = [s for s in requested if s in runner.PURPOSE]
-    internal = [s for s in requested if s not in runner.PURPOSE]
+    external = [s for s in requested if s in commands.PURPOSE]
+    internal = [s for s in requested if s not in commands.PURPOSE]
 
     results: list[Result] = []
     failed = False
 
     for step in external:
-        result = runner.run(cfg, step, args.staged)
+        result = commands.run(cfg, step, args.staged)
         if result is None:
             continue
         results.append(result)

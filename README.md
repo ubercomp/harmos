@@ -187,6 +187,22 @@ the run; the analyses after them all run and report together.
 | `budget` | counts lines of meaning against 20,000 |
 | `amendments` | lists changes to the rules, the hook, any value in `harmos.toml`, and every allowance added, so the ratifier sees them; never fails |
 
+A command is a string, or a table with `run`, `when` and `deadline`:
+
+```toml
+[commands]
+deadline = 600
+test = [
+  { run = "cargo nextest run --workspace", when = ["*.rs", "Cargo.toml", "Cargo.lock"] },
+  "uv run pytest -q",
+]
+```
+
+`when` is a list of path patterns in the policy's pattern language: the command runs when
+a measured file, staged or in the working tree, matches one, and a bare string runs
+always. `deadline` is seconds, the table's value is the default for every command, and a
+command may set its own. The output names each command that was skipped and why.
+
 Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
 measure the git index, which is what the commit will contain, and `--json` for
 machine output. `harmos config` prints the resolved policy.

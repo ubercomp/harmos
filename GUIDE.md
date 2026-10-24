@@ -93,8 +93,9 @@ measure in `budget`:
 directory, the import graph and a reading order from it, and dependencies by their
 import sites. It reads the checks above and is read by nothing but the CLI.
 
-`tools/harmos/runner.py` wraps the external formatter, linter and tests, which are
-declared in `harmos.toml` rather than known here.
+`tools/harmos/commands.py` runs the declared formatter, linter and tests: each a command
+with a condition on the measured paths and a deadline, declared in `harmos.toml` rather
+than known here.
 
 `tools/harmos/sources.py` fetches and verifies the reference material in
 `docs/sources.toml`.
