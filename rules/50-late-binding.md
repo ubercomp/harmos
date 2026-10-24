@@ -21,6 +21,11 @@ Signs the vocabulary is wrong, and all of them mean stop and fix the words:
 - A class or module whose name is a category rather than a thing: `Manager`,
   `Helper`, `Util`, `Service`, `Handler`, `Base`, `Impl`.
 
+The `vocabulary` step sees the cheap half of the first two: a name bound at module
+level, in two files of one language, to different kinds of thing or to literals of
+different kinds. Two functions of one name that mean different things are left to
+review.
+
 ## One kind of thing, composed from named parts
 
 Prefer one kind of thing with parts over a hierarchy of kinds. One kind of node in a
