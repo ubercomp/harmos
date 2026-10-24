@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from . import lang
 from .report import Finding, Result
-from .source import Blob, Kind
+from .source import Blob, Kind, matches
 
 PURPOSE = (
     "a system over the budget cannot be held whole, and a system nobody holds whole "
@@ -27,6 +27,7 @@ PURPOSE = (
 
 
 COLUMNS = 88
+CAPPED = frozenset({Kind.CODE, Kind.DOC, Kind.OPTIMIZATION})
 UNIT = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|\||#{1,6}\s)")
 FENCE = re.compile(r"^\s*(?:```|~~~)")
 
@@ -108,9 +109,14 @@ def run(cfg, blobs: list[Blob]) -> Result:
     generated = data = 0
     docs = 0
     counted = 0
+    over: list[Finding] = []
 
     for blob in blobs:
         count = measure(blob)
+        cap = next((n for pattern, n in cfg.caps if matches(blob.path, [pattern])), None)
+        if blob.kind in CAPPED and cap is not None and count.meaning > cap:
+            what = f"{count.meaning} lines of meaning, cap {cap}"
+            over.append(Finding(where=blob.path, what=what, kind="cap"))
         if blob.kind is Kind.TEST:
             by_path += count.meaning + count.tests
         elif blob.kind is Kind.DOC:
@@ -132,7 +138,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
     headroom = cfg.lines - counted
     over_main = counted > cfg.lines
     over_opt = optimization > cfg.optimization_lines
-    ok = not (over_main or over_opt)
+    ok = not (over_main or over_opt or over)
 
     table = [(name, str(count)) for name, count in per_language.most_common()]
     table.append(("--- meaning", f"{counted} / {cfg.lines}"))
@@ -149,7 +155,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
     if data:
         table.append(("--- data (uncounted)", str(data)))
 
-    findings = []
+    findings = over
     if over_main:
         findings.append(
             Finding(

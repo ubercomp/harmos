@@ -94,6 +94,7 @@ class Config:
     root: Path
     lines: int = 20_000
     optimization_lines: int = 2_000
+    caps: list[tuple[str, int]] = field(default_factory=list)
     max_comment_ratio: float = 0.08
     max_spurious: int = 0
     clone_min_nodes: int = 40
@@ -171,6 +172,7 @@ def load(root: Path) -> Config:
     budget = raw.get("budget", {})
     cfg.lines = int(budget.get("lines", cfg.lines))
     cfg.optimization_lines = int(budget.get("optimization_lines", cfg.optimization_lines))
+    cfg.caps = [(pattern, int(limit)) for pattern, limit in raw.get("caps", {}).items()]
 
     comments = raw.get("comments", {})
     cfg.max_comment_ratio = float(comments.get("max_ratio", cfg.max_comment_ratio))

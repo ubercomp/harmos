@@ -234,6 +234,10 @@ separate columns. Optimizations have their own column, because the system must r
 them off. A Python docstring is meaning, since it is the contract of what it opens, and
 the comment audit reads it anyway.
 
+**A cap** is a limit on one file. `[caps]` in the policy maps a path pattern to lines of
+meaning, the first matching pattern applies, and the budget step fails on a file over its
+cap. The core rule page carries one, because "one page" is a number or it is a wish.
+
 **Clones** are found by hashing structure with identifiers, literals and operators
 normalized away, so a renamed copy still matches. Near-identical definitions are caught by
 comparing node-type trigrams, and runs of three or more identical lines across

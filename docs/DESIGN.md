@@ -26,7 +26,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | rule | one page under `rules/` stating a constraint and its reasoning; the core page is always on, the rest are read on demand |
 | skill | a procedure an agent runs when its situation arises, one `SKILL.md` with frontmatter |
 | adapter | the one part that knows about a particular agent, under `adapters/` |
-| policy | a project's `harmos.toml`: thresholds, which paths count as what, and the commands to run |
+| policy | a project's `harmos.toml`: thresholds, caps on single files, which paths count as what, and the commands to run |
 | blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index |
 | kind | what a blob is for the checks: code, test, doc, generated, optimization or data, decided once from the policy; test lines inside a code file are found from the tree, and data is read but not parsed |
 | check | a function from the policy and an input to a result: budget, comments, clones, generate, links, stealth and guide take the blobs; guide on the index and amendments also read the staged diff from git |
@@ -90,7 +90,8 @@ is the supervisor, and every run is a restart from a known state.
 ## 5. Budget
 
 The limit is 20,000 lines of meaning for the bundle, documentation included, and
-`harmos budget` prints the count. Roughly a quarter is spent, and more than half of that
+`harmos budget` prints the count. The core rule page carries its own cap in the policy,
+since it is the one file every session loads. Roughly a quarter is spent, and more than half of that
 is documentation, which is the right proportion for a bundle whose product is rules.
 
 Outside the count, each by a declared rule in the policy or its defaults:

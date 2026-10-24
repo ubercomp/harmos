@@ -1170,3 +1170,17 @@ def test_sources_report_an_entry_no_document_cites(tmp_path):
     )
     result = sources.run(config(root=tmp_path), [blob("PRINCIPLES.md", "From `kay-2012`.\n")])
     assert [f.where for f in result.findings if f.kind == "uncited"] == ["lost-1970"]
+
+
+def test_a_cap_limits_one_file_and_the_first_pattern_applies(tmp_path):
+    source.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text('[caps]\n"rules/00-core.md" = 2\n"rules/*.md" = 10\n')
+    cfg = load_policy(tmp_path)
+    assert cfg.caps == [("rules/00-core.md", 2), ("rules/*.md", 10)]
+    text = "one two\n\nthree four\n\nfive six\n"
+    pair = [blob("rules/00-core.md", text, cfg), blob("rules/10-commit.md", text, cfg)]
+    result = budget.run(cfg, pair)
+    assert not result.ok
+    assert [(f.where, f.what) for f in result.findings] == [
+        ("rules/00-core.md", "3 lines of meaning, cap 2")
+    ]

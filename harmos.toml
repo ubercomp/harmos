@@ -2,6 +2,9 @@
 lines = 20000
 optimization_lines = 2000
 
+[caps]
+"rules/00-core.md" = 116
+
 [comments]
 max_ratio = 0.08
 max_spurious = 0

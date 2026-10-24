@@ -77,7 +77,8 @@ under the git directory in stealth. Defaults are the bundle's rules.
 Then the eight analyses. Each reads only the files above it, and `comments` reads the
 measure in `budget`:
 
-- `tools/harmos/budget.py`, lines of meaning per language against the limit
+- `tools/harmos/budget.py`, lines of meaning per language against the limit, and each
+  capped file against its cap
 - `tools/harmos/comments.py`, how many comments and which say nothing
 - `tools/harmos/clones.py`, duplicated structure and the shape it shares
 - `tools/harmos/generate.py`, regions derived from one source
