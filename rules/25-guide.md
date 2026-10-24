@@ -62,6 +62,7 @@ and together they catch the drift that matters:
 | coverage | every counted file is in the reading order or declared exempt |
 | order | the declared direction holds against what each file imports |
 | co-change | a commit that adds or removes a file must also touch the guide |
+| description | a commit that lands a console script, a concept or a decision record must also touch the README |
 
 The order check is the strong one, because it is the only one that tests a claim about
 *understanding* rather than about bookkeeping. It is Steele's constraint mechanized:
