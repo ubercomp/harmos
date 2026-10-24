@@ -181,7 +181,7 @@ the run; the analyses after them all run and report together.
 | `test` | runs the tests |
 | `stealth` | in stealth only: fails if any file in the tree names the tool |
 | `generate` | compares every generated region with what its sources produce |
-| `links` | checks that every path written in prose, under the declared patterns, exists |
+| `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
 | `guide` | checks that `GUIDE.md` covers every counted file, in an order the Python and TypeScript imports allow, and changes when files do |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |

@@ -1,8 +1,9 @@
 """Reference material by URL and hash, so the bundle cites nothing it cannot obtain.
 
-The files are someone else's copyright and are not in the repository. The manifest
+The files are someone else's copyright and are not in the repository. The sources file
 records where each came from and what it hashed to, which makes a citation checkable
-rather than a claim about one machine's filesystem.
+rather than a claim about one machine's filesystem, and an entry no document cites is
+reported, because a source that carries no argument is budget.
 """
 
 from __future__ import annotations
@@ -14,14 +15,15 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from .config import SOURCES
 from .report import Finding, Result
+from .source import Blob, Kind
 
 PURPOSE = (
     "a citation that points at one machine's filesystem cannot be checked by anyone "
     "else, and a hash says the file is the one the argument was built on"
 )
 
-MANIFEST = Path("docs/sources.toml")
 STORE = Path("docs/sources")
 AGENT = "harmos/0.1 (reference fetcher)"
 
@@ -35,12 +37,11 @@ class Source:
     sha256: str = ""
     authors: str = ""
     cite: str = ""
-    principles: str = ""
     note: str = ""
 
 
 def load(root: Path) -> list[Source]:
-    path = root / MANIFEST
+    path = root / SOURCES
     if not path.is_file():
         return []
     raw = tomllib.loads(path.read_text())
@@ -78,8 +79,9 @@ def inspect(root: Path, source: Source) -> tuple[str, str]:
     return "missing", "not fetched"
 
 
-def run(cfg, download: bool = False) -> Result:
+def run(cfg, blobs: list[Blob], download: bool = False) -> Result:
     manifest = load(cfg.root)
+    prose = [b.data.decode("utf-8", "replace") for b in blobs if b.kind is Kind.DOC]
     if not manifest:
         return Result(
             name="sources",
@@ -89,9 +91,12 @@ def run(cfg, download: bool = False) -> Result:
         )
 
     findings: list[Finding] = []
-    counts = {"ok": 0, "missing": 0, "manual": 0, "mismatch": 0, "present": 0}
+    counts = {"ok": 0, "missing": 0, "manual": 0, "mismatch": 0, "present": 0, "uncited": 0}
 
     for source in manifest:
+        if not any(f"`{source.id}`" in text for text in prose):
+            counts["uncited"] += 1
+            findings.append(Finding(where=source.id, what="no document cites it", kind="uncited"))
         state, detail = inspect(cfg.root, source)
 
         if download and state == "missing":

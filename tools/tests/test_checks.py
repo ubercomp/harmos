@@ -21,6 +21,7 @@ from harmos import (
     links,
     message,
     source,
+    sources,
     stealth,
     survey,
 )
@@ -1141,3 +1142,31 @@ def test_a_message_allowance_covers_the_phrases_and_needs_a_reason():
     bare = message.run(cfg, "Forbid it\n\nharmos: allow message\nGenerated with care.\n")
     assert [f.kind for f in bare.findings] == ["allowance", "machine"]
     assert not message.run(config(stealth=Path("/x")), allowed).ok
+
+
+def test_links_resolve_section_references_and_source_ids():
+    cfg = config(must_resolve=["rules/*.md"])
+    blobs = [
+        blob("PRINCIPLES.md", "# P\n\n## 1. One\n\n## 2. Two\n"),
+        blob("docs/sources.toml", '[[source]]\nid = "kay-2012"\ntitle = "t"\nfile = "k.pdf"\n'),
+        blob(
+            "rules/a.md",
+            "See `PRINCIPLES.md` §2 and `PRINCIPLES.md` §7, entry `kay-2012`.\n"
+            "Also entries `nope-1999` and `kay-2012`, and `GONE.md` §1.\n",
+        ),
+    ]
+    assert [f.what for f in links.run(cfg, blobs).findings] == [
+        "PRINCIPLES.md has no section 7",
+        "GONE.md does not exist",
+        "nope-1999 is not in docs/sources.toml",
+    ]
+
+
+def test_sources_report_an_entry_no_document_cites(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "sources.toml").write_text(
+        '[[source]]\nid = "kay-2012"\ntitle = "t"\nfile = "k.pdf"\n'
+        '[[source]]\nid = "lost-1970"\ntitle = "t"\nfile = "l.pdf"\n'
+    )
+    result = sources.run(config(root=tmp_path), [blob("PRINCIPLES.md", "From `kay-2012`.\n")])
+    assert [f.where for f in result.findings if f.kind == "uncited"] == ["lost-1970"]

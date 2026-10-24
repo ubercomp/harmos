@@ -144,8 +144,8 @@ def main(argv: list[str] | None = None) -> int:
         return hide(source.repo_root(Path(args.path).resolve() if args.path else None))
 
     if args.command == "sources":
-        cfg = config.load(source.repo_root(Path(args.path).resolve() if args.path else None))
-        result = sources.run(cfg, download=args.fetch)
+        cfg, blobs = load(args)
+        result = sources.run(cfg, blobs, download=args.fetch)
         print(render_all([result], args.json))
         return 0 if result.ok else 1
 

@@ -81,7 +81,8 @@ measure in `budget`:
 - `tools/harmos/comments.py`, how many comments and which say nothing
 - `tools/harmos/clones.py`, duplicated structure and the shape it shares
 - `tools/harmos/generate.py`, regions derived from one source
-- `tools/harmos/links.py`, paths written in prose that must resolve
+- `tools/harmos/links.py`, paths, section references and source ids written in prose
+  that must resolve
 - `tools/harmos/guide.py`, this file's coverage, its order against the Python and
   TypeScript imports that point back into the repository, and, on the index, whether
   a commit that adds or removes a file touches it
@@ -102,7 +103,7 @@ with a condition on the measured paths and a deadline, declared in `harmos.toml`
 than known here.
 
 `tools/harmos/sources.py` fetches and verifies the reference material in
-`docs/sources.toml`.
+`docs/sources.toml`, and names the entries no document cites.
 
 `tools/harmos/cli.py` last. It is the composition: which steps run, in what order, and
 how a failure becomes an exit code. Read it after the parts it wires together.

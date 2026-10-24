@@ -45,6 +45,7 @@ DEFAULT_EXCLUDE = [
 DEFAULT_DOCS = ["*.md", "*.rst", "*.txt", "docs", "LICENSE", "AGENTS.md"]
 
 MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
+SOURCES = "docs/sources.toml"
 
 MACHINE = r"(claude|chatgpt|copilot|cursor|codex|gemini|an? (ai|llm|assistant|model))"
 DEFAULT_FORBIDDEN = [
