@@ -15,6 +15,8 @@ nothing added later recovers the lines already written without the checks.
    One request, one response. One input, one output. Not a layer, a path. With it, a
    `GUIDE.md` of one line naming the file to read, because the gate asks for a reading
    order as soon as a counted file exists.
+   The values it creates are named in `docs/DESIGN.md` §2 first, each field marked
+   essential or derived, before the code that spells them.
 3. **The description.** `README.md` saying what the system is for and
    `docs/DESIGN.md` naming the concepts and the vocabulary. See `rules/50-late-binding.md`.
 
