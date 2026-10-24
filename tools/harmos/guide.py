@@ -22,7 +22,7 @@ from collections import defaultdict
 
 from . import lang
 from .blobs import Blob, Kind, directory, git, matches, name_status
-from .config import ANY, DEPENDENCIES_FIRST, DEPENDENTS_FIRST, governed
+from .policy import ANY, DEPENDENCIES_FIRST, DEPENDENTS_FIRST, governed
 from .result import Finding, Result, passing
 
 PURPOSE = (
@@ -239,10 +239,10 @@ def positions(text: str, paths: list[str]) -> dict[str, int]:
     return found
 
 
-def counted(cfg, blobs: list[Blob]) -> list[Blob]:
+def counted(policy, blobs: list[Blob]) -> list[Blob]:
     """Every code blob the guide must name. The policy file and the hook directory are
     exempt by construction, since the amendments step lists them instead."""
-    exempt = [*governed(cfg), *cfg.guide_exempt]
+    exempt = [*governed(policy), *policy.guide_exempt]
     return [blob for blob in blobs if blob.kind in KINDS and not matches(blob.path, exempt)]
 
 
@@ -254,10 +254,10 @@ def resolve(stem: str, present: set[str]) -> str | None:
     return None
 
 
-def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
+def run(policy, blobs: list[Blob], staged: bool = False) -> Result:
     by_path = {blob.path: blob for blob in blobs}
-    guide = by_path.get(cfg.guide)
-    inside = counted(cfg, blobs)
+    guide = by_path.get(policy.guide)
+    inside = counted(policy, blobs)
     if guide is None and not inside:
         return passing("guide", PURPOSE, "no counted file, so no reading order is due")
     if guide is None:
@@ -265,10 +265,10 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
             name="guide",
             purpose=PURPOSE,
             ok=False,
-            headline=f"{cfg.guide} is missing",
+            headline=f"{policy.guide} is missing",
             findings=[
                 Finding(
-                    where=cfg.guide,
+                    where=policy.guide,
                     what="no reading order for this system",
                     kind="missing",
                 )
@@ -294,32 +294,32 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
 
     for blob in inside:
         here = position.get(blob.path)
-        if here is None or cfg.guide_order == ANY:
+        if here is None or policy.guide_order == ANY:
             continue
         for target in read_after(blob, present, crates):
             there = position.get(target)
             if there is None:
                 continue
-            if cfg.guide_order == DEPENDENCIES_FIRST and there > here:
+            if policy.guide_order == DEPENDENCIES_FIRST and there > here:
                 what = f"is read before {target}, which it depends on"
-            elif cfg.guide_order == DEPENDENTS_FIRST and there < here:
+            elif policy.guide_order == DEPENDENTS_FIRST and there < here:
                 what = f"is read after {target}, which it depends on, and the order descends"
             else:
                 continue
             findings.append(Finding(where=blob.path, what=what, kind="out-of-order"))
 
-    if staged and cfg.stealth is None:
-        entries = name_status(git(cfg.root, "diff", "--cached", "--name-status", "-z"))
+    if staged and policy.stealth is None:
+        entries = name_status(git(policy.root, "diff", "--cached", "--name-status", "-z"))
         touched = {path for _status, path in entries}
         structural = [
             path
             for status, path in entries
             if status[0] in {"A", "D", "R"} and (path in present or not path.startswith("docs/"))
         ]
-        if structural and cfg.guide not in touched:
+        if structural and policy.guide not in touched:
             findings.append(
                 Finding(
-                    where=cfg.guide,
+                    where=policy.guide,
                     what=f"{len(structural)} file(s) added or removed without touching the guide",
                     detail="\n".join(structural[:8]),
                     kind="stale",

@@ -71,7 +71,7 @@ git index. The index is what a pre-commit check must measure, because that is th
 commit being made. A file is classified and parsed once here, and everything
 downstream consumes a list of `Blob` without touching the filesystem or a parser.
 
-`tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`, or from
+`tools/harmos/policy.py` is the project's policy, loaded from `harmos.toml`, or from
 under the git directory in stealth, and the allowances a check honours, from the policy
 and from the site. Defaults are the template, parsed once, and a list the policy sets
 replaces the template's.

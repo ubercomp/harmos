@@ -17,7 +17,7 @@ import re
 import tomllib
 
 from .blobs import Blob, git, git_search, name_status
-from .config import MANIFESTS
+from .policy import MANIFESTS
 from .result import Finding, Result, judged
 
 PURPOSE = (
@@ -83,28 +83,28 @@ def fields(text: str) -> list[Finding]:
     return findings
 
 
-def run(cfg, blobs: list[Blob], staged: bool) -> Result:
+def run(policy, blobs: list[Blob], staged: bool) -> Result:
     design_path = DESIGN
-    if cfg.stealth is not None:
-        design_path = os.path.relpath(cfg.stealth / "DESIGN.md", cfg.root)
+    if policy.stealth is not None:
+        design_path = os.path.relpath(policy.stealth / "DESIGN.md", policy.root)
     design = next((b for b in blobs if b.path == design_path), None)
     findings = fields(design.data.decode("utf-8", "replace")) if design is not None else []
     advice = (
         "read the README against the change and say what is true; mark each field "
         "essential or derived, and delete a derived one for a function"
     )
-    if not staged or cfg.stealth is not None:
+    if not staged or policy.stealth is not None:
         clean = "the description holds; the README's co-change is judged on the index"
         return judged(
             "description", PURPOSE, findings, f"{len(findings)} finding(s)", clean, advice
         )
 
-    entries = name_status(git(cfg.root, "diff", "--cached", "--name-status", "-z"))
+    entries = name_status(git(policy.root, "diff", "--cached", "--name-status", "-z"))
     touched = {path for _status, path in entries}
 
     def versions(path: str) -> tuple[str, str]:
-        head = git_search(cfg.root, "show", f"HEAD:{path}") or ""
-        index = git_search(cfg.root, "show", f":{path}") or ""
+        head = git_search(policy.root, "show", f"HEAD:{path}") or ""
+        index = git_search(policy.root, "show", f":{path}") or ""
         return head, index
 
     landed: list[str] = []

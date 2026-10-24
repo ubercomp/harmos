@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 
 from .blobs import Blob, Kind
-from .config import granted
+from .policy import granted
 from .result import Finding, Result, judged
 
 PURPOSE = (
@@ -31,9 +31,9 @@ PATTERN = re.compile(rf"\b(?:{NARRATION})\b", re.IGNORECASE)
 URL = re.compile(r"https?://\S+")
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
+def run(policy, blobs: list[Blob]) -> Result:
     prose = [b for b in blobs if b.kind is Kind.DOC]
-    ranges, findings = granted(cfg, prose, "exposition")
+    ranges, findings = granted(policy, prose, "exposition")
     for blob in prose:
         allowed = ranges.get(blob.path, [])
         text = blob.data.decode("utf-8", "replace")

@@ -18,8 +18,8 @@ import re
 from . import lang
 from .blobs import Blob, Kind
 from .budget import measure
-from .config import granted
 from .exposition import NARRATION
+from .policy import granted
 from .result import Finding, Result
 
 PURPOSE = (
@@ -253,11 +253,11 @@ def audit(
     return len(units), findings
 
 
-def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
+def run(policy, blobs: list[Blob], scope: set[str] | None = None) -> Result:
     comment_lines = 0
     meaning_lines = 0
     audited = [b for b in blobs if b.kind in KINDS and (scope is None or b.path in scope)]
-    ranges, findings = granted(cfg, audited, "comments")
+    ranges, findings = granted(policy, audited, "comments")
     kept = records(blobs)
 
     for blob in blobs:
@@ -272,15 +272,15 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
         findings.extend(found)
 
     ratio = comment_lines / meaning_lines if meaning_lines else 0.0
-    too_many = ratio > cfg.max_comment_ratio
-    too_spurious = len(findings) > cfg.max_spurious
+    too_many = ratio > policy.max_comment_ratio
+    too_spurious = len(findings) > policy.max_spurious
     ok = not (too_many or too_spurious)
 
     table = [
         ("comment lines", str(comment_lines)),
         ("lines of meaning", str(meaning_lines)),
-        ("ratio", f"{ratio:.3f} / {cfg.max_comment_ratio:.3f}"),
-        ("spurious", f"{len(findings)} / {cfg.max_spurious}"),
+        ("ratio", f"{ratio:.3f} / {policy.max_comment_ratio:.3f}"),
+        ("spurious", f"{len(findings)} / {policy.max_spurious}"),
     ]
 
     headline = (

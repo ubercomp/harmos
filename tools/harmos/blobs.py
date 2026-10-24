@@ -101,22 +101,22 @@ def included(path: str, patterns: list[str]) -> bool:
     return matches(path, patterns)
 
 
-def kind(path: str, cfg) -> Kind:
-    if matches(path, cfg.data):
+def kind(path: str, policy) -> Kind:
+    if matches(path, policy.data):
         return Kind.DATA
-    if matches(path, cfg.tests):
+    if matches(path, policy.tests):
         return Kind.TEST
-    if matches(path, cfg.docs):
+    if matches(path, policy.docs):
         return Kind.DOC
-    if matches(path, cfg.generated):
+    if matches(path, policy.generated):
         return Kind.GENERATED
-    if matches(path, cfg.optimization):
+    if matches(path, policy.optimization):
         return Kind.OPTIMIZATION
     return Kind.CODE
 
 
-def blob(path: str, data: bytes, cfg) -> Blob:
-    what = kind(path, cfg)
+def blob(path: str, data: bytes, policy) -> Blob:
+    what = kind(path, policy)
     if what is Kind.DATA:
         return Blob(path, data, what, lang.language_of(path), None)
     tree, language = lang.parse(path, data)
@@ -219,24 +219,24 @@ def tracked(root: Path) -> set[str]:
     return set(filter(None, listing.split("\0")))
 
 
-def hidden_documents(cfg) -> list[Blob]:
+def hidden_documents(policy) -> list[Blob]:
     """In stealth, the guide, the design and the decisions live beside the policy under
     the git directory. They are read from disk, since no git listing names them."""
-    if cfg.stealth is None:
+    if policy.stealth is None:
         return []
     return [
-        blob(os.path.relpath(path, cfg.root), path.read_bytes(), cfg)
-        for path in sorted(cfg.stealth.rglob("*.md"))
+        blob(os.path.relpath(path, policy.root), path.read_bytes(), policy)
+        for path in sorted(policy.stealth.rglob("*.md"))
     ]
 
 
-def collect(root: Path, cfg, staged: bool) -> list[Blob]:
+def collect(root: Path, policy, staged: bool) -> list[Blob]:
     files = index(root) if staged else worktree(root)
     out = []
     for path, data in files:
-        if matches(path, cfg.exclude) or not included(path, cfg.include):
+        if matches(path, policy.exclude) or not included(path, policy.include):
             continue
         if BINARY in data[:4096]:
             continue
-        out.append(blob(path, data, cfg))
-    return [*out, *hidden_documents(cfg)]
+        out.append(blob(path, data, policy))
+    return [*out, *hidden_documents(policy)]

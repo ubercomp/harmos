@@ -111,7 +111,7 @@ def measure(blob: Blob) -> Count:
     return Count(meaning, comments, inline, blob.language or "other", docstrings)
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
+def run(policy, blobs: list[Blob]) -> Result:
     per_language: Counter[str] = Counter()
     optimization = 0
     by_path = 0
@@ -123,7 +123,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
 
     for blob in blobs:
         count = measure(blob)
-        cap = next((n for pattern, n in cfg.caps if matches(blob.path, [pattern])), None)
+        cap = next((n for pattern, n in policy.caps if matches(blob.path, [pattern])), None)
         if blob.kind in CAPPED and cap is not None and count.meaning > cap:
             what = f"{count.meaning} lines of meaning, cap {cap}"
             over.append(Finding(where=blob.path, what=what, kind="cap"))
@@ -145,12 +145,12 @@ def run(cfg, blobs: list[Blob]) -> Result:
         elif blob.kind is Kind.DATA:
             data += count.meaning
 
-    headroom = cfg.lines - counted
+    headroom = policy.lines - counted
 
     table = [(name, str(count)) for name, count in per_language.most_common()]
-    table.append(("--- meaning", f"{counted} / {cfg.lines}"))
-    if optimization or cfg.optimization:
-        table.append(("--- optimization", f"{optimization} / {cfg.optimization_lines}"))
+    table.append(("--- meaning", f"{counted} / {policy.lines}"))
+    if optimization or policy.optimization:
+        table.append(("--- optimization", f"{optimization} / {policy.optimization_lines}"))
     if docs:
         table.append(("--- of which documentation", str(docs)))
     if by_path:
@@ -164,8 +164,8 @@ def run(cfg, blobs: list[Blob]) -> Result:
 
     findings = over
     limits = (
-        ("budget", counted, cfg.lines),
-        ("optimization", optimization, cfg.optimization_lines),
+        ("budget", counted, policy.lines),
+        ("optimization", optimization, policy.optimization_lines),
     )
     for where, used, limit in limits:
         if used > limit:
@@ -176,7 +176,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
     headline = (
         f"{counted} lines of meaning, {headroom} left"
         if ok
-        else f"{counted} lines of meaning, budget {cfg.lines}"
+        else f"{counted} lines of meaning, budget {policy.lines}"
     )
 
     return Result(

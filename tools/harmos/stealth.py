@@ -22,8 +22,8 @@ PURPOSE = (
 TRACE = re.compile(rb"harmos", re.IGNORECASE)
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
-    hidden = os.path.relpath(cfg.stealth, cfg.root) + "/"
+def run(policy, blobs: list[Blob]) -> Result:
+    hidden = os.path.relpath(policy.stealth, policy.root) + "/"
     findings = [
         Finding(f"{blob.path}:{number}", "names the tool", kind="trace")
         for blob in blobs
@@ -41,7 +41,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
             else f"{len(findings)} trace(s) of the tool in the tree"
         ),
         findings=findings,
-        table=[("artifacts", str(cfg.stealth))],
+        table=[("artifacts", str(policy.stealth))],
         advice=(
             "remove the word from the tree; in stealth the policy, the hook, the guide and "
             "the allowances all live under the git directory"

@@ -14,7 +14,7 @@ from collections import defaultdict
 
 from . import lang
 from .blobs import Blob, Kind
-from .config import granted
+from .policy import granted
 from .result import Finding, Result, judged
 
 PURPOSE = (
@@ -25,9 +25,9 @@ PURPOSE = (
 KINDS = frozenset({Kind.CODE, Kind.OPTIMIZATION})
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
+def run(policy, blobs: list[Blob]) -> Result:
     code = [b for b in blobs if b.kind in KINDS and b.tree is not None]
-    ranges, findings = granted(cfg, code, "vocabulary")
+    ranges, findings = granted(policy, code, "vocabulary")
     sites: dict[tuple[str, str], list[tuple[str, lang.Binding]]] = defaultdict(list)
     for blob in code:
         allowed = ranges.get(blob.path, [])

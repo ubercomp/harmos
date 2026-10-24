@@ -19,7 +19,7 @@ from hashlib import blake2b
 
 from . import lang
 from .blobs import Blob, Kind, matches
-from .config import granted
+from .policy import granted
 from .result import Finding, Result
 
 PURPOSE = (
@@ -185,11 +185,11 @@ def overlaps(span: Span, spans: list[Span]) -> bool:
     return any(seen.contains(span) or span.contains(seen) for seen in spans)
 
 
-def similar_groups(definitions, cfg, covered: list[Span]) -> list[tuple[float, list[Member]]]:
+def similar_groups(definitions, policy, covered: list[Span]) -> list[tuple[float, list[Member]]]:
     sized = [
         (span, node, blob, trigrams(node))
         for span, node, blob in definitions
-        if span.last_line - span.first_line + 1 >= cfg.clone_min_similar_lines
+        if span.last_line - span.first_line + 1 >= policy.clone_min_similar_lines
         and not overlaps(span, covered)
     ]
     sized.sort(key=lambda item: item[0].size)
@@ -207,7 +207,7 @@ def similar_groups(definitions, cfg, covered: list[Span]) -> list[tuple[float, l
             if overlaps(other_span, reported) or overlaps(other_span, [m[0] for m in members]):
                 continue
             score = jaccard(shape, other_shape)
-            if score < cfg.clone_similarity:
+            if score < policy.clone_similarity:
                 continue
             members.append((other_span, other_node, other_blob))
             lowest = min(lowest, score)
@@ -285,22 +285,22 @@ def permitted(span: Span, ranges: list[tuple[int, int]]) -> bool:
     )
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
-    ranges, unreasoned = granted(cfg, blobs, "clones")
+def run(policy, blobs: list[Blob]) -> Result:
+    ranges, unreasoned = granted(policy, blobs, "clones")
     candidates = []
     definitions = []
     for blob in blobs:
-        if blob.kind not in KINDS or matches(blob.path, cfg.clone_exempt):
+        if blob.kind not in KINDS or matches(blob.path, policy.clone_exempt):
             continue
-        found, defs = analyse(blob, cfg.clone_min_nodes)
+        found, defs = analyse(blob, policy.clone_min_nodes)
         permit = ranges.get(blob.path, [])
         candidates.extend((f, s, n, blob) for f, s, n in found if not permitted(s, permit))
         definitions.extend((s, n, blob) for s, n in defs if not permitted(s, permit))
 
     same = same_groups(candidates)
     covered = [span for members in same for span, _, _ in members]
-    similar = similar_groups(definitions, cfg, covered)
-    prose = prose_runs([b for b in blobs if b.path not in ranges], cfg.clone_min_prose_lines)
+    similar = similar_groups(definitions, policy, covered)
+    prose = prose_runs([b for b in blobs if b.path not in ranges], policy.clone_min_prose_lines)
 
     findings = unreasoned + [
         group_finding(members, "same shape", f"{len(members)} copies, {members[0][0].size} nodes")
@@ -311,7 +311,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
         for lowest, members in similar
     ]
     findings += prose
-    ok = len(findings) <= cfg.clone_max_groups
+    ok = len(findings) <= policy.clone_max_groups
 
     headline = (
         f"{len(same)} same shape, {len(similar)} similar shape, {len(prose)} repeated prose"
@@ -325,7 +325,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
         ok=ok,
         headline=headline,
         findings=findings,
-        table=[("groups", f"{len(findings)} / {cfg.clone_max_groups}")],
+        table=[("groups", f"{len(findings)} / {policy.clone_max_groups}")],
         advice=(
             "read the printed shape, name the concept the copies share, write it once "
             "and call it from both sites; for prose, keep one copy and point at it. If "

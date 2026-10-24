@@ -21,7 +21,7 @@ from dataclasses import replace
 from . import clones, comments, guide, lang
 from .blobs import Blob, Kind
 from .budget import measure
-from .config import MANIFESTS
+from .policy import MANIFESTS
 from .result import Finding, Result
 
 PURPOSE = (
@@ -198,7 +198,7 @@ def layered(blobs: list[Blob], libraries: list[str]) -> list[dict]:
     return out
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
+def run(policy, blobs: list[Blob]) -> Result:
     by_language: Counter[str] = Counter()
     by_directory: Counter[str] = Counter()
     counted = data = 0
@@ -212,9 +212,11 @@ def run(cfg, blobs: list[Blob]) -> Result:
             by_language[count.language] += count.meaning
             by_directory["/".join(blob.path.split("/")[:-1][:2]) or "."] += count.meaning
 
-    audit = comments.run(cfg, blobs)
-    at_default = clones.run(cfg, blobs)
-    at_half = clones.run(replace(cfg, clone_min_nodes=max(cfg.clone_min_nodes // 2, 8)), blobs)
+    audit = comments.run(policy, blobs)
+    at_default = clones.run(policy, blobs)
+    at_half = clones.run(
+        replace(policy, clone_min_nodes=max(policy.clone_min_nodes // 2, 8)), blobs
+    )
 
     graph = edges(blobs)
     fan_in: Counter[str] = Counter(t for targets in graph.values() for t in targets)
@@ -222,7 +224,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
     loops = cycles(graph)
     declared_deps = dependencies(blobs)
     baseline = {
-        "budget.lines": max(cfg.lines, -(-counted // 1000) * 1000),
+        "budget.lines": max(policy.lines, -(-counted // 1000) * 1000),
         "comments.max_spurious": len(audit.findings),
         "clones.max_groups": len(at_default.findings),
     }
@@ -264,7 +266,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
                 for d in rows
             )
             findings.append(Finding(verdict, f"{len(rows)} declared", detail, "dependency"))
-    for hint in layered(blobs, cfg.survey_layers):
+    for hint in layered(blobs, policy.survey_layers):
         what = (
             f"names {hint['library']}; {len(hint['pure'])} of {hint['total']} definitions never do"
         )

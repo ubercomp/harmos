@@ -74,7 +74,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | every check in `tools/harmos/` | 1, pure functions over a list of blobs | |
 | `tools/harmos/result.py`, rendering | 1 | |
 | `tools/harmos/message.py` | 1, over the message text | |
-| `tools/harmos/config.py` | 1, after one read of the policy file | |
+| `tools/harmos/policy.py` | 1, after one read of the policy file | |
 | `tools/harmos/blobs.py` | reads git and the filesystem at the boundary, then 1 | the files have to come from somewhere; git is asked once and the answer is a value |
 | `tools/harmos/amendments.py`, with `tools/harmos/description.py` and `tools/harmos/guide.py` on the index | reads git, then 1 | the staged diff is the input |
 | `tools/harmos/commands.py`, the format step | 4, the working tree is shared mutable state | a formatter rewrites files; the step measures what it left against the index |

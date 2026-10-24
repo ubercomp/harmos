@@ -15,7 +15,7 @@ import tomllib
 from fnmatch import fnmatch
 
 from .blobs import Blob, Kind
-from .config import SOURCES
+from .policy import SOURCES
 from .result import Finding, Result, passing
 
 PURPOSE = (
@@ -45,8 +45,8 @@ def source_ids(blobs: list[Blob]) -> set[str]:
     return {entry["id"] for entry in tomllib.loads(sources.data.decode()).get("source", [])}
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
-    if not cfg.must_resolve:
+def run(policy, blobs: list[Blob]) -> Result:
+    if not policy.must_resolve:
         return passing("links", PURPOSE, "no reference patterns declared")
 
     present = {blob.path for blob in blobs}
@@ -83,7 +83,7 @@ def run(cfg, blobs: list[Blob]) -> Result:
                         findings.append(Finding(f"{blob.path}:{number}", what, kind="dangling"))
             for found in CANDIDATE.findall(line):
                 reference = found.rstrip("/")
-                if not wanted(reference, cfg.must_resolve):
+                if not wanted(reference, policy.must_resolve):
                     continue
                 checked += 1
                 if reference in present or reference in directories:
@@ -106,6 +106,6 @@ def run(cfg, blobs: list[Blob]) -> Result:
             else f"{len(findings)} reference(s) point nowhere"
         ),
         findings=findings,
-        table=[("patterns", ", ".join(cfg.must_resolve))],
+        table=[("patterns", ", ".join(policy.must_resolve))],
         advice="fix the reference, or rename the file back, or add the missing file",
     )

@@ -42,9 +42,9 @@ class Spec:
     footer: list[str] = field(default_factory=list)
 
 
-def specs(cfg) -> list[Spec]:
+def specs(policy) -> list[Spec]:
     out = []
-    for raw in cfg.generate:
+    for raw in policy.generate:
         missing = {"name", "into", "source", "line"} - set(raw)
         if missing:
             raise SpecError(f"generate spec missing {sorted(missing)}: {raw}")
@@ -132,11 +132,11 @@ def substitute(text: str, spec: Spec, body: list[str]) -> str:
     return "\n".join([*lines[: start + 1], *body, *lines[end:]]) + trailing
 
 
-def proposed(cfg, blobs: list[Blob]) -> dict[str, tuple[str, str]]:
+def proposed(policy, blobs: list[Blob]) -> dict[str, tuple[str, str]]:
     by_path = {blob.path: blob for blob in blobs}
     before: dict[str, str] = {}
     after: dict[str, str] = {}
-    for spec in specs(cfg):
+    for spec in specs(policy):
         target = by_path.get(spec.into)
         if target is None:
             raise SpecError(f"generate spec {spec.name!r} targets missing file {spec.into}")
@@ -147,12 +147,12 @@ def proposed(cfg, blobs: list[Blob]) -> dict[str, tuple[str, str]]:
     return {path: (before[path], after[path]) for path in before}
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
-    if not cfg.generate:
+def run(policy, blobs: list[Blob]) -> Result:
+    if not policy.generate:
         return passing("generate", PURPOSE, "no generated regions declared")
 
     try:
-        plans = proposed(cfg, blobs)
+        plans = proposed(policy, blobs)
     except SpecError as exc:
         return Result(
             name="generate",
@@ -174,16 +174,16 @@ def run(cfg, blobs: list[Blob]) -> Result:
             else f"{len(drifted)} file(s) out of date"
         ),
         findings=[Finding(where=path, what="generated region is stale") for path in drifted],
-        table=[("specs", str(len(cfg.generate)))],
+        table=[("specs", str(len(policy.generate)))],
         advice="run `harmos generate`, then stage the result",
     )
 
 
-def write(cfg, blobs: list[Blob]) -> list[str]:
+def write(policy, blobs: list[Blob]) -> list[str]:
     changed = []
-    for path, (before, after) in proposed(cfg, blobs).items():
+    for path, (before, after) in proposed(policy, blobs).items():
         if before == after:
             continue
-        (cfg.root / path).write_text(after)
+        (policy.root / path).write_text(after)
         changed.append(path)
     return changed

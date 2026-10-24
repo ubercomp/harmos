@@ -18,7 +18,6 @@ from . import (
     clones,
     commands,
     comments,
-    config,
     dead,
     description,
     exposition,
@@ -31,6 +30,7 @@ from . import (
     survey,
     vocabulary,
 )
+from .policy import EXTERNAL, FILENAME, STEALTH, Policy, load, template
 from .result import Result, render_all
 
 STEPS = (
@@ -65,56 +65,56 @@ def root_of(args) -> Path:
     return blobs.repo_root(Path(args.path).resolve() if args.path else None)
 
 
-def load(args) -> tuple[config.Config, list[blobs.Blob]]:
+def inputs(args) -> tuple[Policy, list[blobs.Blob]]:
     root = root_of(args)
-    cfg = config.load(root)
-    return cfg, blobs.collect(root, cfg, staged=args.staged)
+    policy = load(root)
+    return policy, blobs.collect(root, policy, staged=args.staged)
 
 
-def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Result:
+def analysis(policy, blobs, name: str, scope: set[str] | None, staged: bool) -> Result:
     if name == "generate":
-        return generate.run(cfg, blobs)
+        return generate.run(policy, blobs)
     if name == "links":
-        return links.run(cfg, blobs)
+        return links.run(policy, blobs)
     if name == "guide":
-        return guide.run(cfg, blobs, staged=staged)
+        return guide.run(policy, blobs, staged=staged)
     if name == "exposition":
-        return exposition.run(cfg, blobs)
+        return exposition.run(policy, blobs)
     if name == "description":
-        return description.run(cfg, blobs, staged=staged)
+        return description.run(policy, blobs, staged=staged)
     if name == "amendments":
-        return amendments.run(cfg, staged=staged)
+        return amendments.run(policy, staged=staged)
     if name == "stealth":
-        return stealth.run(cfg, blobs)
+        return stealth.run(policy, blobs)
     if name == "budget":
-        return budget.run(cfg, blobs)
+        return budget.run(policy, blobs)
     if name == "clones":
-        return clones.run(cfg, blobs)
+        return clones.run(policy, blobs)
     if name == "vocabulary":
-        return vocabulary.run(cfg, blobs)
+        return vocabulary.run(policy, blobs)
     if name == "dead":
-        return dead.run(cfg, blobs)
-    return comments.run(cfg, blobs, scope)
+        return dead.run(policy, blobs)
+    return comments.run(policy, blobs, scope)
 
 
 def hide(root: Path) -> int:
     """Put the policy and the hook under the git directory and point git at the hook,
     so the tree carries nothing. Refuses when the tree already has a policy."""
-    if (root / config.FILENAME).is_file():
-        print(f"{config.FILENAME} is in the tree; stealth is for a tree that must not carry it")
+    if (root / FILENAME).is_file():
+        print(f"{FILENAME} is in the tree; stealth is for a tree that must not carry it")
         return 1
-    hidden = blobs.git_dir(root) / config.STEALTH
+    hidden = blobs.git_dir(root) / STEALTH
     hooks = hidden / "hooks"
     hooks.mkdir(parents=True, exist_ok=True)
-    policy = hidden / config.FILENAME
-    if not policy.is_file():
-        policy.write_bytes(config.template(config.FILENAME))
+    file = hidden / FILENAME
+    if not file.is_file():
+        file.write_bytes(template(FILENAME))
     for name in ("pre-commit", "commit-msg"):
         hook = hooks / name
-        hook.write_bytes(config.template(f"git-hooks/{name}"))
+        hook.write_bytes(template(f"git-hooks/{name}"))
         hook.chmod(0o755)
     blobs.git(root, "config", "core.hooksPath", os.path.relpath(hooks, root))
-    print(f"policy  {policy}\nhooks   {hooks}\nhooksPath set; fill in [commands] in the policy")
+    print(f"policy  {file}\nhooks   {hooks}\nhooksPath set; fill in [commands] in the policy")
     print(f"guide and design go beside it: {hidden / 'GUIDE.md'}, {hidden / 'DESIGN.md'}")
     return 0
 
@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="harmos", description=__doc__)
     parser.add_argument(
         "command",
-        choices=["check", *STEPS, "config", "where", "sources", "hide", "survey", "message"],
+        choices=["check", *STEPS, "policy", "where", "sources", "hide", "survey", "message"],
     )
     parser.add_argument(
         "target",
@@ -160,8 +160,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "message":
-        cfg = config.load(root_of(args))
-        result = message.run(cfg, Path(args.target).read_bytes().decode("utf-8", "replace"))
+        policy = load(root_of(args))
+        result = message.run(policy, Path(args.target).read_bytes().decode("utf-8", "replace"))
         print(render_all([result], args.json))
         return 0 if result.ok else 1
 
@@ -169,42 +169,42 @@ def main(argv: list[str] | None = None) -> int:
         return hide(root_of(args))
 
     if args.command == "sources":
-        cfg, collected = load(args)
-        result = sources.run(cfg, collected, download=args.fetch)
+        policy, collected = inputs(args)
+        result = sources.run(policy, collected, download=args.fetch)
         print(render_all([result], args.json))
         return 0 if result.ok else 1
 
     if args.command == "survey":
-        cfg, collected = load(args)
-        print(render_all([survey.run(cfg, collected)], args.json))
+        policy, collected = inputs(args)
+        print(render_all([survey.run(policy, collected)], args.json))
         return 0
 
     if args.command == "generate" and args.write:
-        cfg, collected = load(args)
-        changed = generate.write(cfg, collected)
+        policy, collected = inputs(args)
+        changed = generate.write(policy, collected)
         print("\n".join(changed) if changed else "every generated region already matches")
         return 0
 
-    cfg = config.load(root_of(args))
+    policy = load(root_of(args))
 
-    if args.command == "config":
-        rows = {k: v for k, v in vars(cfg).items() if k != "root"}
-        print(f"root = {cfg.root}")
+    if args.command == "policy":
+        rows = {k: v for k, v in vars(policy).items() if k != "root"}
+        print(f"root = {policy.root}")
         for key, value in rows.items():
             print(f"{key} = {value}")
         return 0
 
     requested = STEPS if args.command == "check" else (args.command,)
-    if cfg.stealth is None:
+    if policy.stealth is None:
         requested = tuple(step for step in requested if step != "stealth")
-    external = [s for s in requested if s in config.EXTERNAL]
-    internal = [s for s in requested if s not in config.EXTERNAL]
+    external = [s for s in requested if s in EXTERNAL]
+    internal = [s for s in requested if s not in EXTERNAL]
 
     results: list[Result] = []
     failed = False
 
     for step in external:
-        result = commands.run(cfg, step, args.staged)
+        result = commands.run(policy, step, args.staged)
         if result is None:
             continue
         results.append(result)
@@ -213,10 +213,10 @@ def main(argv: list[str] | None = None) -> int:
             break
 
     if not failed and internal:
-        cfg, collected = load(args)
-        scope = None if args.all or not args.staged else blobs.staged_paths(cfg.root)
+        policy, collected = inputs(args)
+        scope = None if args.all or not args.staged else blobs.staged_paths(policy.root)
         for step in internal:
-            result = analysis(cfg, collected, step, scope, args.staged)
+            result = analysis(policy, collected, step, scope, args.staged)
             results.append(result)
             failed = failed or not result.ok
 

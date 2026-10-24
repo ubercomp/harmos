@@ -19,7 +19,7 @@ from collections import defaultdict
 
 from . import lang
 from .blobs import Blob, Kind
-from .config import MANIFESTS, granted
+from .policy import MANIFESTS, granted
 from .result import Finding, Result, judged
 
 PURPOSE = (
@@ -72,10 +72,10 @@ def mentions(blob: Blob, tests: list[tuple[int, int]]) -> list[tuple[str, int]]:
     return out
 
 
-def run(cfg, blobs: list[Blob]) -> Result:
+def run(policy, blobs: list[Blob]) -> Result:
     code = [b for b in blobs if b.kind in KINDS and b.tree is not None]
-    ranges, findings = granted(cfg, code, "dead")
-    reached: set[str] = {"main", *cfg.dead_roots}
+    ranges, findings = granted(policy, code, "dead")
+    reached: set[str] = {"main", *policy.dead_roots}
     for blob in blobs:
         if blob.path.rsplit("/", 1)[-1] in MANIFESTS:
             reached |= entry_points(blob)

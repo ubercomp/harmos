@@ -217,7 +217,7 @@ command may set its own. The output names each command that was skipped and why.
 
 Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
 measure the git index, which is what the commit will contain, and `--json` for
-machine output. `harmos config` prints the resolved policy.
+machine output. `harmos policy` prints the resolved policy.
 
 **The reading order** runs dependencies first by default, so a reader meets nothing
 before what it is built from. A module's opening statement defines it before its code is

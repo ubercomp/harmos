@@ -38,14 +38,14 @@ def recorded(text: str) -> list[str]:
     return kept
 
 
-def run(cfg, text: str) -> Result:
+def run(policy, text: str) -> Result:
     lines = recorded(text)
     findings: list[Finding] = []
     subject = lines[0] if lines else ""
     if not subject.strip():
         findings.append(Finding("subject", "empty", kind="subject"))
-    elif len(subject) > cfg.max_subject:
-        what = f"{len(subject)} characters, limit {cfg.max_subject}"
+    elif len(subject) > policy.max_subject:
+        what = f"{len(subject)} characters, limit {policy.max_subject}"
         findings.append(Finding("subject", what, kind="subject"))
     if len(lines) > 1 and lines[1].strip():
         findings.append(
@@ -62,13 +62,13 @@ def run(cfg, text: str) -> Result:
                 what = "allow message without a reason"
                 findings.append(Finding(f"line {number}", what, kind="allowance"))
 
-    patterns = () if allowed else cfg.forbidden
+    patterns = () if allowed else policy.forbidden
     for number, line in enumerate(lines, start=1):
         for pattern in patterns:
             for found in re.finditer(pattern, line, re.IGNORECASE):
                 what = f"names a machine: {found.group(0)!r}"
                 findings.append(Finding(f"line {number}", what, kind="machine"))
-        if cfg.stealth is not None and TRACE.search(line):
+        if policy.stealth is not None and TRACE.search(line):
             findings.append(Finding(f"line {number}", "names the tool", kind="trace"))
 
     return Result(

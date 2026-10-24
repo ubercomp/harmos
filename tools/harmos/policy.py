@@ -75,7 +75,7 @@ def command(raw, deadline: int) -> Command:
 
 
 @dataclass
-class Config:
+class Policy:
     root: Path
     lines: int = TEMPLATE["budget"]["lines"]
     optimization_lines: int = TEMPLATE["budget"]["optimization_lines"]
@@ -115,11 +115,11 @@ class Config:
     )
 
 
-def allowances(cfg, check: str) -> list[tuple[str, int, int, str]]:
+def allowances(policy, check: str) -> list[tuple[str, int, int, str]]:
     """Policy allowances for one check as (path, first line, last line, reason); a
     missing `lines` covers the whole file, and a missing reason is the empty string."""
     out = []
-    for entry in cfg.allow:
+    for entry in policy.allow:
         if entry["check"] != check:
             continue
         first, _, last = str(entry.get("lines", "1-")).partition("-")
@@ -128,14 +128,14 @@ def allowances(cfg, check: str) -> list[tuple[str, int, int, str]]:
 
 
 def granted(
-    cfg, blobs: list[Blob], check: str
+    policy, blobs: list[Blob], check: str
 ) -> tuple[dict[str, list[tuple[int, int]]], list[Finding]]:
     """The lines of each blob that one check must leave alone, from the policy's
     `[[allow]]` entries and from the allowances written at the site, and a finding for
     every allowance that gives no reason."""
     ranges: dict[str, list[tuple[int, int]]] = defaultdict(list)
     unreasoned: list[Finding] = []
-    for path, first, last, reason in allowances(cfg, check):
+    for path, first, last, reason in allowances(policy, check):
         if reason:
             ranges[path].append((first, last))
         else:
@@ -165,76 +165,80 @@ def hook_dir(root: Path) -> str | None:
     return None if path.startswith(("/", ".git/")) else path
 
 
-def governed(cfg) -> list[str]:
+def governed(policy) -> list[str]:
     """The policy file and the hook directory. The constitution governs them, not the
     policy, so they come from the file name and from git rather than from a setting
     that could remove them: the amendments step lists them and the guide exempts them."""
     patterns = [f"/{FILENAME}"]
-    hooks = hook_dir(cfg.root)
+    hooks = hook_dir(policy.root)
     if hooks:
         patterns.append(f"/{hooks}/*")
     return patterns
 
 
-def load(root: Path) -> Config:
-    cfg = Config(root=root)
+def load(root: Path) -> Policy:
+    policy = Policy(root=root)
     path = root / FILENAME
     if not path.is_file():
         hidden = git_dir(root) / STEALTH
         path = hidden / FILENAME
         if not path.is_file():
-            return cfg
-        cfg.stealth = hidden
+            return policy
+        policy.stealth = hidden
 
     raw = tomllib.loads(path.read_text())
     budget = raw.get("budget", {})
-    cfg.lines = int(budget.get("lines", cfg.lines))
-    cfg.optimization_lines = int(budget.get("optimization_lines", cfg.optimization_lines))
-    cfg.caps = [(pattern, int(limit)) for pattern, limit in raw.get("caps", {}).items()]
+    policy.lines = int(budget.get("lines", policy.lines))
+    policy.optimization_lines = int(budget.get("optimization_lines", policy.optimization_lines))
+    policy.caps = [(pattern, int(limit)) for pattern, limit in raw.get("caps", {}).items()]
 
     comments = raw.get("comments", {})
-    cfg.max_comment_ratio = float(comments.get("max_ratio", cfg.max_comment_ratio))
-    cfg.max_spurious = int(comments.get("max_spurious", cfg.max_spurious))
+    policy.max_comment_ratio = float(comments.get("max_ratio", policy.max_comment_ratio))
+    policy.max_spurious = int(comments.get("max_spurious", policy.max_spurious))
 
     clones = raw.get("clones", {})
-    cfg.clone_min_nodes = int(clones.get("min_nodes", cfg.clone_min_nodes))
-    cfg.clone_max_groups = int(clones.get("max_groups", cfg.clone_max_groups))
-    cfg.clone_similarity = float(clones.get("similarity", cfg.clone_similarity))
-    cfg.clone_min_similar_lines = int(clones.get("min_similar_lines", cfg.clone_min_similar_lines))
-    cfg.clone_min_prose_lines = int(clones.get("min_prose_lines", cfg.clone_min_prose_lines))
-    cfg.clone_exempt = [*MANIFESTS, *clones.get("exempt", [])]
+    policy.clone_min_nodes = int(clones.get("min_nodes", policy.clone_min_nodes))
+    policy.clone_max_groups = int(clones.get("max_groups", policy.clone_max_groups))
+    policy.clone_similarity = float(clones.get("similarity", policy.clone_similarity))
+    policy.clone_min_similar_lines = int(
+        clones.get("min_similar_lines", policy.clone_min_similar_lines)
+    )
+    policy.clone_min_prose_lines = int(clones.get("min_prose_lines", policy.clone_min_prose_lines))
+    policy.clone_exempt = [*MANIFESTS, *clones.get("exempt", [])]
 
     paths = raw.get("paths", {})
-    cfg.include = list(paths.get("include", cfg.include))
-    cfg.exclude = list(paths.get("exclude", cfg.exclude))
-    cfg.tests = list(paths.get("tests", cfg.tests))
-    cfg.docs = list(paths.get("docs", cfg.docs))
-    cfg.generated = list(paths.get("generated", cfg.generated))
-    cfg.optimization = list(paths.get("optimization", cfg.optimization))
-    cfg.data = list(paths.get("data", cfg.data))
+    policy.include = list(paths.get("include", policy.include))
+    policy.exclude = list(paths.get("exclude", policy.exclude))
+    policy.tests = list(paths.get("tests", policy.tests))
+    policy.docs = list(paths.get("docs", policy.docs))
+    policy.generated = list(paths.get("generated", policy.generated))
+    policy.optimization = list(paths.get("optimization", policy.optimization))
+    policy.data = list(paths.get("data", policy.data))
 
-    cfg.generate = list(raw.get("generate", []))
-    cfg.must_resolve = list(raw.get("links", {}).get("must_resolve", []))
+    policy.generate = list(raw.get("generate", []))
+    policy.must_resolve = list(raw.get("links", {}).get("must_resolve", []))
 
     guide = raw.get("guide", {})
-    name = str(guide.get("file", cfg.guide))
-    cfg.guide = os.path.relpath(cfg.stealth / name, root) if cfg.stealth else name
-    cfg.guide_order = str(guide.get("order", cfg.guide_order))
-    if cfg.guide_order not in ORDERS:
-        raise ValueError(f"guide.order must be one of {', '.join(ORDERS)}, not {cfg.guide_order!r}")
-    cfg.allow = list(raw.get("allow", []))
-    cfg.dead_roots = list(raw.get("dead", {}).get("roots", cfg.dead_roots))
-    cfg.survey_layers = list(raw.get("survey", {}).get("layers", cfg.survey_layers))
-    cfg.guide_exempt = list(guide.get("exempt", cfg.guide_exempt))
-    cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
+    name = str(guide.get("file", policy.guide))
+    policy.guide = os.path.relpath(policy.stealth / name, root) if policy.stealth else name
+    policy.guide_order = str(guide.get("order", policy.guide_order))
+    if policy.guide_order not in ORDERS:
+        raise ValueError(
+            f"guide.order must be one of {', '.join(ORDERS)}, not {policy.guide_order!r}"
+        )
+    policy.allow = list(raw.get("allow", []))
+    policy.dead_roots = list(raw.get("dead", {}).get("roots", policy.dead_roots))
+    policy.survey_layers = list(raw.get("survey", {}).get("layers", policy.survey_layers))
+    policy.guide_exempt = list(guide.get("exempt", policy.guide_exempt))
+    policy.amendments = list(raw.get("amendments", {}).get("paths", policy.amendments))
 
     note = raw.get("message", {})
-    cfg.max_subject = int(note.get("max_subject", cfg.max_subject))
-    cfg.forbidden = [*DEFAULT_FORBIDDEN, *note.get("forbidden", [])]
+    policy.max_subject = int(note.get("max_subject", policy.max_subject))
+    policy.forbidden = [*DEFAULT_FORBIDDEN, *note.get("forbidden", [])]
 
     commands = raw.get("commands", {})
-    cfg.deadline = int(commands.get("deadline", cfg.deadline))
-    cfg.commands = {
-        step: [command(c, cfg.deadline) for c in commands.get(step, [])] for step in EXTERNAL
+    policy.deadline = int(commands.get("deadline", policy.deadline))
+    policy.commands = {
+        step: [command(c, policy.deadline) for c in commands.get(step, [])] for step in EXTERNAL
     }
-    return cfg
+    return policy

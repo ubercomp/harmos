@@ -16,7 +16,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .blobs import Blob, Kind
-from .config import SOURCES
+from .policy import SOURCES
 from .result import Finding, Result, passing
 
 PURPOSE = (
@@ -79,8 +79,8 @@ def inspect(root: Path, source: Source) -> tuple[str, str]:
     return "missing", "not fetched"
 
 
-def run(cfg, blobs: list[Blob], download: bool = False) -> Result:
-    manifest = load(cfg.root)
+def run(policy, blobs: list[Blob], download: bool = False) -> Result:
+    manifest = load(policy.root)
     prose = [b.data.decode("utf-8", "replace") for b in blobs if b.kind is Kind.DOC]
     if not manifest:
         return passing("sources", PURPOSE, "no sources file")
@@ -92,10 +92,10 @@ def run(cfg, blobs: list[Blob], download: bool = False) -> Result:
         if not any(f"`{source.id}`" in text for text in prose):
             counts["uncited"] += 1
             findings.append(Finding(where=source.id, what="no document cites it", kind="uncited"))
-        state, detail = inspect(cfg.root, source)
+        state, detail = inspect(policy.root, source)
 
         if download and state == "missing":
-            target = cfg.root / STORE / source.file
+            target = policy.root / STORE / source.file
             try:
                 got = fetch(source, target)
             except (urllib.error.URLError, OSError) as exc:

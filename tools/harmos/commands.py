@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 
 from .blobs import digests, index_entries, matches, staged_paths, worktree_paths
-from .config import Command
+from .policy import Command
 from .result import Finding, Result
 
 PURPOSES = {
@@ -51,13 +51,13 @@ def due(command: Command, measured: list[str]) -> bool:
     return not command.when or any(matches(path, list(command.when)) for path in measured)
 
 
-def run(cfg, step: str, staged: bool) -> Result | None:
-    commands = cfg.commands[step]
+def run(policy, step: str, staged: bool) -> Result | None:
+    commands = policy.commands[step]
     if not commands:
         return None
 
-    paths = sorted(staged_paths(cfg.root)) if staged else worktree_paths(cfg.root)
-    expected = reference(cfg.root, paths, staged) if step == "format" else {}
+    paths = sorted(staged_paths(policy.root)) if staged else worktree_paths(policy.root)
+    expected = reference(policy.root, paths, staged) if step == "format" else {}
 
     failures: list[Finding] = []
     skipped: list[Finding] = []
@@ -68,7 +68,7 @@ def run(cfg, step: str, staged: bool) -> Result | None:
             skipped.append(Finding(where=command.run, what=what, kind="skipped"))
             continue
         ran += 1
-        code, output = execute(cfg.root, command)
+        code, output = execute(policy.root, command)
         if code is None:
             what = f"exceeded its deadline of {command.deadline} s"
             failures.append(Finding(where=command.run, what=what, kind="deadline"))
@@ -81,7 +81,7 @@ def run(cfg, step: str, staged: bool) -> Result | None:
             break
 
     if step == "format" and not failures:
-        actual = digests(cfg.root, paths)
+        actual = digests(policy.root, paths)
         what = "differs from the index after formatting" if staged else "reformatted"
         for path in paths:
             if expected.get(path) != actual.get(path):
