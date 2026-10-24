@@ -1463,3 +1463,31 @@ def test_the_survey_hints_at_pure_functions_inside_a_layer():
         }
     ]
     assert "3 of 5 definitions never do" in survey.render(report)
+
+
+PHYSICS = (
+    "# Fall physics\n\nThe disc falls under gravity in real units, metres and seconds, with "
+    "friction against the column walls rather than air resistance; each disc loses a fixed "
+    "fraction of its speed per cell, receives a push from the disc beneath, and rebounds with "
+    "a restitution below one until it settles.\n"
+)
+RESTATED = (
+    '"""The window.\n\nDiscs fall under gravity in real units, metres and seconds, with '
+    "friction against the column walls rather than air resistance. Each disc loses a fixed "
+    "fraction of speed per cell, gets a push from the disc beneath and rebounds with "
+    'restitution below one until it settles.\n"""\n\nimport os\n'
+)
+
+
+def test_a_docstring_restating_a_decision_record_is_a_finding():
+    record = blob("docs/decisions/2026-10-23-fall-physics.md", PHYSICS)
+    window = blob("app/gui.py", RESTATED)
+    result = comments.run(config(max_comment_ratio=5.0), [record, window])
+    assert [(f.where, f.kind, f.what) for f in result.findings] == [
+        ("app/gui.py:1", "restates-docs", "restates docs/decisions/2026-10-23-fall-physics.md")
+    ]
+    own = blob("app/other.py", '"""The window.\n\nIt draws seven columns and waits.\n"""\n')
+    assert comments.run(config(max_comment_ratio=5.0), [record, own]).ok
+    assert comments.run(config(max_comment_ratio=5.0), [window]).ok
+    design = blob("docs/DESIGN.md", PHYSICS)
+    assert comments.run(config(max_comment_ratio=5.0), [design, window]).ok

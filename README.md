@@ -264,7 +264,11 @@ visible, not to report a number. A copy that is coincidental is allowed at its s
 file; one without a reason fails, and the gate lists every new one at commit time.
 
 **Spurious comments** are classified `history`, `commented-out-code`,
-`restates-code`, `label`, `obvious`, or `todo-without-reference`. Pragmas, licences,
+`restates-code`, `restates-docs`, `label`, `obvious`, or `todo-without-reference`. A
+docstring whose paragraphs after the first share more than four tenths of their content
+words with a decision record is `restates-docs`, since the reasoning lives there once;
+the fraction is a tuned constant, taken knowingly, and the design is not compared,
+since by rule it shares its vocabulary with every module. Pragmas, licences,
 and comments that give a reason are kept. A run of line comments on consecutive lines
 that share a marker is one comment, so a doc block is judged as the text it is.
 
