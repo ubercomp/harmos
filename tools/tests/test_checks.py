@@ -9,6 +9,7 @@ from tree_sitter_language_pack import Error as GrammarError
 
 from harmos import (
     amendments,
+    blobs,
     budget,
     cli,
     clones,
@@ -20,14 +21,13 @@ from harmos import (
     lang,
     links,
     message,
-    source,
     sources,
     stealth,
     survey,
 )
+from harmos.blobs import Blob, Kind
 from harmos.config import Command, Config, template
 from harmos.config import load as load_policy
-from harmos.source import Blob, Kind
 
 
 def config(**overrides) -> Config:
@@ -38,16 +38,16 @@ def config(**overrides) -> Config:
 
 
 def blob(path: str, text: str, cfg: Config | None = None) -> Blob:
-    return source.blob(path, text.encode(), cfg or config())
+    return blobs.blob(path, text.encode(), cfg or config())
 
 
 def test_kind_is_decided_once_by_precedence():
     cfg = config(optimization=["src/cache.py"], generated=["src/gen.py"])
-    assert source.kind("tests/test_a.py", cfg) is Kind.TEST
-    assert source.kind("README.md", cfg) is Kind.DOC
-    assert source.kind("src/gen.py", cfg) is Kind.GENERATED
-    assert source.kind("src/cache.py", cfg) is Kind.OPTIMIZATION
-    assert source.kind("src/a.py", cfg) is Kind.CODE
+    assert blobs.kind("tests/test_a.py", cfg) is Kind.TEST
+    assert blobs.kind("README.md", cfg) is Kind.DOC
+    assert blobs.kind("src/gen.py", cfg) is Kind.GENERATED
+    assert blobs.kind("src/cache.py", cfg) is Kind.OPTIMIZATION
+    assert blobs.kind("src/a.py", cfg) is Kind.CODE
 
 
 def test_blob_is_parsed_once_and_carries_its_tree():
@@ -575,21 +575,19 @@ def test_name_status_reads_every_entry_and_renames_by_new_name():
 
 
 def test_guide_co_change_accepts_a_modified_guide(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     (tmp_path / "GUIDE.md").write_text("Read `a.py`.\n")
     (tmp_path / "a.py").write_text("x = 1\n")
-    source.git(tmp_path, "add", "GUIDE.md", "a.py")
-    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    blobs.git(tmp_path, "add", "GUIDE.md", "a.py")
+    blobs.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
     (tmp_path / "b.py").write_text("y = 2\n")
-    source.git(tmp_path, "add", "b.py")
+    blobs.git(tmp_path, "add", "b.py")
     cfg = config(root=tmp_path)
-    before = [
-        source.blob(p, (tmp_path / p).read_bytes(), cfg) for p in ("GUIDE.md", "a.py", "b.py")
-    ]
+    before = [blobs.blob(p, (tmp_path / p).read_bytes(), cfg) for p in ("GUIDE.md", "a.py", "b.py")]
     assert "stale" in kinds(guide.run(cfg, before, staged=True))
     (tmp_path / "GUIDE.md").write_text("Read `a.py` then `b.py`.\n")
-    source.git(tmp_path, "add", "GUIDE.md")
-    after = [source.blob(p, (tmp_path / p).read_bytes(), cfg) for p in ("GUIDE.md", "a.py", "b.py")]
+    blobs.git(tmp_path, "add", "GUIDE.md")
+    after = [blobs.blob(p, (tmp_path / p).read_bytes(), cfg) for p in ("GUIDE.md", "a.py", "b.py")]
     assert guide.run(cfg, after, staged=True).ok
 
 
@@ -614,23 +612,23 @@ FORMATTER = (
 
 
 def test_format_step_judges_the_index_not_the_working_tree(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     file = tmp_path / "a.py"
     cfg = config(root=tmp_path, format=[Command(FORMATTER)])
 
     file.write_text("x=1\n")
-    source.git(tmp_path, "add", "a.py")
+    blobs.git(tmp_path, "add", "a.py")
     result = commands.run(cfg, "format", staged=True)
     assert [(f.where, f.kind) for f in result.findings] == [("a.py", "re-stage")]
 
-    source.git(tmp_path, "add", "a.py")
+    blobs.git(tmp_path, "add", "a.py")
     assert commands.run(cfg, "format", staged=True).ok
 
     file.write_text("x=1\n")
     assert commands.run(cfg, "format", staged=True).ok
 
     file.write_text("x=1\n")
-    source.git(tmp_path, "add", "a.py")
+    blobs.git(tmp_path, "add", "a.py")
     file.write_text("x = 1\n")
     assert not commands.run(cfg, "format", staged=True).ok
 
@@ -684,19 +682,19 @@ def test_changed_values_reports_each_moved_key():
 
 
 def test_patterns_anchor_with_a_leading_slash():
-    assert source.matches("templates/harmos.toml", ["harmos.toml"])
-    assert not source.matches("templates/harmos.toml", ["/harmos.toml"])
-    assert source.matches("harmos.toml", ["/harmos.toml"])
-    assert source.matches("build/x.o", ["/build"])
-    assert not source.matches("src/build/x.o", ["/build"])
+    assert blobs.matches("templates/harmos.toml", ["harmos.toml"])
+    assert not blobs.matches("templates/harmos.toml", ["/harmos.toml"])
+    assert blobs.matches("harmos.toml", ["/harmos.toml"])
+    assert blobs.matches("build/x.o", ["/build"])
+    assert not blobs.matches("src/build/x.o", ["/build"])
 
 
 def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
-    source.git(tmp_path, "init", "-q")
-    source.git(tmp_path, "config", "core.hooksPath", ".git-hooks")
+    blobs.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "config", "core.hooksPath", ".git-hooks")
     (tmp_path / "harmos.toml").write_text("[budget]\nlines = 20000\n")
-    source.git(tmp_path, "add", "harmos.toml")
-    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    blobs.git(tmp_path, "add", "harmos.toml")
+    blobs.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
     (tmp_path / "harmos.toml").write_text("[budget]\nlines = 25000\n")
     for path, text in {
         ".git-hooks/pre-commit": "#!/bin/sh\nexec harmos check --staged\n",
@@ -706,7 +704,7 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
     }.items():
         (tmp_path / path).parent.mkdir(exist_ok=True)
         (tmp_path / path).write_text(text)
-    source.git(tmp_path, "add", "-A")
+    blobs.git(tmp_path, "add", "-A")
 
     result = amendments.run(config(root=tmp_path, amendments=["rules/*"]), True)
     assert result.ok
@@ -731,10 +729,10 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
 
 
 def test_amendments_read_a_binary_change_without_failing(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     (tmp_path / "harmos.toml").write_text("[budget]\nlines = 20000\n")
-    source.git(tmp_path, "add", "harmos.toml")
-    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    blobs.git(tmp_path, "add", "harmos.toml")
+    blobs.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
     (tmp_path / "tone.mp3").write_bytes(b"\xff\xfb\x90\x00" * 64)
 
     result = amendments.run(config(root=tmp_path, amendments=[]), False)
@@ -794,11 +792,11 @@ def test_budget_shows_inline_tests_in_their_own_column():
 
 
 def stealth_repo(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     (tmp_path / "src.py").write_text("x = 1\n")
-    source.git(tmp_path, "add", "src.py")
-    source.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
-    assert cli.main(["stealth", "--path", str(tmp_path)]) == 0
+    blobs.git(tmp_path, "add", "src.py")
+    blobs.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    assert cli.main(["hide", "--path", str(tmp_path)]) == 0
     return tmp_path
 
 
@@ -808,16 +806,16 @@ def test_stealth_puts_everything_under_the_git_directory(tmp_path):
     assert (hidden / "harmos.toml").is_file()
     assert (hidden / "hooks" / "pre-commit").stat().st_mode & 0o111
     assert (hidden / "hooks" / "commit-msg").stat().st_mode & 0o111
-    assert source.git(root, "config", "core.hooksPath").strip() == ".git/harmos/hooks"
-    assert source.git(root, "status", "--short") == ""
+    assert blobs.git(root, "config", "core.hooksPath").strip() == ".git/harmos/hooks"
+    assert blobs.git(root, "status", "--short") == ""
     cfg = load_policy(root)
     assert cfg.stealth == hidden
     assert cfg.guide == ".git/harmos/GUIDE.md"
     (hidden / "GUIDE.md").write_text("Read `src.py`.\n")
-    blobs = source.collect(root, cfg, staged=False)
-    assert ".git/harmos/GUIDE.md" in {b.path for b in blobs}
-    assert guide.run(cfg, blobs, staged=True).ok
-    assert cli.main(["stealth", "--path", str(tmp_path)]) == 0
+    collected = blobs.collect(root, cfg, staged=False)
+    assert ".git/harmos/GUIDE.md" in {b.path for b in collected}
+    assert guide.run(cfg, collected, staged=True).ok
+    assert cli.main(["hide", "--path", str(tmp_path)]) == 0
 
 
 def test_stealth_step_fails_on_any_trace_in_the_tree(tmp_path):
@@ -825,16 +823,16 @@ def test_stealth_step_fails_on_any_trace_in_the_tree(tmp_path):
     cfg = load_policy(root)
     (root / ".git" / "harmos" / "GUIDE.md").write_text("Kept for harmos; read `src.py`.\n")
     (root / "src.py").write_text("x = 1  # harmos: allow clones because no\n")
-    result = stealth.run(cfg, source.collect(root, cfg, staged=False))
+    result = stealth.run(cfg, blobs.collect(root, cfg, staged=False))
     assert [(f.where, f.kind) for f in result.findings] == [("src.py:1", "trace")]
     (root / "src.py").write_text("x = 1\n")
-    assert stealth.run(cfg, source.collect(root, cfg, staged=False)).ok
+    assert stealth.run(cfg, blobs.collect(root, cfg, staged=False)).ok
 
 
 def test_stealth_refuses_a_tree_that_carries_the_policy(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     (tmp_path / "harmos.toml").write_text("[budget]\nlines = 20000\n")
-    assert cli.main(["stealth", "--path", str(tmp_path)]) == 1
+    assert cli.main(["hide", "--path", str(tmp_path)]) == 1
 
 
 def test_policy_allowances_cover_a_path_with_a_reason():
@@ -869,14 +867,14 @@ def test_survey_reads_the_graph_and_weighs_the_dependencies():
 
 
 def gate_from_templates(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     hooks = tmp_path / ".git-hooks"
     hooks.mkdir()
     for name in ("pre-commit", "commit-msg"):
         (hooks / name).write_bytes(template(f"git-hooks/{name}"))
         (hooks / name).chmod(0o755)
     (tmp_path / "harmos.toml").write_bytes(template("harmos.toml"))
-    source.git(tmp_path, "config", "core.hooksPath", ".git-hooks")
+    blobs.git(tmp_path, "config", "core.hooksPath", ".git-hooks")
     return tmp_path
 
 
@@ -889,20 +887,20 @@ def test_the_gate_passes_on_a_project_built_from_the_templates(tmp_path, capsys)
     assert cli.main(["check", "--path", str(root)]) == 0
     analyses = [s for s in cli.STEPS if s not in commands.PURPOSE and s != "stealth"]
     assert steps_printed(capsys.readouterr().out) == analyses
-    source.git(root, "add", "-A")
+    blobs.git(root, "add", "-A")
     assert cli.main(["check", "--path", str(root), "--staged"]) == 0
 
 
 def test_the_policy_and_the_hook_are_exempt_from_the_guide_by_construction(tmp_path):
     root = gate_from_templates(tmp_path)
     cfg = load_policy(root)
-    blobs = source.collect(root, cfg, staged=False)
-    assert {b.path for b in blobs} == {
+    collected = blobs.collect(root, cfg, staged=False)
+    assert {b.path for b in collected} == {
         "harmos.toml",
         ".git-hooks/pre-commit",
         ".git-hooks/commit-msg",
     }
-    assert guide.counted(cfg, blobs) == []
+    assert guide.counted(cfg, collected) == []
 
 
 def test_the_gate_asks_for_a_reading_order_once_a_counted_file_exists(tmp_path, capsys):
@@ -931,11 +929,11 @@ def test_a_failing_command_stops_the_gate_with_a_non_zero_exit(tmp_path, capsys)
 def test_the_index_is_measured_not_the_working_tree(tmp_path):
     root = gate_from_templates(tmp_path)
     (root / "app.py").write_text("x = 1\n")
-    source.git(root, "add", "app.py")
+    blobs.git(root, "add", "app.py")
     (root / "app.py").write_text("x = 2\n")
     cfg = load_policy(root)
-    staged = {b.path: b.data for b in source.collect(root, cfg, staged=True)}
-    tree = {b.path: b.data for b in source.collect(root, cfg, staged=False)}
+    staged = {b.path: b.data for b in blobs.collect(root, cfg, staged=True)}
+    tree = {b.path: b.data for b in blobs.collect(root, cfg, staged=False)}
     assert staged == {"app.py": b"x = 1\n"}
     assert tree["app.py"] == b"x = 2\n"
 
@@ -983,7 +981,7 @@ def test_a_trailing_comment_does_not_join_the_line_below_it():
 
 
 def test_amendments_reads_a_changed_file_that_is_not_utf8(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     (tmp_path / "blob.bin").write_bytes(b"\xff\xfe\x00 harmos: allow clones because x")
     assert amendments.run(config(root=tmp_path), staged=False).ok
 
@@ -1042,7 +1040,7 @@ def test_data_is_read_but_not_parsed_counted_or_compared():
     cfg = config(data=["data"], must_resolve=["data/*"])
     twins = [blob(f"data/{n}.json", '{"rows": [1, 2, 3]}\n' * 30, cfg) for n in ("a", "b")]
     note = blob("README.md", "See `data/a.json`.\n", cfg)
-    assert source.kind("tests/data/a.json", cfg) is Kind.DATA
+    assert blobs.kind("tests/data/a.json", cfg) is Kind.DATA
     assert twins[0].tree is None and twins[0].language == "json"
     rows = dict(budget.run(cfg, [*twins, note]).table)
     assert rows["--- data (uncounted)"] == "60"
@@ -1071,7 +1069,7 @@ def test_documentation_is_measured_by_characters_not_by_line_breaks():
 
 
 def test_a_command_is_a_value_with_a_condition_and_a_deadline(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     (tmp_path / "harmos.toml").write_text(
         "[commands]\ndeadline = 30\nformat = ['ruff format .']\n"
         "test = [{ run = 'cargo test', when = ['*.rs'], deadline = 900 }]\n"
@@ -1176,7 +1174,7 @@ def test_sources_report_an_entry_no_document_cites(tmp_path):
 
 
 def test_a_cap_limits_one_file_and_the_first_pattern_applies(tmp_path):
-    source.git(tmp_path, "init", "-q")
+    blobs.git(tmp_path, "init", "-q")
     (tmp_path / "harmos.toml").write_text('[caps]\n"rules/00-core.md" = 2\n"rules/*.md" = 10\n')
     cfg = load_policy(tmp_path)
     assert cfg.caps == [("rules/00-core.md", 2), ("rules/*.md", 10)]

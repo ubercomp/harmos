@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import re
 
+from .blobs import Blob, Kind
 from .config import granted
-from .report import Finding, Result
-from .source import Blob, Kind
+from .result import Finding, Result
 
 PURPOSE = (
     "an artifact that narrates its own discovery is read by someone who was not there, "

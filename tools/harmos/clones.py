@@ -18,9 +18,9 @@ from dataclasses import dataclass
 from hashlib import blake2b
 
 from . import lang
+from .blobs import Blob, Kind, matches
 from .config import granted
-from .report import Finding, Result
-from .source import Blob, Kind, matches
+from .result import Finding, Result
 
 PURPOSE = (
     "a model that retrieves one copy edits it and never sees the other, so duplicated "

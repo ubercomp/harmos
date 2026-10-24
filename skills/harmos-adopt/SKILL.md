@@ -16,7 +16,7 @@ rewritten in this pass. It measures, names and plans.
 ## 1. Choose where the artifacts live
 
 In the tree, or in stealth when the tree is not yours to add files to. Stealth is
-`harmos stealth`; everything below is the same either way.
+`harmos hide`; everything below is the same either way.
 
 ## 2. Measure before touching
 

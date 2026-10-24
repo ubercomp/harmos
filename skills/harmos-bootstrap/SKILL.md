@@ -62,7 +62,7 @@ follows, so it exists before there is much code to describe.
 
 ## Stealth
 
-If the tree is not yours to add files to, replace commit one with `harmos stealth`:
+If the tree is not yours to add files to, replace commit one with `harmos hide`:
 the policy, the hook, the guide and the design live under the git directory and the
 tree stays clean. Fill in `[commands]` in the hidden policy, confirm `harmos check`
 passes with the `stealth` step running, and never name the tool in a commit message,

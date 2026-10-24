@@ -17,8 +17,8 @@ from collections import Counter
 from dataclasses import dataclass
 
 from . import lang
-from .report import Finding, Result
-from .source import Blob, Kind, matches
+from .blobs import Blob, Kind, matches
+from .result import Finding, Result
 
 PURPOSE = (
     "a system over the budget cannot be held whole, and a system nobody holds whole "

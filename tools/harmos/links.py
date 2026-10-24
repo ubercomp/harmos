@@ -14,9 +14,9 @@ import re
 import tomllib
 from fnmatch import fnmatch
 
+from .blobs import Blob, Kind
 from .config import SOURCES
-from .report import Finding, Result
-from .source import Blob, Kind
+from .result import Finding, Result
 
 PURPOSE = (
     "a path written in prose is a claim that the file exists, and a rename that "

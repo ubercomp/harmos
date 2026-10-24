@@ -12,11 +12,11 @@ from __future__ import annotations
 import re
 
 from . import lang
+from .blobs import Blob, Kind
 from .budget import measure
 from .config import granted
 from .exposition import NARRATION
-from .report import Finding, Result
-from .source import Blob, Kind
+from .result import Finding, Result
 
 PURPOSE = (
     "a comment that restates code is a duplicate that drifts; a comment that narrates "

@@ -15,8 +15,8 @@ import re
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
 
-from .report import Finding, Result
-from .source import Blob
+from .blobs import Blob
+from .result import Finding, Result
 
 PURPOSE = (
     "repeated content that is retyped drifts, and keeping it in step by hand makes "

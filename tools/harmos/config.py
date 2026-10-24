@@ -19,8 +19,8 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import lang
-from .report import Finding
-from .source import Blob, git_dir, git_search
+from .blobs import Blob, git_dir, git_search
+from .result import Finding
 
 FILENAME = "harmos.toml"
 STEALTH = "harmos"

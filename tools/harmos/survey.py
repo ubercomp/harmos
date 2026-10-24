@@ -17,9 +17,9 @@ from collections import Counter, defaultdict
 from dataclasses import replace
 
 from . import clones, comments, guide
+from .blobs import Blob, Kind
 from .budget import measure
 from .config import MANIFESTS
-from .source import Blob, Kind
 
 CODE = frozenset({Kind.CODE, Kind.OPTIMIZATION})
 ENTRY = re.compile(

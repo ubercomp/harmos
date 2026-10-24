@@ -11,8 +11,8 @@ from __future__ import annotations
 import os
 import re
 
-from .report import Finding, Result
-from .source import Blob
+from .blobs import Blob
+from .result import Finding, Result
 
 PURPOSE = (
     "a tree that must not carry the tool must not name it either, or the stealth was a "

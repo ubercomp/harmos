@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 
 from . import lang
-from .report import Finding, Result
+from .result import Finding, Result
 
 PURPOSE = (
     "a commit message is read years later by someone deciding what a change was for, "

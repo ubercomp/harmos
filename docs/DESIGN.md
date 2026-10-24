@@ -40,7 +40,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | reading order | `GUIDE.md`: every counted file named, in an order the Python and TypeScript imports allow; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
 | amendment | a change to a governed path: a rule, the hook, or a value in the policy |
 | allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, an `[[allow]]` entry in the policy when the tree must not name the tool, or a line in a commit message for the message check; added only on the user's instruction, listed by the gate |
-| stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them; the policy is then local, and the tree is checked for any trace of the tool |
+| stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them, put there by `harmos hide`; the policy is then local, and the tree is checked for any trace of the tool |
 | survey | the measurements of a system before it is under the rules: lines by directory, the Python and TypeScript import graph with its cycles and orphans, each dependency once with the manifests that declare it and the files that use it, and a reading order to start the guide from |
 | source | a cited work in `docs/sources.toml`, by URL and hash, fetched into `docs/sources/` and never committed; `harmos sources` verifies each and names the ones no document cites |
 | template | what a new project copies, shipped inside the package: the policy at its defaults and the two hooks |
@@ -51,10 +51,10 @@ prose is true; the checks settle what a machine can settle and say so.
 | part | layer | why not weaker |
 |---|---|---|
 | every check in `tools/harmos/` | 1, pure functions over a list of blobs | |
-| `tools/harmos/report.py`, rendering | 1 | |
+| `tools/harmos/result.py`, rendering | 1 | |
 | `tools/harmos/message.py` | 1, over the message text | |
 | `tools/harmos/config.py` | 1, after one read of the policy file | |
-| `tools/harmos/source.py` | reads git and the filesystem at the boundary, then 1 | the files have to come from somewhere; git is asked once and the answer is a value |
+| `tools/harmos/blobs.py` | reads git and the filesystem at the boundary, then 1 | the files have to come from somewhere; git is asked once and the answer is a value |
 | `tools/harmos/amendments.py`, and `tools/harmos/guide.py` on the index | reads git, then 1 | the staged diff is the input |
 | `tools/harmos/commands.py`, the format step | 4, the working tree is shared mutable state | a formatter rewrites files; the step measures what it left against the index |
 | `tools/harmos/generate.py` with `--write`, `tools/harmos/sources.py` with `--fetch` | writes at the boundary, only on an explicit flag | the gate itself never writes |

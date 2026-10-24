@@ -16,9 +16,9 @@ from __future__ import annotations
 import re
 
 from . import lang
+from .blobs import Blob, Kind, git, matches
 from .config import governed
-from .report import Finding, Result
-from .source import Blob, Kind, git, matches
+from .result import Finding, Result
 
 PURPOSE = (
     "a system with no stated reading order is understood by whoever has already read "

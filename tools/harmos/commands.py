@@ -13,9 +13,9 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from .blobs import digests, index_entries, matches, staged_paths, worktree_paths
 from .config import Command
-from .report import Finding, Result
-from .source import digests, index_entries, matches, staged_paths, worktree_paths
+from .result import Finding, Result
 
 PURPOSE = {
     "format": "a commit whose formatting differs from the tree is a diff nobody reviewed",

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import (
     amendments,
+    blobs,
     budget,
     clones,
     commands,
@@ -24,12 +25,11 @@ from . import (
     guide,
     links,
     message,
-    source,
     sources,
     stealth,
     survey,
 )
-from .report import Result, render_all
+from .result import Result, render_all
 
 STEPS = (
     "format",
@@ -56,11 +56,10 @@ def bundle() -> Path:
     return root
 
 
-def load(args) -> tuple[config.Config, list[source.Blob]]:
-    root = source.repo_root(Path(args.path).resolve() if args.path else None)
+def load(args) -> tuple[config.Config, list[blobs.Blob]]:
+    root = blobs.repo_root(Path(args.path).resolve() if args.path else None)
     cfg = config.load(root)
-    blobs = source.collect(root, cfg, staged=args.staged)
-    return cfg, blobs
+    return cfg, blobs.collect(root, cfg, staged=args.staged)
 
 
 def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Result:
@@ -89,7 +88,7 @@ def hide(root: Path) -> int:
     if (root / config.FILENAME).is_file():
         print(f"{config.FILENAME} is in the tree; stealth is for a tree that must not carry it")
         return 1
-    hidden = source.git_dir(root) / config.STEALTH
+    hidden = blobs.git_dir(root) / config.STEALTH
     hooks = hidden / "hooks"
     hooks.mkdir(parents=True, exist_ok=True)
     policy = hidden / config.FILENAME
@@ -99,7 +98,7 @@ def hide(root: Path) -> int:
         hook = hooks / name
         hook.write_bytes(config.template(f"git-hooks/{name}"))
         hook.chmod(0o755)
-    source.git(root, "config", "core.hooksPath", os.path.relpath(hooks, root))
+    blobs.git(root, "config", "core.hooksPath", os.path.relpath(hooks, root))
     print(f"policy  {policy}\nhooks   {hooks}\nhooksPath set; fill in [commands] in the policy")
     print(f"guide and design go beside it: {hidden / 'GUIDE.md'}, {hidden / 'DESIGN.md'}")
     return 0
@@ -109,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="harmos", description=__doc__)
     parser.add_argument(
         "command",
-        choices=["check", *STEPS, "config", "where", "sources", "stealth", "survey", "message"],
+        choices=["check", *STEPS, "config", "where", "sources", "hide", "survey", "message"],
     )
     parser.add_argument(
         "target",
@@ -146,33 +145,33 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "message":
-        cfg = config.load(source.repo_root(Path(args.path).resolve() if args.path else None))
+        cfg = config.load(blobs.repo_root(Path(args.path).resolve() if args.path else None))
         result = message.run(cfg, Path(args.target).read_bytes().decode("utf-8", "replace"))
         print(render_all([result], args.json))
         return 0 if result.ok else 1
 
-    if args.command == "stealth":
-        return hide(source.repo_root(Path(args.path).resolve() if args.path else None))
+    if args.command == "hide":
+        return hide(blobs.repo_root(Path(args.path).resolve() if args.path else None))
 
     if args.command == "sources":
-        cfg, blobs = load(args)
-        result = sources.run(cfg, blobs, download=args.fetch)
+        cfg, collected = load(args)
+        result = sources.run(cfg, collected, download=args.fetch)
         print(render_all([result], args.json))
         return 0 if result.ok else 1
 
     if args.command == "survey":
-        cfg, blobs = load(args)
-        report = survey.run(cfg, blobs)
+        cfg, collected = load(args)
+        report = survey.run(cfg, collected)
         print(json.dumps(report, indent=2) if args.json else survey.render(report))
         return 0
 
     if args.command == "generate" and args.write:
-        cfg, blobs = load(args)
-        changed = generate.write(cfg, blobs)
+        cfg, collected = load(args)
+        changed = generate.write(cfg, collected)
         print("\n".join(changed) if changed else "every generated region already matches")
         return 0
 
-    cfg = config.load(source.repo_root(Path(args.path).resolve() if args.path else None))
+    cfg = config.load(blobs.repo_root(Path(args.path).resolve() if args.path else None))
 
     if args.command == "config":
         rows = {k: v for k, v in vars(cfg).items() if k != "root"}
@@ -200,10 +199,10 @@ def main(argv: list[str] | None = None) -> int:
             break
 
     if not failed and internal:
-        cfg, blobs = load(args)
-        scope = None if args.all or not args.staged else source.staged_paths(cfg.root)
+        cfg, collected = load(args)
+        scope = None if args.all or not args.staged else blobs.staged_paths(cfg.root)
         for step in internal:
-            result = analysis(cfg, blobs, step, scope, args.staged)
+            result = analysis(cfg, collected, step, scope, args.staged)
             results.append(result)
             failed = failed or not result.ok
 

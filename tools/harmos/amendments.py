@@ -17,9 +17,9 @@ import tomllib
 from collections import Counter
 
 from . import lang
+from .blobs import git, git_search, matches
 from .config import FILENAME, governed
-from .report import Finding, Result
-from .source import git, git_search, matches
+from .result import Finding, Result
 
 PURPOSE = (
     "a rule changed as a side effect of other work is a rule nobody ratified, and the "

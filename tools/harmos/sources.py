@@ -15,9 +15,9 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from .blobs import Blob, Kind
 from .config import SOURCES
-from .report import Finding, Result
-from .source import Blob, Kind
+from .result import Finding, Result
 
 PURPOSE = (
     "a citation that points at one machine's filesystem cannot be checked by anyone "

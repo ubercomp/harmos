@@ -58,14 +58,14 @@ and are listed in `README.md`.
 
 Read these in order. Each one uses only what came before it.
 
-`tools/harmos/report.py` first. One `Result` per check, one `Finding` per thing found.
+`tools/harmos/result.py` first. One `Result` per check, one `Finding` per thing found.
 Every check returns this shape and nothing else, so the renderer is written once.
 
 `tools/harmos/lang.py` is the only place that knows anything language-specific. Path to
 grammar, which nodes are comments, which are definitions, which spans are tests. Adding
 a language is a one-line change here.
 
-`tools/harmos/source.py` is the file set. Each file is a `Blob` carrying its path, its
+`tools/harmos/blobs.py` is the file set. Each file is a `Blob` carrying its path, its
 bytes, its kind, and its syntax tree, read either from the working tree or from the
 git index. The index is what a pre-commit check must measure, because that is the
 commit being made. A file is classified and parsed once here, and everything
@@ -117,7 +117,7 @@ how a failure becomes an exit code. Read it after the parts it wires together.
 `.git-hooks/pre-commit` is two lines and calls `harmos check --staged`;
 `.git-hooks/commit-msg` is two lines and calls `harmos message` on the file git hands
 it. Those four lines are the whole mechanism by which the rules bind. In stealth the
-same hooks live under `.git/harmos/hooks/`, which `harmos stealth` writes. `bin/harmos`
+same hooks live under `.git/harmos/hooks/`, which `harmos hide` writes. `bin/harmos`
 is the same call one level down, a shim that runs the checks through `uv` for anyone who
 has not installed them, and `tools/pyproject.toml` declares the two dependencies and the
 single console script that puts `harmos` on the path.
@@ -127,7 +127,7 @@ that know about a particular agent. Read one of them to see how a new agent woul
 supported.
 
 `tools/harmos/templates/` is what a new project copies, shipped inside the package so
-that `harmos stealth` writes it from any install: `tools/harmos/templates/harmos.toml`,
+that `harmos hide` writes it from any install: `tools/harmos/templates/harmos.toml`,
 the policy with every threshold at its default, and the two hooks,
 `tools/harmos/templates/git-hooks/pre-commit` and
 `tools/harmos/templates/git-hooks/commit-msg`, which a test holds byte-identical to this

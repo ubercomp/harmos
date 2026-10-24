@@ -137,7 +137,7 @@ Or let the agent do it: invoke `bootstrap` right after the stack is chosen.
 
 For a tree that must not carry the policy, the hook or the guide:
 
-    harmos stealth
+    harmos hide
 
 Everything then lives under the git directory, which git never tracks and `git clean`
 never touches: `.git/harmos/harmos.toml`, both hooks under `.git/harmos/hooks/`, and beside
