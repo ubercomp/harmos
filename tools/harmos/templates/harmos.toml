@@ -23,6 +23,9 @@ generated = []
 optimization = []
 data = []
 
+[guide]
+order = "dependencies-first"
+
 [message]
 max_subject = 72
 forbidden = []

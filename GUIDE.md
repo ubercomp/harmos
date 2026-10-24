@@ -87,8 +87,8 @@ in `budget` and the narration phrases in `exposition`:
 - `tools/harmos/generate.py`, regions derived from one source
 - `tools/harmos/links.py`, paths, section references and source ids written in prose
   that must resolve
-- `tools/harmos/guide.py`, this file's coverage, its order against the Python, TypeScript
-  and Rust imports that point back into the repository, and, on the index, whether
+- `tools/harmos/guide.py`, this file's coverage, its order in the declared direction
+  against the Python, TypeScript and Rust imports that point back into the repository, and, on the index, whether
   a commit that adds or removes a file touches it
 - `tools/harmos/amendments.py`, changes to the rules, the hook and the policy file,
   listed for whoever commits

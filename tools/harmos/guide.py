@@ -4,7 +4,9 @@ Whether the guide's prose is *true* is not checkable. These are:
 
 - resolution: every path it names exists, which `links` covers generally
 - coverage: every counted file is either in the reading order or declared exempt
-- order: nothing is read before something it depends on
+- order: the declared direction holds against what each file imports, dependencies first
+  by default, or the descent from the entry point, or none, since a module's opening
+  statement defines it before its code is read
 - co-change: adding or removing a file obliges the same commit to touch the guide
 
 The third is the interesting one. It is Steele's constraint, that a thing is defined
@@ -19,7 +21,7 @@ from collections import defaultdict
 
 from . import lang
 from .blobs import Blob, Kind, directory, git, matches
-from .config import governed
+from .config import ANY, DEPENDENCIES_FIRST, DEPENDENTS_FIRST, governed
 from .result import Finding, Result, passing
 
 PURPOSE = (
@@ -297,18 +299,19 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
 
     for blob in inside:
         here = position.get(blob.path)
-        if here is None:
+        if here is None or cfg.guide_order == ANY:
             continue
         for target in read_after(blob, present, crates):
             there = position.get(target)
-            if there is not None and there > here:
-                findings.append(
-                    Finding(
-                        where=blob.path,
-                        what=f"is read before {target}, which it depends on",
-                        kind="out-of-order",
-                    )
-                )
+            if there is None:
+                continue
+            if cfg.guide_order == DEPENDENCIES_FIRST and there > here:
+                what = f"is read before {target}, which it depends on"
+            elif cfg.guide_order == DEPENDENTS_FIRST and there < here:
+                what = f"is read after {target}, which it depends on, and the order descends"
+            else:
+                continue
+            findings.append(Finding(where=blob.path, what=what, kind="out-of-order"))
 
     if staged and cfg.stealth is None:
         entries = name_status(git(cfg.root, "diff", "--cached", "--name-status", "-z"))
@@ -341,7 +344,7 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
         findings=findings,
         table=[("covered", f"{len(position)} / {len(inside)}")],
         advice=(
-            "add the file to the reading order, move it after what it depends on, or "
-            "list it under guide.exempt with a reason in the commit message"
+            "add the file to the reading order, move it to where the declared direction "
+            "puts it, or list it under guide.exempt with a reason in the commit message"
         ),
     )

@@ -51,6 +51,8 @@ DEFAULT_DOCS = ["*.md", "*.rst", "*.txt", "docs", "LICENSE", "AGENTS.md"]
 MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
 SOURCES = "docs/sources.toml"
 EXTERNAL = ("format", "lint", "test")
+ORDERS = ("dependencies-first", "dependents-first", "any")
+DEPENDENCIES_FIRST, DEPENDENTS_FIRST, ANY = ORDERS
 
 MACHINE = r"(claude|chatgpt|copilot|cursor|codex|gemini|an? (ai|llm|assistant|model))"
 DEFAULT_FORBIDDEN = [
@@ -118,6 +120,7 @@ class Config:
     generate: list[dict] = field(default_factory=list)
     must_resolve: list[str] = field(default_factory=list)
     guide: str = "GUIDE.md"
+    guide_order: str = DEPENDENCIES_FIRST
     guide_exempt: list[str] = field(default_factory=list)
     amendments: list[str] = field(default_factory=list)
     allow: list[dict] = field(default_factory=list)
@@ -240,6 +243,9 @@ def load(root: Path) -> Config:
 
     guide = raw.get("guide", {})
     cfg.guide = str(guide.get("file", cfg.guide))
+    cfg.guide_order = str(guide.get("order", cfg.guide_order))
+    if cfg.guide_order not in ORDERS:
+        raise ValueError(f"guide.order must be one of {', '.join(ORDERS)}, not {cfg.guide_order!r}")
     cfg.allow = list(raw.get("allow", []))
     cfg.guide_exempt = list(guide.get("exempt", []))
     cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))

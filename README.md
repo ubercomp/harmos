@@ -183,7 +183,7 @@ the run; the analyses after them all run and report together.
 | `stealth` | in stealth only: fails if any file in the tree names the tool |
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
-| `guide` | checks that `GUIDE.md` covers every counted file, in an order the Python, TypeScript and Rust imports allow, and changes when files do |
+| `guide` | checks that `GUIDE.md` covers every counted file, in the direction `guide.order` declares against the Python, TypeScript and Rust imports, and changes when files do |
 | `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
@@ -209,6 +209,12 @@ command may set its own. The output names each command that was skipped and why.
 Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
 measure the git index, which is what the commit will contain, and `--json` for
 machine output. `harmos config` prints the resolved policy.
+
+**The reading order** runs dependencies first by default, so a reader meets nothing
+before what it is built from. A module's opening statement defines it before its code is
+read, so the descent from the entry point is a definition before use too: `guide.order`
+in the policy may be `dependents-first` for that, or `any` for the author's own order
+with coverage and co-change still checked. Either choice is an amendment the gate lists.
 
 **The commit message** is checked by the second hook, `commit-msg`, which runs
 `harmos message` on the file git hands it: one subject under `message.max_subject`

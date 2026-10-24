@@ -1270,3 +1270,20 @@ def test_rust_files_are_read_after_their_modules_paths_and_path_crates():
     assert order.index("crates/x/src/a/b.rs") < order.index("crates/x/src/lib.rs")
     assert order.index("crates/x/src/lib.rs") < order.index("crates/y/src/main.rs")
     assert report["graph"]["cycles"] == []
+
+
+def test_the_reading_order_runs_in_the_declared_direction(tmp_path):
+    code = [blob("src/a.py", "from .b import x\n"), blob("src/b.py", "x = 1\n")]
+    descent = blob("GUIDE.md", "Read `src/a.py` then `src/b.py`.\n")
+    ascent = blob("GUIDE.md", "Read `src/b.py` then `src/a.py`.\n")
+    assert not guide.run(config(), [descent, *code]).ok
+    assert guide.run(config(), [ascent, *code]).ok
+    down = config(guide_order="dependents-first")
+    assert guide.run(down, [descent, *code]).ok
+    assert "out-of-order" in kinds(guide.run(down, [ascent, *code]))
+    free = config(guide_order="any")
+    assert guide.run(free, [descent, *code]).ok and guide.run(free, [ascent, *code]).ok
+    blobs.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text('[guide]\norder = "sideways"\n')
+    with pytest.raises(ValueError):
+        load_policy(tmp_path)

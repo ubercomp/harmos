@@ -37,7 +37,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | finding | one thing a step found: where, what, and which kind of failure |
 | shape | a subtree with identifiers, literals and operators removed; what the clone check hashes and compares |
 | generated region | a stretch of a file derived from other files by a spec in the policy, marked so nobody edits it by hand |
-| reading order | `GUIDE.md`: every counted file named, in an order the Python, TypeScript and Rust imports allow; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
+| reading order | `GUIDE.md`: every counted file named, in the direction the policy declares against the Python, TypeScript and Rust imports, dependencies first unless it says otherwise; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
 | amendment | a change to a governed path: a rule, the hook, or a value in the policy |
 | allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, an `[[allow]]` entry in the policy when the tree must not name the tool, or a line in a commit message for the message check; added only on the user's instruction, listed by the gate |
 | stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them, put there by `harmos hide`; the policy is then local, and the tree is checked for any trace of the tool |
