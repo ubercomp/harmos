@@ -110,13 +110,14 @@ is the supervisor, and every run is a restart from a known state.
 
 The limit is 20,000 lines of meaning for the bundle, documentation included, and
 `harmos budget` prints the count. The core rule page carries its own cap in the policy,
-since it is the one file every session loads. Roughly a quarter is spent, and more than half of that
-is documentation, which is the right proportion for a bundle whose product is rules.
+since it is the one file every session loads. About a third is spent, and nearly half
+of that is documentation, which is the right proportion for a bundle whose product is
+rules.
 
-Outside the count, each by a declared rule in the policy or its defaults:
+Outside the count, each by a list in the policy:
 
 - `tools/tests/`, the tests, which are the oracle and not the system.
-- `uv.lock`, caches and virtual environments, by the default excludes.
+- `uv.lock`, shown as data; caches and virtual environments, excluded.
 - `docs/sources/`, the cited material, which is fetched and not committed.
 
 The one optimization is the parser cache in `tools/harmos/lang.py`, a single decorator

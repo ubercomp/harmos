@@ -18,7 +18,7 @@ from collections import Counter
 
 from . import lang
 from .blobs import git, git_search, matches
-from .config import FILENAME, governed, template
+from .config import FILENAME, TEMPLATE, governed
 from .result import Finding, Result
 
 PURPOSE = (
@@ -67,7 +67,7 @@ def drift(cfg, staged: bool) -> list[Finding]:
     project sees the bundle's default move under it. Lists are the project's own choices
     and are not compared. Information, never a failure."""
     own = flatten(tomllib.loads(policy_text(cfg, staged)))
-    shipped = flatten(tomllib.loads(template(FILENAME).decode()))
+    shipped = flatten(TEMPLATE)
     return [
         Finding(
             f"{FILENAME}:{key}", f"{own[key]} here, {shipped[key]} in the template", kind="drift"

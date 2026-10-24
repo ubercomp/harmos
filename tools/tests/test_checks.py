@@ -1085,6 +1085,20 @@ def test_a_command_is_a_value_with_a_condition_and_a_deadline(tmp_path):
     assert cfg.commands["lint"] == []
 
 
+def test_defaults_come_from_the_template_and_a_list_replaces_them(tmp_path):
+    blobs.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_bytes(template("harmos.toml"))
+    shipped = {k: v for k, v in vars(load_policy(tmp_path)).items() if k != "root"}
+    assert shipped == {k: v for k, v in vars(Config(root=tmp_path)).items() if k != "root"}
+    assert blobs.kind("vendor/x.js", Config(root=tmp_path)) is Kind.DATA
+    assert blobs.kind("tools/uv.lock", Config(root=tmp_path)) is Kind.DATA
+    assert blobs.kind("tests/__snapshots__/a.snap", Config(root=tmp_path)) is Kind.TEST
+    (tmp_path / "harmos.toml").write_text('[paths]\nexclude = ["fixtures"]\n')
+    cfg = load_policy(tmp_path)
+    assert cfg.exclude == ["fixtures"]
+    assert cfg.tests == Config(root=tmp_path).tests
+
+
 def test_a_command_runs_only_when_a_measured_path_matches_its_condition(tmp_path, capsys):
     root = gate_from_templates(tmp_path)
     (root / "app.py").write_text("def main():\n    return 0\n")

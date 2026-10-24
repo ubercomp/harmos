@@ -73,7 +73,8 @@ downstream consumes a list of `Blob` without touching the filesystem or a parser
 
 `tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`, or from
 under the git directory in stealth, and the allowances a check honours, from the policy
-and from the site. Defaults are the bundle's rules.
+and from the site. Defaults are the template, parsed once, and a list the policy sets
+replaces the template's.
 
 Then the twelve analyses. Each reads only the files above it; `comments` reads the measure
 in `budget` and the narration phrases in `exposition`, and `description` reads the
@@ -133,7 +134,7 @@ supported.
 
 `tools/harmos/templates/` is what a new project copies, shipped inside the package so
 that `harmos hide` writes it from any install: `tools/harmos/templates/harmos.toml`,
-the policy with every threshold at its default, and the two hooks,
+the policy with every threshold and path list at its default, and the two hooks,
 `tools/harmos/templates/git-hooks/pre-commit` and
 `tools/harmos/templates/git-hooks/commit-msg`, which a test holds byte-identical to this
 repository's own.

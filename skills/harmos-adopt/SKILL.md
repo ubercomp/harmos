@@ -32,8 +32,8 @@ the reading order the graph proposes.
 
 ## 3. Put the gate in at the baseline
 
-First declare what nobody wrote by hand: data under `paths.data`, generated code under
-`paths.generated`, vendored code under `paths.exclude`. Each is an amendment with the
+First declare what nobody here wrote by hand: measurements, fixtures and vendored code
+under `paths.data`, generated code under `paths.generated`. Each is an amendment with the
 reason in the commit, and the survey is run again, because a baseline that counts a
 benchmark's JSON is not a baseline. Then copy the policy template and set three
 thresholds to what the survey now prints: `budget.lines`, `comments.max_spurious`,

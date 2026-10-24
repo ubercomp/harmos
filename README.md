@@ -128,6 +128,9 @@ Fill in `[commands]` in `harmos.toml` with the project's formatter, linter and t
 A fresh clone needs `git config core.hooksPath .git-hooks` again, because the setting
 is per-clone; say so in the project's README. In every path list a bare name matches
 at any depth, a leading slash anchors it to the root, and `*` and `?` are wildcards.
+The template's four path lists are the whole of what is excluded, counted as tests,
+read as documentation or shown as data; a list set in the policy replaces the
+template's, so nothing outside the count is hidden in the tool.
 The policy file and the hook are exempt from the guide by construction, since the
 amendments step lists them instead.
 
@@ -236,9 +239,9 @@ a comment is a comment in every language. Prose has no syntax tree and no format
 a line of it is 88 characters of a paragraph, rounded up, with a list item, a table row
 or a heading counting at least one; where the author pressed return does not change the
 count. Tests, generated code and data are shown and do not consume the budget;
-documentation is inside it. Data is what nobody wrote by hand, measurements and
-fixtures, declared under `paths.data`: it is read, so a link into it resolves and its
-size is shown, and nothing looks inside it. A test is a file the policy's patterns name,
+documentation is inside it. Data is what nobody here wrote by hand, measurements,
+fixtures, lock files and vendored code, declared under `paths.data`: it is read, so a
+link into it resolves and its size is shown, and nothing looks inside it. A test is a file the policy's patterns name,
 or test code found from the tree wherever it sits: a Rust `#[cfg(test)]` module or
 `#[test]` function, a Zig `test` block, a `describe`, `it` or `test` call or an
 `import.meta.vitest` block in TypeScript, and in Python a `test_` function, a `Test`

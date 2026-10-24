@@ -1,7 +1,9 @@
 """Project policy, on one screen, in harmos.toml.
 
-Defaults are the bundle's rules. A project overrides them in a commit that says why,
-which is the amendment procedure from rules/05-constitution.md.
+Defaults are the template shipped in the package, parsed once, so there is one copy of
+them. A project overrides them in a commit that says why, which is the amendment
+procedure from rules/05-constitution.md, and a list it sets replaces the template's
+rather than extending it, so every path outside the count is visible in the policy.
 
 A tree that must not carry the policy keeps it in stealth: under the git directory, in
 a `harmos` folder beside the hooks, found when the root has no policy file. The guide
@@ -25,28 +27,15 @@ from .result import Finding
 FILENAME = "harmos.toml"
 STEALTH = "harmos"
 
-DEFAULT_EXCLUDE = [
-    ".git",
-    ".mypy_cache",
-    ".next",
-    ".pytest_cache",
-    ".ruff_cache",
-    ".venv",
-    "__pycache__",
-    "build",
-    "dist",
-    "node_modules",
-    "out",
-    "target",
-    "vendor",
-    "*.lock",
-    "*.min.js",
-    "*.snap",
-    "pnpm-lock.yaml",
-    "uv.lock",
-]
 
-DEFAULT_DOCS = ["*.md", "*.rst", "*.txt", "docs", "LICENSE", "AGENTS.md"]
+def template(name: str) -> bytes:
+    """A file a new project copies, shipped inside the package: the policy with every
+    threshold and path list at its default, and the two hooks."""
+    return (files("harmos") / "templates" / name).read_bytes()
+
+
+TEMPLATE = tomllib.loads(template(FILENAME).decode())
+PATHS = TEMPLATE["paths"]
 
 MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
 SOURCES = "docs/sources.toml"
@@ -65,17 +54,6 @@ DEFAULT_FORBIDDEN = [
     r"(session|conversation|chat|transcript)\b",
     r"\bas (we )?discussed\b",
     r"[\U0001F916\u2728]",
-]
-
-DEFAULT_TESTS = [
-    "test",
-    "tests",
-    "**/*_test.*",
-    "**/*.test.*",
-    "**/*_spec.*",
-    "**/*.spec.*",
-    "**/test_*.py",
-    "**/conftest.py",
 ]
 
 
@@ -99,37 +77,39 @@ def command(raw, deadline: int) -> Command:
 @dataclass
 class Config:
     root: Path
-    lines: int = 20_000
-    optimization_lines: int = 2_000
+    lines: int = TEMPLATE["budget"]["lines"]
+    optimization_lines: int = TEMPLATE["budget"]["optimization_lines"]
     caps: list[tuple[str, int]] = field(default_factory=list)
-    max_comment_ratio: float = 0.08
-    max_spurious: int = 0
-    clone_min_nodes: int = 40
-    clone_max_groups: int = 0
-    clone_similarity: float = 0.85
-    clone_min_similar_lines: int = 12
-    clone_min_prose_lines: int = 3
-    clone_exempt: list[str] = field(default_factory=lambda: list(MANIFESTS))
-    include: list[str] = field(default_factory=lambda: ["."])
-    exclude: list[str] = field(default_factory=lambda: list(DEFAULT_EXCLUDE))
-    tests: list[str] = field(default_factory=lambda: list(DEFAULT_TESTS))
-    docs: list[str] = field(default_factory=lambda: list(DEFAULT_DOCS))
-    generated: list[str] = field(default_factory=list)
-    optimization: list[str] = field(default_factory=list)
-    data: list[str] = field(default_factory=list)
+    max_comment_ratio: float = TEMPLATE["comments"]["max_ratio"]
+    max_spurious: int = TEMPLATE["comments"]["max_spurious"]
+    clone_min_nodes: int = TEMPLATE["clones"]["min_nodes"]
+    clone_max_groups: int = TEMPLATE["clones"]["max_groups"]
+    clone_similarity: float = TEMPLATE["clones"]["similarity"]
+    clone_min_similar_lines: int = TEMPLATE["clones"]["min_similar_lines"]
+    clone_min_prose_lines: int = TEMPLATE["clones"]["min_prose_lines"]
+    clone_exempt: list[str] = field(
+        default_factory=lambda: [*MANIFESTS, *TEMPLATE["clones"]["exempt"]]
+    )
+    include: list[str] = field(default_factory=lambda: list(PATHS["include"]))
+    exclude: list[str] = field(default_factory=lambda: list(PATHS["exclude"]))
+    tests: list[str] = field(default_factory=lambda: list(PATHS["tests"]))
+    docs: list[str] = field(default_factory=lambda: list(PATHS["docs"]))
+    generated: list[str] = field(default_factory=lambda: list(PATHS["generated"]))
+    optimization: list[str] = field(default_factory=lambda: list(PATHS["optimization"]))
+    data: list[str] = field(default_factory=lambda: list(PATHS["data"]))
     generate: list[dict] = field(default_factory=list)
     must_resolve: list[str] = field(default_factory=list)
-    guide: str = "GUIDE.md"
-    guide_order: str = DEPENDENCIES_FIRST
-    dead_roots: list[str] = field(default_factory=list)
-    survey_layers: list[str] = field(default_factory=list)
+    guide: str = TEMPLATE["guide"]["file"]
+    guide_order: str = TEMPLATE["guide"]["order"]
+    dead_roots: list[str] = field(default_factory=lambda: list(TEMPLATE["dead"]["roots"]))
+    survey_layers: list[str] = field(default_factory=lambda: list(TEMPLATE["survey"]["layers"]))
     guide_exempt: list[str] = field(default_factory=list)
-    amendments: list[str] = field(default_factory=list)
+    amendments: list[str] = field(default_factory=lambda: list(TEMPLATE["amendments"]["paths"]))
     allow: list[dict] = field(default_factory=list)
     stealth: Path | None = None
-    max_subject: int = 72
+    max_subject: int = TEMPLATE["message"]["max_subject"]
     forbidden: list[str] = field(default_factory=lambda: list(DEFAULT_FORBIDDEN))
-    deadline: int = 600
+    deadline: int = TEMPLATE["commands"]["deadline"]
     commands: dict[str, list[Command]] = field(
         default_factory=lambda: {step: [] for step in EXTERNAL}
     )
@@ -176,12 +156,6 @@ def granted(
     return ranges, unreasoned
 
 
-def template(name: str) -> bytes:
-    """A file a new project copies, shipped inside the package: the policy with every
-    threshold at its default, and the two hooks."""
-    return (files("harmos") / "templates" / name).read_bytes()
-
-
 def hook_dir(root: Path) -> str | None:
     """The tracked hook directory, if core.hooksPath names one inside the repository."""
     found = git_search(root, "config", "core.hooksPath")
@@ -211,7 +185,6 @@ def load(root: Path) -> Config:
         if not path.is_file():
             return cfg
         cfg.stealth = hidden
-        cfg.guide = os.path.relpath(hidden / "GUIDE.md", root)
 
     raw = tomllib.loads(path.read_text())
     budget = raw.get("budget", {})
@@ -233,24 +206,25 @@ def load(root: Path) -> Config:
 
     paths = raw.get("paths", {})
     cfg.include = list(paths.get("include", cfg.include))
-    cfg.exclude = [*DEFAULT_EXCLUDE, *paths.get("exclude", [])]
+    cfg.exclude = list(paths.get("exclude", cfg.exclude))
     cfg.tests = list(paths.get("tests", cfg.tests))
     cfg.docs = list(paths.get("docs", cfg.docs))
-    cfg.generated = list(paths.get("generated", []))
-    cfg.optimization = list(paths.get("optimization", []))
-    cfg.data = list(paths.get("data", []))
+    cfg.generated = list(paths.get("generated", cfg.generated))
+    cfg.optimization = list(paths.get("optimization", cfg.optimization))
+    cfg.data = list(paths.get("data", cfg.data))
 
     cfg.generate = list(raw.get("generate", []))
     cfg.must_resolve = list(raw.get("links", {}).get("must_resolve", []))
 
     guide = raw.get("guide", {})
-    cfg.guide = str(guide.get("file", cfg.guide))
+    name = str(guide.get("file", cfg.guide))
+    cfg.guide = os.path.relpath(cfg.stealth / name, root) if cfg.stealth else name
     cfg.guide_order = str(guide.get("order", cfg.guide_order))
     if cfg.guide_order not in ORDERS:
         raise ValueError(f"guide.order must be one of {', '.join(ORDERS)}, not {cfg.guide_order!r}")
     cfg.allow = list(raw.get("allow", []))
-    cfg.dead_roots = list(raw.get("dead", {}).get("roots", []))
-    cfg.survey_layers = list(raw.get("survey", {}).get("layers", []))
+    cfg.dead_roots = list(raw.get("dead", {}).get("roots", cfg.dead_roots))
+    cfg.survey_layers = list(raw.get("survey", {}).get("layers", cfg.survey_layers))
     cfg.guide_exempt = list(guide.get("exempt", []))
     cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
 

@@ -18,12 +18,38 @@ exempt = []
 
 [paths]
 include = ["."]
-exclude = []
+exclude = [
+  ".git",
+  ".venv",
+  "__pycache__",
+  ".mypy_cache",
+  ".pytest_cache",
+  ".ruff_cache",
+  "node_modules",
+  ".next",
+  "build",
+  "dist",
+  "out",
+  "target",
+]
+tests = [
+  "test",
+  "tests",
+  "**/*_test.*",
+  "**/*.test.*",
+  "**/*_spec.*",
+  "**/*.spec.*",
+  "**/test_*.py",
+  "**/conftest.py",
+  "*.snap",
+]
+docs = ["*.md", "*.rst", "*.txt", "docs", "LICENSE", "AGENTS.md"]
 generated = []
 optimization = []
-data = []
+data = ["*.lock", "pnpm-lock.yaml", "*.min.js", "vendor"]
 
 [guide]
+file = "GUIDE.md"
 order = "dependencies-first"
 
 [dead]
