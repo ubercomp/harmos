@@ -1,10 +1,12 @@
 """A survey of an existing system, taken before it is brought under the rules.
 
-Measures what the checks measure and three things they do not: where the lines are,
-by directory; the import graph, with its cycles, its orphans, the files most depended
-on, and a reading order derived from it; and which declared dependencies the code
-barely uses. The adopt skill turns the survey into a plan, and the baseline it proposes
-is the gate the untouched system can pass.
+The check that measures without judging: what the gate measures and three things it
+does not, where the lines are by directory, the import graph with its cycles, its
+orphans, the files most depended on and a reading order derived from it, and which
+declared dependencies the code barely uses. It returns the one result shape, always
+passing, with each section a finding whose detail lists its members. The adopt skill
+turns the survey into a plan, and the baseline it proposes is the gate the untouched
+system can pass.
 """
 
 from __future__ import annotations
@@ -20,7 +22,12 @@ from . import clones, comments, guide, lang
 from .blobs import Blob, Kind
 from .budget import measure
 from .config import MANIFESTS
+from .result import Finding, Result
 
+PURPOSE = (
+    "a system adopted without a measurement gets a gate it cannot pass, or one set low "
+    "enough to flatter it, and neither is run"
+)
 CODE = frozenset({Kind.CODE, Kind.OPTIMIZATION})
 ENTRY = re.compile(
     r"(^|/)(main|cli|app|index|server|__main__|__init__|lib|mod)\.[a-z]+$"
@@ -191,7 +198,7 @@ def layered(blobs: list[Blob], libraries: list[str]) -> list[dict]:
     return out
 
 
-def run(cfg, blobs: list[Blob]) -> dict:
+def run(cfg, blobs: list[Blob]) -> Result:
     by_language: Counter[str] = Counter()
     by_directory: Counter[str] = Counter()
     counted = data = 0
@@ -212,76 +219,65 @@ def run(cfg, blobs: list[Blob]) -> dict:
     graph = edges(blobs)
     fan_in: Counter[str] = Counter(t for targets in graph.values() for t in targets)
     orphans = sorted(n for n in graph if not fan_in[n] and not ENTRY.search(n))
-
-    return {
-        "lines": {
-            "counted": counted,
-            "data": data,
-            "by_language": dict(by_language.most_common()),
-            "by_directory": by_directory.most_common(12),
-        },
-        "comments": {"ratio": dict(audit.table)["ratio"], "spurious": len(audit.findings)},
-        "clones": {
-            "at_default": len(at_default.findings),
-            "at_half": len(at_half.findings),
-            "largest": [f"{f.where}: {f.what}" for f in at_half.findings[:5]],
-        },
-        "graph": {
-            "languages": ", ".join(sorted(GRAPHED)),
-            "files": len(graph),
-            "edges": sum(len(t) for t in graph.values()),
-            "cycles": cycles(graph),
-            "orphans": orphans,
-            "fan_in": fan_in.most_common(10),
-        },
-        "order": order(graph),
-        "dependencies": dependencies(blobs),
-        "layers": layered(blobs, cfg.survey_layers),
-        "baseline": {
-            "budget.lines": max(cfg.lines, -(-counted // 1000) * 1000),
-            "comments.max_spurious": len(audit.findings),
-            "clones.max_groups": len(at_default.findings),
-        },
+    loops = cycles(graph)
+    declared_deps = dependencies(blobs)
+    baseline = {
+        "budget.lines": max(cfg.lines, -(-counted // 1000) * 1000),
+        "comments.max_spurious": len(audit.findings),
+        "clones.max_groups": len(at_default.findings),
     }
 
+    table = [
+        *((name, str(n)) for name, n in by_language.most_common()),
+        ("--- meaning", str(counted)),
+        ("--- data (uncounted)", str(data)),
+        *((f"in {name}", str(n)) for name, n in by_directory.most_common(12)),
+        ("comments ratio", dict(audit.table)["ratio"]),
+        ("comments spurious", str(len(audit.findings))),
+        ("clone groups at the default", str(len(at_default.findings))),
+        ("clone groups at half", str(len(at_half.findings))),
+        (
+            "import graph",
+            f"{len(graph)} files, {sum(len(t) for t in graph.values())} edges, "
+            f"{', '.join(sorted(GRAPHED))}",
+        ),
+        *((path, f"{n} dependents") for path, n in fan_in.most_common(10)),
+        *((key, str(value)) for key, value in baseline.items()),
+    ]
 
-def render(report: dict) -> str:
-    lines = [f"lines of meaning  {report['lines']['counted']}"]
-    lines += [f"  {name:<28} {count}" for name, count in report["lines"]["by_language"].items()]
-    lines.append("by directory")
-    lines += [f"  {name:<28} {count}" for name, count in report["lines"]["by_directory"]]
-    lines.append(f"data, uncounted  {report['lines']['data']}")
-    lines.append(
-        f"comments  ratio {report['comments']['ratio']}, spurious {report['comments']['spurious']}"
-    )
-    clone = report["clones"]
-    lines.append(
-        f"clones  {clone['at_default']} group(s) at the default, {clone['at_half']} at half"
-    )
-    lines += [f"  {entry}" for entry in clone["largest"]]
-    graph = report["graph"]
-    lines.append(
-        f"import graph ({graph['languages']})  {graph['files']} files, {graph['edges']} edges"
-    )
-    lines.append(f"  cycles  {len(graph['cycles'])}")
-    lines += [f"    {' <-> '.join(cycle)}" for cycle in graph["cycles"][:10]]
-    lines.append(f"  orphans  {len(graph['orphans'])}")
-    lines += [f"    {path}" for path in graph["orphans"][:20]]
-    lines.append("  most depended on")
-    lines += [f"    {path:<40} {count}" for path, count in graph["fan_in"]]
-    lines.append("dependencies")
-    for dep in report["dependencies"]:
-        lines.append(
-            f"  {dep['verdict']:<10} {dep['name']:<28} {len(dep['files'])} file(s), "
-            f"declared in {len(dep['manifests'])} manifest(s)"
+    findings: list[Finding] = []
+    if at_half.findings:
+        largest = "\n".join(f"{f.where}: {f.what}" for f in at_half.findings[:5])
+        what = f"{len(at_half.findings)} group(s), largest first"
+        findings.append(Finding("clones at half the threshold", what, largest, kind="clone"))
+    if loops:
+        what = f"{len(loops)} set(s) of files that import each other"
+        findings.append(Finding("cycles", what, "\n".join(" <-> ".join(c) for c in loops), "cycle"))
+    if orphans:
+        what = f"{len(orphans)} file(s) nothing imports and no entry point names"
+        findings.append(Finding("orphans", what, "\n".join(orphans), kind="orphan"))
+    for verdict in ("unmatched", "one file", "used"):
+        rows = [d for d in declared_deps if d["verdict"] == verdict]
+        if rows:
+            detail = "\n".join(
+                f"{d['name']}  {len(d['files'])} file(s), declared in {', '.join(d['manifests'])}"
+                for d in rows
+            )
+            findings.append(Finding(verdict, f"{len(rows)} declared", detail, "dependency"))
+    for hint in layered(blobs, cfg.survey_layers):
+        what = (
+            f"names {hint['library']}; {len(hint['pure'])} of {hint['total']} definitions never do"
         )
-    for hint in report["layers"]:
-        lines.append(
-            f"layers  {hint['path']} names {hint['library']}; {len(hint['pure'])} of "
-            f"{hint['total']} definitions never do: {', '.join(hint['pure'][:6])}"
-        )
-    lines.append("baseline for the policy")
-    lines += [f"  {key} = {value}" for key, value in report["baseline"].items()]
-    lines.append("reading order, to start the guide from")
-    lines += [f"  - `{path}`" for path in report["order"]]
-    return "\n".join(lines)
+        findings.append(Finding(hint["path"], what, ", ".join(hint["pure"][:6]), kind="layer"))
+    listed = "\n".join(f"- `{path}`" for path in order(graph))
+    findings.append(Finding("reading order", "to start the guide from", listed, kind="order"))
+
+    settings = ", ".join(f"{key} = {value}" for key, value in baseline.items())
+    return Result(
+        name="survey",
+        purpose=PURPOSE,
+        ok=True,
+        headline=f"{counted} lines of meaning; baseline {settings}",
+        findings=findings,
+        table=table,
+    )

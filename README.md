@@ -172,8 +172,9 @@ most-depended-on files and a reading order derived from it, each declared depend
 once, with the manifests that declare it and the files that use it, and, for each
 library the policy lists under `survey.layers`, the share of a module's definitions that
 never name it. It ends with the baseline the policy should start from, so that the gate
-passes on the untouched system and only ratchets down. The `harmos-adopt` skill turns
-that into a dated plan.
+passes on the untouched system and only ratchets down. It prints in the shape of every
+other check, each section a finding with its members as detail, and `--json` gives the
+same to a machine. The `harmos-adopt` skill turns that into a dated plan.
 
 ## The checks
 

@@ -7,7 +7,6 @@ commit is the same gate at the point of decision, which is rules/70-feedback.md.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from pathlib import Path
@@ -177,8 +176,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "survey":
         cfg, collected = load(args)
-        report = survey.run(cfg, collected)
-        print(json.dumps(report, indent=2) if args.json else survey.render(report))
+        print(render_all([survey.run(cfg, collected)], args.json))
         return 0
 
     if args.command == "generate" and args.write:

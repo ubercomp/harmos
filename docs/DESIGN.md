@@ -23,28 +23,19 @@ prose is true; the checks settle what a machine can settle and say so.
 
 | word | one line |
 |---|---|
-| rule | one page under `rules/` stating a constraint and its reasoning; the core page is always on, the rest are read on demand |
+| rule | one page under `rules/` stating a constraint and its reasoning, citing works listed by URL and hash in `docs/sources.toml`; the core page is always on, the rest are read on demand |
 | skill | a procedure an agent runs when its situation arises, one `SKILL.md` with frontmatter |
 | adapter | the one part that knows about a particular agent, under `adapters/` |
-| policy | a project's `harmos.toml`: thresholds, caps on single files, which paths count as what, and the commands to run |
-| blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index |
-| kind | what a blob is for the checks: code, test, doc, generated, optimization or data, decided once from the policy; test lines inside a code file are found from the tree, and data is read but not parsed |
-| check | a function from the policy and an input to a result: budget, comments, clones, exposition, vocabulary, dead, generate, links, stealth and guide take the blobs; guide on the index, description and amendments read the staged diff from git |
-| gate | `harmos check`: the steps in order, run by the pre-commit hook on the index; a step is a check or one of the declared commands for format, lint and test |
-| commit message | what the commit-msg hook hands to `harmos message` after the gate has run: one subject under the limit, a blank line, a body, and nothing that names a tool |
+| policy | a project's `harmos.toml`: thresholds, caps on single files, which paths count as what, the commands to run and the allowances; its defaults are the template shipped in the package, and it lives under the git directory when the tree must not carry it, which is stealth |
+| blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index; the kind is code, test, doc, generated, optimization or data, decided from the policy, with test lines inside a code file found from the tree and data read but not parsed |
+| check | a pure function from the policy and the blobs, or the staged diff from git, to a result; the survey is the check that measures without judging |
 | command | a declared formatter, linter or test runner: a shell line, the path patterns a measured file must match for it to run, and the seconds it may take |
-| result | what a step returns: whether it passed, a headline, its findings, its purpose and what to do |
-| finding | one thing a step found: where, what, and which kind of failure |
-| shape | a subtree with identifiers, literals and operators removed; what the clone check hashes and compares |
-| generated region | a stretch of a file derived from other files by a spec in the policy, marked so nobody edits it by hand |
-| reading order | `GUIDE.md`: every counted file named, in the direction the policy declares against the Python, TypeScript and Rust imports, dependencies first unless it says otherwise; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
-| amendment | a change to a governed path: a rule, the hook, or a value in the policy |
-| allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, an `[[allow]]` entry in the policy when the tree must not name the tool, or a line in a commit message for the message check; added only on the user's instruction, listed by the gate |
-| stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them, put there by `harmos hide`; the policy is then local, and the tree is checked for any trace of the tool |
-| survey | the measurements of a system before it is under the rules: lines by directory, the Python, TypeScript and Rust import graph with its cycles and orphans, each dependency once with the manifests that declare it and the files that use it, and a reading order to start the guide from |
-| source | a cited work in `docs/sources.toml`, by URL and hash, fetched into `docs/sources/` and never committed; `harmos sources` verifies each and names the ones no document cites |
-| template | what a new project copies, shipped inside the package: the policy at its defaults and the two hooks |
-| manifest | a build tool's dependency file, `Cargo.toml`, `package.json` or `pyproject.toml`; its declarations feed the survey, and its shape is exempt from the clone check because the build tool fixes it |
+| gate | the two hooks: `harmos check` running the steps in order on the index at pre-commit, and `harmos message` on the message git hands it at commit-msg; a step is a check or a command |
+| result | what a step returns: whether it passed, a headline, its purpose, what to do, and its findings, each a place, a statement and a kind of failure |
+| guide | `GUIDE.md`: every counted file named, in the direction the policy declares against the Python, TypeScript and Rust imports, dependencies first unless it says otherwise; the policy file and the hooks are exempt by construction, and other languages are parsed but not graphed |
+| design | `docs/DESIGN.md`, this document: the description the system is built from, its concepts, layers, error kernel and budget |
+| allowance | `harmos: allow <check> because <reason>` at a site, exempting the next definition or the whole file from that check; an `[[allow]]` entry in the policy when the tree must not name the tool, or a line in a commit message for the message check; written only on the user's instruction, listed by the gate |
+| amendment | a change to a governed path: a rule, a hook, or a value in the policy |
 
 ### blob
 
@@ -63,6 +54,18 @@ prose is true; the checks settle what a machine can settle and say so.
 | run | essential |
 | when | essential |
 | deadline | essential: the policy's default when the command sets none |
+
+### result
+
+| field | essential or derived |
+|---|---|
+| name | essential |
+| purpose | essential |
+| findings | essential |
+| table | essential |
+| advice | essential |
+| ok | derived: no finding, and every measure under its limit |
+| headline | derived: one sentence from ok and the count |
 
 ## 3. Layers
 

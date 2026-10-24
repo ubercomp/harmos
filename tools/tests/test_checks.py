@@ -31,6 +31,7 @@ from harmos import (
 from harmos.blobs import Blob, Kind
 from harmos.config import EXTERNAL, Command, Config, template
 from harmos.config import load as load_policy
+from harmos.result import render
 
 
 def config(**overrides) -> Config:
@@ -859,16 +860,37 @@ def test_survey_reads_the_graph_and_weighs_the_dependencies():
         blob("app/c.py", "x = 1\n"),
         blob("app/main.py", "from .c import x\n"),
     ]
-    report = survey.run(config(), blobs)
-    assert report["graph"]["cycles"] == [["app/a.py", "app/b.py"]]
-    assert report["graph"]["orphans"] == []
-    assert report["order"].index("app/c.py") < report["order"].index("app/main.py")
-    assert {d["name"]: d["verdict"] for d in report["dependencies"]} == {
+    result = survey.run(config(), blobs)
+    assert result.ok
+    [cycle] = sections(result, "cycle")
+    assert cycle.detail == "app/a.py <-> app/b.py"
+    assert sections(result, "orphan") == []
+    listed = reading_order(result)
+    assert listed.index("app/c.py") < listed.index("app/main.py")
+    assert {name: verdict for name, (verdict, _line) in dependencies(result).items()} == {
         "httpx": "one file",
         "pyyaml": "unmatched",
     }
-    assert report["baseline"]["budget.lines"] >= report["lines"]["counted"]
-    assert "cycles  1" in survey.render(report)
+    rows = dict(result.table)
+    assert int(rows["budget.lines"]) >= int(rows["--- meaning"])
+    assert "app/a.py <-> app/b.py" in render(result)
+
+
+def sections(result, kind: str):
+    return [f for f in result.findings if f.kind == kind]
+
+
+def reading_order(result) -> list[str]:
+    [listed] = sections(result, "order")
+    return [line.strip("- `") for line in listed.detail.splitlines()]
+
+
+def dependencies(result) -> dict[str, tuple[str, str]]:
+    return {
+        line.split("  ")[0]: (f.where, line)
+        for f in sections(result, "dependency")
+        for line in f.detail.splitlines()
+    }
 
 
 def gate_from_templates(tmp_path):
@@ -1019,10 +1041,10 @@ def test_survey_matches_a_rust_crate_used_by_path_and_lists_it_once():
         blob("crates/a/src/main.rs", "fn main() { moneybot_config::data_path(); }\n"),
         blob("crates/b/src/lib.rs", '#[serde(rename = "x")]\nstruct S;\n'),
     ]
-    rows = {d["name"]: d for d in survey.run(config(), blobs)["dependencies"]}
-    assert rows["moneybot-config"]["verdict"] == "one file"
-    assert rows["serde"]["verdict"] == "one file"
-    assert rows["anyhow"]["manifests"] == ["crates/b/Cargo.toml", "crates/c/Cargo.toml"]
+    rows = dependencies(survey.run(config(), blobs))
+    assert rows["moneybot-config"][0] == "one file"
+    assert rows["serde"][0] == "one file"
+    assert rows["anyhow"][1].endswith("declared in crates/b/Cargo.toml, crates/c/Cargo.toml")
     assert len(rows) == 3
 
 
@@ -1052,7 +1074,7 @@ def test_data_is_read_but_not_parsed_counted_or_compared():
     assert rows["--- meaning"].startswith("1 /")
     assert clones.run(config(clone_min_nodes=8, data=["data"]), twins).ok
     assert links.run(cfg, [*twins, note]).ok
-    assert survey.run(cfg, [*twins, note])["lines"]["data"] == 60
+    assert dict(survey.run(cfg, [*twins, note]).table)["--- data (uncounted)"] == "60"
     made = config(generated=["gen"])
     shown = dict(budget.run(made, [blob("gen/x.py", "a = 1\n", made)]).table)
     assert shown["--- generated (uncounted)"] == "1"
@@ -1283,12 +1305,12 @@ def test_rust_files_are_read_after_their_modules_paths_and_path_crates():
     assert after("crates/x/src/a/b.rs") == {"crates/x/src/a.rs"}
     assert after("crates/y/src/main.rs") == {"crates/x/src/lib.rs"}
     assert after("crates/z/src/lib.rs") == {"crates/x/src/lib.rs"}
-    report = survey.run(cfg, blobs)
-    order = report["order"]
+    result = survey.run(cfg, blobs)
+    order = reading_order(result)
     assert order.index("crates/x/src/a.rs") < order.index("crates/x/src/a/b.rs")
     assert order.index("crates/x/src/a/b.rs") < order.index("crates/x/src/lib.rs")
     assert order.index("crates/x/src/lib.rs") < order.index("crates/y/src/main.rs")
-    assert report["graph"]["cycles"] == []
+    assert sections(result, "cycle") == []
 
 
 def test_the_reading_order_runs_in_the_declared_direction(tmp_path):
@@ -1503,16 +1525,12 @@ def test_the_survey_hints_at_pure_functions_inside_a_layer():
         "class Window:\n    def __init__(self):\n        tk.Tk()\n\n\n"
         "def draw():\n    return Canvas()\n\n\ndef centre(x):\n    return x\n",
     )
-    report = survey.run(config(survey_layers=["tkinter"]), [gui])
-    assert report["layers"] == [
-        {
-            "path": "app/gui.py",
-            "library": "tkinter",
-            "pure": ["fall", "shade", "centre"],
-            "total": 5,
-        }
-    ]
-    assert "3 of 5 definitions never do" in survey.render(report)
+    [hint] = sections(survey.run(config(survey_layers=["tkinter"]), [gui]), "layer")
+    assert (hint.where, hint.what, hint.detail) == (
+        "app/gui.py",
+        "names tkinter; 3 of 5 definitions never do",
+        "fall, shade, centre",
+    )
 
 
 PHYSICS = (
