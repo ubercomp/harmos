@@ -15,6 +15,7 @@ from harmos import (
     clones,
     commands,
     comments,
+    exposition,
     generate,
     guide,
     lang,
@@ -1184,3 +1185,27 @@ def test_a_cap_limits_one_file_and_the_first_pattern_applies(tmp_path):
     assert [(f.where, f.what) for f in result.findings] == [
         ("rules/00-core.md", "3 lines of meaning, cap 2")
     ]
+
+
+def test_exposition_names_narration_and_honours_an_allowance():
+    told = blob(
+        "docs/a.md",
+        "# A\n\nPreviously this used a regex; as discussed, the legacy path stays for now.\n",
+    )
+    assert [f.what for f in exposition.run(config(), [told]).findings] == [
+        "narrates: 'Previously'",
+        "narrates: 'as discussed'",
+        "narrates: 'legacy'",
+        "narrates: 'for now'",
+    ]
+    calm = blob(
+        "docs/b.md", "# B\n\nThe parser reads the tree now, and a new version ships weekly.\n"
+    )
+    assert exposition.run(config(), [calm]).ok
+    note = "<!-- harmos: allow exposition because the rule quotes the words -->\n"
+    assert exposition.run(config(), [blob("rules/x.md", note + 'No "previously".\n')]).ok
+    bare = blob("rules/y.md", '<!-- harmos: allow exposition -->\nNo "previously".\n')
+    assert [f.kind for f in exposition.run(config(), [bare]).findings] == ["allowance", "narration"]
+    assert exposition.run(config(), [blob("src/a.py", "# previously a regex\n")]).ok
+    marked = blob("c.md", "<!-- generated: x -->\ntext\n<!-- /generated -->\n")
+    assert budget.measure(marked).meaning == 1

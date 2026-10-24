@@ -292,7 +292,7 @@ def inline_tests(tree, language: str) -> list[tuple[int, int]]:
 
 
 ALLOWANCE = re.compile(
-    r"harmos:\s*allow\s+(?P<check>[a-z]+)\b[\s:,-]*(?:because\b\s*)?"
+    r"harmos:\s*allow\s+(?P<check>[a-z]+)\b(?:[\s:,]|-(?!-))*(?:because\b\s*)?"
     r"(?P<reason>.*?)\s*(?:\*/|-->|\*\)|\"{3})?\s*$",
     re.MULTILINE,
 )

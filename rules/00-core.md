@@ -1,6 +1,7 @@
 ---
 summary: the non-negotiables, one page, always on
 ---
+<!-- harmos: allow exposition because the rule quotes the words it forbids -->
 # Core rules
 
 The non-negotiables, as bare imperatives. Each points at the file carrying the

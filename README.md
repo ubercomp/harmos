@@ -183,6 +183,7 @@ the run; the analyses after them all run and report together.
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
 | `guide` | checks that `GUIDE.md` covers every counted file, in an order the Python and TypeScript imports allow, and changes when files do |
+| `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
 | `budget` | counts lines of meaning against 20,000 |
@@ -253,6 +254,12 @@ file; one without a reason fails, and the gate lists every new one at commit tim
 `restates-code`, `label`, `obvious`, or `todo-without-reference`. Pragmas, licences,
 and comments that give a reason are kept. A run of line comments on consecutive lines
 that share a marker is one comment, so a doc block is judged as the text it is.
+
+**Narration** in documentation is the same failure in prose, and the `exposition` step
+names it: the phrases of rule 15 that have no other reading. The words that are also
+ordinary English, a plain "now" or "new", are left to review. A document that quotes the
+phrases carries `harmos: allow exposition because <reason>` in an HTML comment, which
+the prose measure does not count.
 
 One tree-sitter grammar pack serves all three checks across about 45 languages,
 including Move and Solidity, so adding a language is a one-line change in

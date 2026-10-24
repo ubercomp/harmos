@@ -13,10 +13,13 @@ from __future__ import annotations
 
 import os
 import tomllib
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .source import git_dir, git_search
+from . import lang
+from .report import Finding
+from .source import Blob, git_dir, git_search
 
 FILENAME = "harmos.toml"
 STEALTH = "harmos"
@@ -135,6 +138,35 @@ def allowances(cfg, check: str) -> list[tuple[str, int, int, str]]:
         first, _, last = str(entry.get("lines", "1-")).partition("-")
         out.append((entry["path"], int(first or 1), int(last or 10**9), entry.get("because", "")))
     return out
+
+
+def granted(
+    cfg, blobs: list[Blob], check: str
+) -> tuple[dict[str, list[tuple[int, int]]], list[Finding]]:
+    """The lines of each blob that one check must leave alone, from the policy's
+    `[[allow]]` entries and from the allowances written at the site, and a finding for
+    every allowance that gives no reason."""
+    ranges: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    unreasoned: list[Finding] = []
+    for path, first, last, reason in allowances(cfg, check):
+        if reason:
+            ranges[path].append((first, last))
+        else:
+            unreasoned.append(
+                Finding(f"{path}:{first}", f"allow {check} without a reason", kind="allowance")
+            )
+    for blob in blobs:
+        for grant in lang.allowances(blob.tree, blob.data):
+            if grant.check != check:
+                continue
+            if grant.reason:
+                ranges[blob.path].append((grant.first_line, grant.last_line))
+            else:
+                where = f"{blob.path}:{grant.first_line}"
+                unreasoned.append(
+                    Finding(where, f"allow {check} without a reason", kind="allowance")
+                )
+    return ranges, unreasoned
 
 
 def hook_dir(root: Path) -> str | None:

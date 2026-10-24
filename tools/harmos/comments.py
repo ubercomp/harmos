@@ -13,7 +13,8 @@ import re
 
 from . import lang
 from .budget import measure
-from .config import allowances
+from .config import granted
+from .exposition import NARRATION
 from .report import Finding, Result
 from .source import Blob, Kind
 
@@ -47,13 +48,9 @@ KEEP_WHY = re.compile(
 )
 
 HISTORY = re.compile(
-    r"\b(previously|used to (?:be|have|do)|formerly|as discussed|as mentioned|"
-    r"earlier (?:session|version|attempt|commit)|"
-    r"this was|we (?:now|used|changed|moved|renamed|replaced|removed|added)|"
+    rf"\b({NARRATION}|as mentioned|earlier (?:version|commit)|this was|we (?:now|used)|"
     r"(?:changed|moved|renamed|replaced|refactor(?:ed)?|updated|fixed)\s+(?:from|to|in|the)|"
-    r"old (?:version|code|way|impl)|"
-    r"last (?:session|time|iteration)|per (?:our|the) (?:discussion|conversation)|"
-    r"for now|temporary(?:ly)?|leftover|legacy code)\b",
+    r"old (?:version|code|way|impl)|last time|leftover)\b",
     re.IGNORECASE,
 )
 
@@ -217,15 +214,8 @@ def audit(blob: Blob, allowed: list[tuple[int, int]]) -> tuple[int, list[Finding
 def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
     comment_lines = 0
     meaning_lines = 0
-    findings: list[Finding] = []
-    policy: dict[str, list[tuple[int, int]]] = {}
-    for path, first, last, reason in allowances(cfg, "comments"):
-        if reason:
-            policy.setdefault(path, []).append((first, last))
-        else:
-            findings.append(
-                Finding(f"{path}:{first}", "allow comments without a reason", kind="allowance")
-            )
+    audited = [b for b in blobs if b.kind in KINDS and (scope is None or b.path in scope)]
+    ranges, findings = granted(cfg, audited, "comments")
 
     for blob in blobs:
         if blob.kind not in KINDS:
@@ -235,16 +225,7 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
         comment_lines += count.comments
         if scope is not None and blob.path not in scope:
             continue
-        allowed = list(policy.get(blob.path, []))
-        for grant in lang.allowances(blob.tree, blob.data):
-            if grant.check != "comments":
-                continue
-            if grant.reason:
-                allowed.append((grant.first_line, grant.last_line))
-            else:
-                where = f"{blob.path}:{grant.first_line}"
-                findings.append(Finding(where, "allow comments without a reason", kind="allowance"))
-        _total, found = audit(blob, allowed)
+        _total, found = audit(blob, ranges.get(blob.path, []))
         findings.extend(found)
 
     ratio = comment_lines / meaning_lines if meaning_lines else 0.0

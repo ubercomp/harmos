@@ -19,6 +19,7 @@ from . import (
     commands,
     comments,
     config,
+    exposition,
     generate,
     guide,
     links,
@@ -38,6 +39,7 @@ STEPS = (
     "generate",
     "links",
     "guide",
+    "exposition",
     "comments",
     "clones",
     "budget",
@@ -61,6 +63,8 @@ def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Res
         return links.run(cfg, blobs)
     if name == "guide":
         return guide.run(cfg, blobs, staged=staged)
+    if name == "exposition":
+        return exposition.run(cfg, blobs)
     if name == "amendments":
         return amendments.run(cfg, staged=staged)
     if name == "stealth":

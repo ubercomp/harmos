@@ -1,6 +1,7 @@
 ---
 summary: artifacts are standalone exposition; the order of discovery belongs in history
 ---
+<!-- harmos: allow exposition because the rule quotes the words it forbids -->
 # Exposition
 
 Every artifact is written as if read at a single moment, by a reader who was not

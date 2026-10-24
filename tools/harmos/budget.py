@@ -30,6 +30,7 @@ COLUMNS = 88
 CAPPED = frozenset({Kind.CODE, Kind.DOC, Kind.OPTIMIZATION})
 UNIT = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|\||#{1,6}\s)")
 FENCE = re.compile(r"^\s*(?:```|~~~)")
+HTML_COMMENT = re.compile(r"^\s*<!--.*-->\s*$")
 
 
 @dataclass(frozen=True)
@@ -51,12 +52,15 @@ def mask(ranges, size: int) -> bytearray:
 def prose(data: bytes) -> int:
     """Lines of meaning for prose: a paragraph is its characters over 88, rounded up; a
     list item, a table row or a heading is a unit of its own; inside a fence every
-    non-blank line is one and the fence lines are none."""
+    non-blank line is one and the fence lines are none. A line that is only an HTML
+    comment is a pragma, not prose, and counts nothing."""
     units: list[str] = []
     fenced_lines = 0
     fenced = open_unit = False
     for raw in data.decode("utf-8", "replace").splitlines():
         line = " ".join(raw.split())
+        if HTML_COMMENT.match(raw):
+            continue
         if FENCE.match(raw):
             fenced, open_unit = not fenced, False
         elif fenced:

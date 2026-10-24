@@ -72,13 +72,16 @@ commit being made. A file is classified and parsed once here, and everything
 downstream consumes a list of `Blob` without touching the filesystem or a parser.
 
 `tools/harmos/config.py` is the project's policy, loaded from `harmos.toml`, or from
-under the git directory in stealth. Defaults are the bundle's rules.
+under the git directory in stealth, and the allowances a check honours, from the policy
+and from the site. Defaults are the bundle's rules.
 
-Then the eight analyses. Each reads only the files above it, and `comments` reads the
-measure in `budget`:
+Then the nine analyses. Each reads only the files above it; `comments` reads the measure
+in `budget` and the narration phrases in `exposition`:
 
 - `tools/harmos/budget.py`, lines of meaning per language against the limit, and each
   capped file against its cap
+- `tools/harmos/exposition.py`, narration in documentation that a reader who was not
+  there cannot follow
 - `tools/harmos/comments.py`, how many comments and which say nothing
 - `tools/harmos/clones.py`, duplicated structure and the shape it shares
 - `tools/harmos/generate.py`, regions derived from one source

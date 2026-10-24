@@ -1,6 +1,7 @@
 ---
 summary: 20,000 lines of meaning, no duplication, almost no comments
 ---
+<!-- harmos: allow exposition because the rule quotes the words it forbids -->
 # Budget
 
 Under 20,000 lines of meaning, all languages together, for the whole system.
