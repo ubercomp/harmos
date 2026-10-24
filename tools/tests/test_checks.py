@@ -206,7 +206,7 @@ def test_comments_audit_docstrings_like_comments():
 
 def test_docstrings_are_meaning_for_the_budget():
     count = budget.measure(blob("src/a.py", DOCSTRINGS))
-    assert (count.meaning + count.tests, count.comments) == (10, 0)
+    assert (count.meaning + count.tests, count.comments, count.docstrings) == (10, 0, 4)
 
 
 def test_comments_fails_on_ratio_alone():
@@ -1317,3 +1317,9 @@ def test_amendments_show_each_threshold_that_differs_from_the_template(tmp_path)
         ("harmos.toml:guide.order", "any here, dependencies-first in the template"),
     ]
     assert "2 value(s) differ from the template" in result.headline
+
+
+def test_the_comment_ratio_counts_docstrings():
+    rows = dict(comments.run(config(), [blob("src/a.py", DOCSTRINGS)]).table)
+    assert rows["comment lines"] == "4"
+    assert rows["ratio"].startswith("0.400")

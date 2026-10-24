@@ -239,8 +239,9 @@ or test code found from the tree wherever it sits: a Rust `#[cfg(test)]` module 
 `import.meta.vitest` block in TypeScript, and in Python a `test_` function, a `Test`
 class, a doctest, or a `__main__` block that calls a test runner. The two are shown as
 separate columns. Optimizations have their own column, because the system must run with
-them off. A Python docstring is meaning, since it is the contract of what it opens, and
-the comment audit reads it anyway.
+them off. A Python docstring is meaning, since it is the contract of what it opens; the
+comment audit reads it, and the comment ratio counts it, since it is prose beside code
+either way.
 
 **A cap** is a limit on one file. `[caps]` in the policy maps a path pattern to lines of
 meaning, the first matching pattern applies, and the budget step fails on a file over its

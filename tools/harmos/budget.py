@@ -5,7 +5,8 @@ syntax tree so that a comment is a comment and a test is a test in every languag
 test file is one the policy's patterns name; a test inside a source file is found from
 the tree, wherever it sits. Both are shown and neither consumes the budget.
 Optimizations are counted in their own column, because the system must run with them
-off. Generated code and data are shown and consume nothing. Prose has no syntax tree and
+off. Generated code and data are shown and consume nothing. A Python docstring is meaning
+and is also told apart, since the comment ratio counts it. Prose has no syntax tree and
 no formatter, so a line of it is 88 characters of a paragraph, and the count does not
 depend on where the author pressed return.
 """
@@ -39,6 +40,7 @@ class Count:
     comments: int
     tests: int
     language: str
+    docstrings: int = 0
 
 
 def mask(ranges, size: int) -> bytearray:
@@ -80,13 +82,16 @@ def measure(blob: Blob) -> Count:
         return Count(prose(blob.data), 0, 0, "documentation")
     size = len(blob.data)
     if blob.tree is None:
-        comment = tests = bytearray(size)
+        comment = tests = contract = bytearray(size)
     else:
-        nodes = list(lang.outermost(blob.tree.root_node, lang.is_comment))
+        root = blob.tree.root_node
+        nodes = list(lang.outermost(root, lang.is_comment))
         comment = mask(((n.start_byte, n.end_byte) for n in nodes), size)
         tests = mask(lang.inline_tests(blob.tree, blob.language), size)
+        opening = lang.outermost(root, lambda n: lang.is_docstring(n, blob.language))
+        contract = mask(((n.start_byte, n.end_byte) for n in opening), size)
 
-    meaning = comments = inline = 0
+    meaning = comments = inline = docstrings = 0
     offset = 0
     for line in blob.data.split(b"\n"):
         visible = [
@@ -100,9 +105,10 @@ def measure(blob: Blob) -> Count:
             inline += 1
         else:
             meaning += 1
+            docstrings += all(contract[position] for position in visible)
         offset += len(line) + 1
 
-    return Count(meaning, comments, inline, blob.language or "other")
+    return Count(meaning, comments, inline, blob.language or "other", docstrings)
 
 
 def run(cfg, blobs: list[Blob]) -> Result:

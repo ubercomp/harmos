@@ -3,8 +3,8 @@
 A comment that repeats its code is a second copy that will drift. A comment that
 narrates history duplicates the commit log, which is accurate and the comment is not.
 Both are the duplication rule applied to prose. Tests are audited too: a comment in
-a test drifts like one anywhere else. So is a Python docstring, which is the one
-comment the budget counts as meaning.
+a test drifts like one anywhere else. So is a Python docstring, which the budget counts
+as meaning and the ratio counts as a comment, since it is prose beside code either way.
 """
 
 from __future__ import annotations
@@ -222,7 +222,7 @@ def run(cfg, blobs: list[Blob], scope: set[str] | None = None) -> Result:
             continue
         count = measure(blob)
         meaning_lines += count.meaning + count.tests
-        comment_lines += count.comments
+        comment_lines += count.comments + count.docstrings
         if scope is not None and blob.path not in scope:
             continue
         _total, found = audit(blob, ranges.get(blob.path, []))
