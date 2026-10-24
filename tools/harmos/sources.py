@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .blobs import Blob, Kind
 from .config import SOURCES
-from .result import Finding, Result
+from .result import Finding, Result, passing
 
 PURPOSE = (
     "a citation that points at one machine's filesystem cannot be checked by anyone "
@@ -83,12 +83,7 @@ def run(cfg, blobs: list[Blob], download: bool = False) -> Result:
     manifest = load(cfg.root)
     prose = [b.data.decode("utf-8", "replace") for b in blobs if b.kind is Kind.DOC]
     if not manifest:
-        return Result(
-            name="sources",
-            purpose=PURPOSE,
-            ok=True,
-            headline="no manifest",
-        )
+        return passing("sources", PURPOSE, "no sources file")
 
     findings: list[Finding] = []
     counts = {"ok": 0, "missing": 0, "manual": 0, "mismatch": 0, "present": 0, "uncited": 0}

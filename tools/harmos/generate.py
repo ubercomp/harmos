@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatch
 
 from .blobs import Blob
-from .result import Finding, Result
+from .result import Finding, Result, passing
 
 PURPOSE = (
     "repeated content that is retyped drifts, and keeping it in step by hand makes "
@@ -149,12 +149,7 @@ def proposed(cfg, blobs: list[Blob]) -> dict[str, tuple[str, str]]:
 
 def run(cfg, blobs: list[Blob]) -> Result:
     if not cfg.generate:
-        return Result(
-            name="generate",
-            purpose=PURPOSE,
-            ok=True,
-            headline="no generated regions declared",
-        )
+        return passing("generate", PURPOSE, "no generated regions declared")
 
     try:
         plans = proposed(cfg, blobs)

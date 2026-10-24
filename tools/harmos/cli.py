@@ -56,8 +56,12 @@ def bundle() -> Path:
     return root
 
 
+def root_of(args) -> Path:
+    return blobs.repo_root(Path(args.path).resolve() if args.path else None)
+
+
 def load(args) -> tuple[config.Config, list[blobs.Blob]]:
-    root = blobs.repo_root(Path(args.path).resolve() if args.path else None)
+    root = root_of(args)
     cfg = config.load(root)
     return cfg, blobs.collect(root, cfg, staged=args.staged)
 
@@ -145,13 +149,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "message":
-        cfg = config.load(blobs.repo_root(Path(args.path).resolve() if args.path else None))
+        cfg = config.load(root_of(args))
         result = message.run(cfg, Path(args.target).read_bytes().decode("utf-8", "replace"))
         print(render_all([result], args.json))
         return 0 if result.ok else 1
 
     if args.command == "hide":
-        return hide(blobs.repo_root(Path(args.path).resolve() if args.path else None))
+        return hide(root_of(args))
 
     if args.command == "sources":
         cfg, collected = load(args)
@@ -171,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(changed) if changed else "every generated region already matches")
         return 0
 
-    cfg = config.load(blobs.repo_root(Path(args.path).resolve() if args.path else None))
+    cfg = config.load(root_of(args))
 
     if args.command == "config":
         rows = {k: v for k, v in vars(cfg).items() if k != "root"}
@@ -183,8 +187,8 @@ def main(argv: list[str] | None = None) -> int:
     requested = STEPS if args.command == "check" else (args.command,)
     if cfg.stealth is None:
         requested = tuple(step for step in requested if step != "stealth")
-    external = [s for s in requested if s in commands.PURPOSE]
-    internal = [s for s in requested if s not in commands.PURPOSE]
+    external = [s for s in requested if s in config.EXTERNAL]
+    internal = [s for s in requested if s not in config.EXTERNAL]
 
     results: list[Result] = []
     failed = False

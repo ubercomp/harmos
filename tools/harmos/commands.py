@@ -52,7 +52,7 @@ def due(command: Command, measured: list[str]) -> bool:
 
 
 def run(cfg, step: str, staged: bool) -> Result | None:
-    commands: list[Command] = getattr(cfg, step)
+    commands = cfg.commands[step]
     if not commands:
         return None
 

@@ -140,9 +140,6 @@ def run(cfg, blobs: list[Blob]) -> Result:
             data += count.meaning
 
     headroom = cfg.lines - counted
-    over_main = counted > cfg.lines
-    over_opt = optimization > cfg.optimization_lines
-    ok = not (over_main or over_opt or over)
 
     table = [(name, str(count)) for name, count in per_language.most_common()]
     table.append(("--- meaning", f"{counted} / {cfg.lines}"))
@@ -160,22 +157,15 @@ def run(cfg, blobs: list[Blob]) -> Result:
         table.append(("--- data (uncounted)", str(data)))
 
     findings = over
-    if over_main:
-        findings.append(
-            Finding(
-                where="budget",
-                what=f"{counted - cfg.lines} lines of meaning over the limit",
-                kind="over",
-            )
-        )
-    if over_opt:
-        findings.append(
-            Finding(
-                where="optimization",
-                what=f"{optimization - cfg.optimization_lines} lines over the limit",
-                kind="over",
-            )
-        )
+    limits = (
+        ("budget", counted, cfg.lines),
+        ("optimization", optimization, cfg.optimization_lines),
+    )
+    for where, used, limit in limits:
+        if used > limit:
+            what = f"{used - limit} lines of meaning over the limit"
+            findings.append(Finding(where=where, what=what, kind="over"))
+    ok = not findings
 
     headline = (
         f"{counted} lines of meaning, {headroom} left"

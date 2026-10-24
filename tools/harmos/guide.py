@@ -18,9 +18,9 @@ import tomllib
 from collections import defaultdict
 
 from . import lang
-from .blobs import Blob, Kind, git, matches
+from .blobs import Blob, Kind, directory, git, matches
 from .config import governed
-from .result import Finding, Result
+from .result import Finding, Result, passing
 
 PURPOSE = (
     "a system with no stated reading order is understood by whoever has already read "
@@ -106,7 +106,7 @@ def _rust_module(path: str) -> str:
 def _rust_src(path: str) -> str:
     parts = path.split("/")
     if "src" not in parts:
-        return path.rsplit("/", 1)[0] if "/" in path else ""
+        return directory(path)
     last = len(parts) - 1 - parts[::-1].index("src")
     return "/".join(parts[: last + 1])
 
@@ -124,7 +124,7 @@ def _rust(text: str, path: str, whole: str) -> set[str]:
         if anchor == "crate":
             base = src
         else:
-            base = module.rsplit("/", 1)[0] if "/" in module else ""
+            base = directory(module)
             out.update({base} if base != src else {f"{src}/{root}" for root in CRATE_ROOTS})
         head = [s for s in segments.split("::") if s]
         tails = [i.strip().split("::")[0].split(" as ")[0].strip() for i in items.split(",")]
@@ -141,7 +141,7 @@ def import_targets(blob: Blob) -> set[str]:
     which are the ones a reading order depends on."""
     if blob.tree is None or blob.language is None:
         return set()
-    directory = blob.path.rsplit("/", 1)[0] if "/" in blob.path else ""
+    here = directory(blob.path)
     whole = blob.data.decode("utf-8", "replace")
 
     out: set[str] = set()
@@ -154,9 +154,9 @@ def import_targets(blob: Blob) -> set[str]:
             else blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")
         )
         if blob.language == "python":
-            out |= _python(text, directory)
+            out |= _python(text, here)
         elif blob.language in {"typescript", "tsx", "javascript"}:
-            out |= _javascript(text, directory)
+            out |= _javascript(text, here)
         elif blob.language == "rust":
             out |= _rust(text, blob.path, whole)
     return {stem for stem in out if stem}
@@ -168,7 +168,7 @@ def crate_edges(blobs: list[Blob]) -> dict[str, set[str]]:
     present = {b.path for b in blobs}
     manifests = [
         (
-            b.path.rsplit("/", 1)[0] if "/" in b.path else "",
+            directory(b.path),
             tomllib.loads(b.data.decode("utf-8", "replace")),
         )
         for b in blobs
@@ -262,12 +262,7 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
     guide = by_path.get(cfg.guide)
     inside = counted(cfg, blobs)
     if guide is None and not inside:
-        return Result(
-            name="guide",
-            purpose=PURPOSE,
-            ok=True,
-            headline="no counted file, so no reading order is due",
-        )
+        return passing("guide", PURPOSE, "no counted file, so no reading order is due")
     if guide is None:
         return Result(
             name="guide",

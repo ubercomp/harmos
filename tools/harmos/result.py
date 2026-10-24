@@ -40,6 +40,11 @@ class Result:
         }
 
 
+def passing(name: str, purpose: str, headline: str) -> Result:
+    """A step with nothing to judge: it passes and says why."""
+    return Result(name=name, purpose=purpose, ok=True, headline=headline)
+
+
 def render(result: Result, limit: int = 40) -> str:
     mark = "ok  " if result.ok else "FAIL"
     lines = [f"[{mark}] {result.name}: {result.headline}"]

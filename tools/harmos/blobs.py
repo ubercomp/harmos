@@ -76,6 +76,10 @@ def git_dir(root: Path) -> Path:
     return found if found.is_absolute() else root / found
 
 
+def directory(path: str) -> str:
+    return path.rsplit("/", 1)[0] if "/" in path else ""
+
+
 def matches(path: str, patterns: list[str]) -> bool:
     parts = path.split("/")
     for pattern in patterns:

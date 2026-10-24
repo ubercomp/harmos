@@ -16,7 +16,7 @@ from fnmatch import fnmatch
 
 from .blobs import Blob, Kind
 from .config import SOURCES
-from .result import Finding, Result
+from .result import Finding, Result, passing
 
 PURPOSE = (
     "a path written in prose is a claim that the file exists, and a rename that "
@@ -47,12 +47,7 @@ def source_ids(blobs: list[Blob]) -> set[str]:
 
 def run(cfg, blobs: list[Blob]) -> Result:
     if not cfg.must_resolve:
-        return Result(
-            name="links",
-            purpose=PURPOSE,
-            ok=True,
-            headline="no reference patterns declared",
-        )
+        return passing("links", PURPOSE, "no reference patterns declared")
 
     present = {blob.path for blob in blobs}
     text_of = {b.path: b.data.decode("utf-8", "replace") for b in blobs if b.kind in KINDS}

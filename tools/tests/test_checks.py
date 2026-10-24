@@ -614,7 +614,7 @@ FORMATTER = (
 def test_format_step_judges_the_index_not_the_working_tree(tmp_path):
     blobs.git(tmp_path, "init", "-q")
     file = tmp_path / "a.py"
-    cfg = config(root=tmp_path, format=[Command(FORMATTER)])
+    cfg = config(root=tmp_path, commands={"format": [Command(FORMATTER)]})
 
     file.write_text("x=1\n")
     blobs.git(tmp_path, "add", "a.py")
@@ -1075,8 +1075,9 @@ def test_a_command_is_a_value_with_a_condition_and_a_deadline(tmp_path):
         "test = [{ run = 'cargo test', when = ['*.rs'], deadline = 900 }]\n"
     )
     cfg = load_policy(tmp_path)
-    assert cfg.format == [Command("ruff format .", (), 30)]
-    assert cfg.test == [Command("cargo test", ("*.rs",), 900)]
+    assert cfg.commands["format"] == [Command("ruff format .", (), 30)]
+    assert cfg.commands["test"] == [Command("cargo test", ("*.rs",), 900)]
+    assert cfg.commands["lint"] == []
 
 
 def test_a_command_runs_only_when_a_measured_path_matches_its_condition(tmp_path, capsys):

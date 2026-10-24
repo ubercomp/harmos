@@ -50,6 +50,7 @@ DEFAULT_DOCS = ["*.md", "*.rst", "*.txt", "docs", "LICENSE", "AGENTS.md"]
 
 MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
 SOURCES = "docs/sources.toml"
+EXTERNAL = ("format", "lint", "test")
 
 MACHINE = r"(claude|chatgpt|copilot|cursor|codex|gemini|an? (ai|llm|assistant|model))"
 DEFAULT_FORBIDDEN = [
@@ -124,9 +125,9 @@ class Config:
     max_subject: int = 72
     forbidden: list[str] = field(default_factory=lambda: list(DEFAULT_FORBIDDEN))
     deadline: int = 600
-    format: list[Command] = field(default_factory=list)
-    lint: list[Command] = field(default_factory=list)
-    test: list[Command] = field(default_factory=list)
+    commands: dict[str, list[Command]] = field(
+        default_factory=lambda: {step: [] for step in EXTERNAL}
+    )
 
 
 def allowances(cfg, check: str) -> list[tuple[str, int, int, str]]:
@@ -249,7 +250,7 @@ def load(root: Path) -> Config:
 
     commands = raw.get("commands", {})
     cfg.deadline = int(commands.get("deadline", cfg.deadline))
-    cfg.format = [command(c, cfg.deadline) for c in commands.get("format", [])]
-    cfg.lint = [command(c, cfg.deadline) for c in commands.get("lint", [])]
-    cfg.test = [command(c, cfg.deadline) for c in commands.get("test", [])]
+    cfg.commands = {
+        step: [command(c, cfg.deadline) for c in commands.get(step, [])] for step in EXTERNAL
+    }
     return cfg
