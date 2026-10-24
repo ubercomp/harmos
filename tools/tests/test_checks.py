@@ -1,6 +1,7 @@
 import re
 import shutil
 import sys
+import textwrap
 from collections import Counter
 from pathlib import Path
 
@@ -1046,3 +1047,18 @@ def test_data_is_read_but_not_parsed_counted_or_compared():
     made = config(generated=["gen"])
     shown = dict(budget.run(made, [blob("gen/x.py", "a = 1\n", made)]).table)
     assert shown["--- generated (uncounted)"] == "1"
+
+
+def test_documentation_is_measured_by_characters_not_by_line_breaks():
+    words = " ".join(["word"] * 35)
+    narrow = blob("a.md", textwrap.fill(words, 40) + "\n")
+    wide = blob("a.md", words + "\n")
+    assert budget.measure(narrow).meaning == budget.measure(wide).meaning == 2
+    items = (
+        "- one\n- two\n  continued\n- three\n\n"
+        "| a | b |\n|---|---|\n| 1 | 2 |\n\n"
+        "```\nx = 1\ny = 2\n```\n\n# Title\n"
+    )
+    assert budget.measure(blob("b.md", items)).meaning == 3 + 3 + 2 + 1
+    toml = blob("docs/x.toml", "a = 1\nb = 2\n")
+    assert toml.kind is Kind.DOC and budget.measure(toml).meaning == 2

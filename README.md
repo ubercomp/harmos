@@ -192,17 +192,20 @@ measure the git index, which is what the commit will contain, and `--json` for
 machine output. `harmos config` prints the resolved policy.
 
 **Lines of meaning** are non-blank, non-comment lines, measured from the syntax tree so
-a comment is a comment in every language. Tests, generated code and data are shown and
-do not consume the budget; documentation is inside it. Data is what nobody wrote by
-hand, measurements and fixtures, declared under `paths.data`: it is read, so a link into
-it resolves and its size is shown, and nothing looks inside it. A test is a file the
-policy's patterns name, or test code found from the tree wherever it sits: a Rust
-`#[cfg(test)]` module or `#[test]` function, a Zig `test` block, a `describe`, `it` or
-`test` call or an `import.meta.vitest` block in TypeScript, and in Python a `test_`
-function, a `Test` class, a doctest, or a `__main__` block that calls a test runner. The
-two are shown as separate columns. Optimizations have their own column, because the
-system must run with them off. A Python docstring is meaning, since it is the contract
-of what it opens, and the comment audit reads it anyway.
+a comment is a comment in every language. Prose has no syntax tree and no formatter, so
+a line of it is 88 characters of a paragraph, rounded up, with a list item, a table row
+or a heading counting at least one; where the author pressed return does not change the
+count. Tests, generated code and data are shown and do not consume the budget;
+documentation is inside it. Data is what nobody wrote by hand, measurements and
+fixtures, declared under `paths.data`: it is read, so a link into it resolves and its
+size is shown, and nothing looks inside it. A test is a file the policy's patterns name,
+or test code found from the tree wherever it sits: a Rust `#[cfg(test)]` module or
+`#[test]` function, a Zig `test` block, a `describe`, `it` or `test` call or an
+`import.meta.vitest` block in TypeScript, and in Python a `test_` function, a `Test`
+class, a doctest, or a `__main__` block that calls a test runner. The two are shown as
+separate columns. Optimizations have their own column, because the system must run with
+them off. A Python docstring is meaning, since it is the contract of what it opens, and
+the comment audit reads it anyway.
 
 **Clones** are found by hashing structure with identifiers, literals and operators
 normalized away, so a renamed copy still matches. Near-identical definitions are caught by

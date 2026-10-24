@@ -5,11 +5,14 @@ syntax tree so that a comment is a comment and a test is a test in every languag
 test file is one the policy's patterns name; a test inside a source file is found from
 the tree, wherever it sits. Both are shown and neither consumes the budget.
 Optimizations are counted in their own column, because the system must run with them
-off. Generated code and data are shown and consume nothing.
+off. Generated code and data are shown and consume nothing. Prose has no syntax tree and
+no formatter, so a line of it is 88 characters of a paragraph, and the count does not
+depend on where the author pressed return.
 """
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 
@@ -21,6 +24,11 @@ PURPOSE = (
     "a system over the budget cannot be held whole, and a system nobody holds whole "
     "accretes duplicates"
 )
+
+
+COLUMNS = 88
+UNIT = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|\||#{1,6}\s)")
+FENCE = re.compile(r"^\s*(?:```|~~~)")
 
 
 @dataclass(frozen=True)
@@ -39,7 +47,32 @@ def mask(ranges, size: int) -> bytearray:
     return out
 
 
+def prose(data: bytes) -> int:
+    """Lines of meaning for prose: a paragraph is its characters over 88, rounded up; a
+    list item, a table row or a heading is a unit of its own; inside a fence every
+    non-blank line is one and the fence lines are none."""
+    units: list[str] = []
+    fenced_lines = 0
+    fenced = open_unit = False
+    for raw in data.decode("utf-8", "replace").splitlines():
+        line = " ".join(raw.split())
+        if FENCE.match(raw):
+            fenced, open_unit = not fenced, False
+        elif fenced:
+            fenced_lines += bool(line)
+        elif not line:
+            open_unit = False
+        elif open_unit and not UNIT.match(raw):
+            units[-1] = f"{units[-1]} {line}"
+        else:
+            units.append(line)
+            open_unit = True
+    return fenced_lines + sum(-(-len(unit) // COLUMNS) for unit in units)
+
+
 def measure(blob: Blob) -> Count:
+    if blob.kind is Kind.DOC and blob.tree is None:
+        return Count(prose(blob.data), 0, 0, "documentation")
     size = len(blob.data)
     if blob.tree is None:
         comment = tests = bytearray(size)
