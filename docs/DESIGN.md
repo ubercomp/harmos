@@ -37,11 +37,11 @@ prose is true; the checks settle what a machine can settle and say so.
 | finding | one thing a step found: where, what, and which kind of failure |
 | shape | a subtree with identifiers, literals and operators removed; what the clone check hashes and compares |
 | generated region | a stretch of a file derived from other files by a spec in the policy, marked so nobody edits it by hand |
-| reading order | `GUIDE.md`: every counted file named, in an order the Python and TypeScript imports allow; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
+| reading order | `GUIDE.md`: every counted file named, in an order the Python, TypeScript and Rust imports allow; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
 | amendment | a change to a governed path: a rule, the hook, or a value in the policy |
 | allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, an `[[allow]]` entry in the policy when the tree must not name the tool, or a line in a commit message for the message check; added only on the user's instruction, listed by the gate |
 | stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them, put there by `harmos hide`; the policy is then local, and the tree is checked for any trace of the tool |
-| survey | the measurements of a system before it is under the rules: lines by directory, the Python and TypeScript import graph with its cycles and orphans, each dependency once with the manifests that declare it and the files that use it, and a reading order to start the guide from |
+| survey | the measurements of a system before it is under the rules: lines by directory, the Python, TypeScript and Rust import graph with its cycles and orphans, each dependency once with the manifests that declare it and the files that use it, and a reading order to start the guide from |
 | source | a cited work in `docs/sources.toml`, by URL and hash, fetched into `docs/sources/` and never committed; `harmos sources` verifies each and names the ones no document cites |
 | template | what a new project copies, shipped inside the package: the policy at its defaults and the two hooks |
 | manifest | a build tool's dependency file, `Cargo.toml`, `package.json` or `pyproject.toml`; its declarations feed the survey, and its shape is exempt from the clone check because the build tool fixes it |

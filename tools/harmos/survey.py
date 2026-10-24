@@ -33,7 +33,7 @@ RUST_USE = re.compile(
 )
 RUST_PATH = re.compile(r"\b([A-Za-z_]\w*)::")
 RUST_ATTRIBUTE = re.compile(r"#!?\[\s*([A-Za-z_]\w*)")
-GRAPHED = frozenset({"python", "typescript", "tsx", "javascript"})
+GRAPHED = frozenset({"python", "typescript", "tsx", "javascript", "rust"})
 
 
 def normal(name: str) -> str:
@@ -91,13 +91,12 @@ def dependencies(blobs: list[Blob]) -> list[dict]:
 
 def edges(blobs: list[Blob]) -> dict[str, set[str]]:
     present = {blob.path for blob in blobs}
-    out: dict[str, set[str]] = {}
-    for blob in blobs:
-        if blob.kind not in CODE or blob.language not in GRAPHED:
-            continue
-        targets = {guide.resolve(stem, present) for stem in guide.import_targets(blob)}
-        out[blob.path] = {t for t in targets if t and t != blob.path}
-    return out
+    crates = guide.crate_edges(blobs)
+    return {
+        blob.path: guide.read_after(blob, present, crates)
+        for blob in blobs
+        if blob.kind in CODE and blob.language in GRAPHED
+    }
 
 
 def cycles(graph: dict[str, set[str]]) -> list[list[str]]:

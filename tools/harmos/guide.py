@@ -14,6 +14,8 @@ in terms of what the reader already has, applied to a dependency graph.
 from __future__ import annotations
 
 import re
+import tomllib
+from collections import defaultdict
 
 from . import lang
 from .blobs import Blob, Kind, git, matches
@@ -27,7 +29,19 @@ PURPOSE = (
 
 KINDS = frozenset({Kind.CODE, Kind.OPTIMIZATION})
 
-SUFFIXES = ("", ".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".go", "/index.ts", "/__init__.py")
+SUFFIXES = (
+    "",
+    ".py",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".rs",
+    ".go",
+    "/index.ts",
+    "/__init__.py",
+    "/mod.rs",
+)
 
 IMPORT_TYPES = frozenset(
     {
@@ -35,11 +49,15 @@ IMPORT_TYPES = frozenset(
         "import_from_statement",
         "import_declaration",
         "use_declaration",
+        "mod_item",
     }
 )
 
 RELATIVE_PY = re.compile(r"^\s*from\s+(\.+)([A-Za-z0-9_.]*)\s+import\s+(.*)$", re.DOTALL)
 RELATIVE_JS = re.compile(r"""['"](\.{1,2}/[^'"]*)['"]""")
+RUST_PATH = re.compile(r"\b(crate|super)((?:::[A-Za-z_]\w*)*)(?:::\{([^}]*)\})?")
+RUST_MOD = re.compile(r"\bmod\s+([A-Za-z_]\w*)\s*;")
+CRATE_ROOTS = ("lib", "main")
 
 
 def _normalize(parts: list[str]) -> str:
@@ -77,26 +95,123 @@ def _javascript(text: str, directory: str) -> set[str]:
     }
 
 
-def import_targets(blob: Blob) -> set[str]:
-    """Repo-relative stems this file imports from inside the repository.
+def _rust_module(path: str) -> str:
+    """The directory a Rust file's child modules live in: its own directory for a crate
+    root or a mod.rs, otherwise a directory named after the file."""
+    directory, _, name = path.rpartition("/")
+    stem = name[: -len(".rs")]
+    return directory if stem in {"mod", *CRATE_ROOTS} else f"{directory}/{stem}"
 
-    Covers the toolchains the rules mandate, Python and TypeScript, and only
-    relative imports, which are the ones a reading order depends on.
-    """
+
+def _rust_src(path: str) -> str:
+    parts = path.split("/")
+    if "src" not in parts:
+        return path.rsplit("/", 1)[0] if "/" in path else ""
+    last = len(parts) - 1 - parts[::-1].index("src")
+    return "/".join(parts[: last + 1])
+
+
+def _rust(text: str, path: str, whole: str) -> set[str]:
+    """Stems a Rust file is read after: a module it declares and names, and every prefix
+    of a crate:: or super:: path, since the item may be defined at any of them."""
+    out: set[str] = set()
+    module = _rust_module(path)
+    src = _rust_src(path)
+    for name in RUST_MOD.findall(text):
+        if re.search(rf"\b{name}::", whole):
+            out.add(f"{module}/{name}")
+    for anchor, segments, items in RUST_PATH.findall(text):
+        if anchor == "crate":
+            base = src
+        else:
+            base = module.rsplit("/", 1)[0] if "/" in module else ""
+            out.update({base} if base != src else {f"{src}/{root}" for root in CRATE_ROOTS})
+        head = [s for s in segments.split("::") if s]
+        tails = [i.strip().split("::")[0].split(" as ")[0].strip() for i in items.split(",")]
+        for tail in tails if items else [""]:
+            parts = [*head, *([tail] if tail and tail not in {"self", "*"} else [])]
+            for k in range(1, len(parts) + 1):
+                out.add("/".join([base, *parts[:k]]) if base else "/".join(parts[:k]))
+    return out
+
+
+def import_targets(blob: Blob) -> set[str]:
+    """Repo-relative stems this file imports from inside the repository, for Python,
+    TypeScript and Rust, the toolchains rule 80 names, and only relative imports,
+    which are the ones a reading order depends on."""
     if blob.tree is None or blob.language is None:
         return set()
     directory = blob.path.rsplit("/", 1)[0] if "/" in blob.path else ""
+    whole = blob.data.decode("utf-8", "replace")
 
     out: set[str] = set()
     for node in lang.walk(blob.tree.root_node):
         if node.type not in IMPORT_TYPES:
             continue
-        text = blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")
+        text = (
+            whole[node.start_byte : node.end_byte]
+            if whole.isascii()
+            else blob.data[node.start_byte : node.end_byte].decode("utf-8", "replace")
+        )
         if blob.language == "python":
             out |= _python(text, directory)
         elif blob.language in {"typescript", "tsx", "javascript"}:
             out |= _javascript(text, directory)
+        elif blob.language == "rust":
+            out |= _rust(text, blob.path, whole)
     return {stem for stem in out if stem}
+
+
+def crate_edges(blobs: list[Blob]) -> dict[str, set[str]]:
+    """From each crate's root file to the root of every crate it depends on by path,
+    read from the manifests, with a path inherited from the workspace resolved too."""
+    present = {b.path for b in blobs}
+    manifests = [
+        (
+            b.path.rsplit("/", 1)[0] if "/" in b.path else "",
+            tomllib.loads(b.data.decode("utf-8", "replace")),
+        )
+        for b in blobs
+        if b.path.rsplit("/", 1)[-1] == "Cargo.toml"
+    ]
+
+    def root(crate: str) -> str | None:
+        names = (_normalize([*crate.split("/"), "src", f"{n}.rs"]) for n in CRATE_ROOTS)
+        return next((name for name in names if name in present), None)
+
+    shared = {
+        name: _normalize([*crate.split("/"), *spec["path"].split("/")])
+        for crate, raw in manifests
+        for name, spec in raw.get("workspace", {}).get("dependencies", {}).items()
+        if isinstance(spec, dict) and "path" in spec
+    }
+    out: dict[str, set[str]] = defaultdict(set)
+    for crate, raw in manifests:
+        source = root(crate)
+        if source is None:
+            continue
+        for table in ("dependencies", "dev-dependencies", "build-dependencies"):
+            for name, spec in raw.get(table, {}).items():
+                if not isinstance(spec, dict):
+                    continue
+                if "path" in spec:
+                    wanted = _normalize([*crate.split("/"), *spec["path"].split("/")])
+                elif spec.get("workspace"):
+                    wanted = shared.get(name)
+                else:
+                    continue
+                target = root(wanted) if wanted is not None else None
+                if target and target != source:
+                    out[source].add(target)
+    return dict(out)
+
+
+def read_after(blob: Blob, present: set[str], crates: dict[str, set[str]]) -> set[str]:
+    """The files this one is read after: what it imports from inside the repository,
+    and the root of each crate its own crate depends on."""
+    targets = {resolve(stem, present) for stem in import_targets(blob)}
+    targets |= crates.get(blob.path, set())
+    return {t for t in targets if t and t != blob.path}
 
 
 def positions(text: str, paths: list[str]) -> dict[str, int]:
@@ -172,6 +287,7 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
     text = guide.data.decode("utf-8", "replace")
     present = set(by_path)
     position = positions(text, [blob.path for blob in inside])
+    crates = crate_edges(blobs)
     findings: list[Finding] = []
 
     for blob in inside:
@@ -188,10 +304,7 @@ def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:
         here = position.get(blob.path)
         if here is None:
             continue
-        for stem in import_targets(blob):
-            target = resolve(stem, present)
-            if target is None or target == blob.path:
-                continue
+        for target in read_after(blob, present, crates):
             there = position.get(target)
             if there is not None and there > here:
                 findings.append(

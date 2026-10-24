@@ -164,7 +164,7 @@ A fresh clone has none of this. Stealth is per machine, by construction.
     harmos survey
 
 prints what the checks measure and three things they do not: lines by directory, the
-import graph for Python and TypeScript with its cycles, orphans and most-depended-on
+import graph for Python, TypeScript and Rust with its cycles, orphans and most-depended-on
 files and a reading order derived from it, and each declared dependency once, with
 the manifests that declare it and the files that use it. It ends with the baseline the
 policy should start from, so that the gate passes on the untouched system and only
@@ -183,7 +183,7 @@ the run; the analyses after them all run and report together.
 | `stealth` | in stealth only: fails if any file in the tree names the tool |
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
-| `guide` | checks that `GUIDE.md` covers every counted file, in an order the Python and TypeScript imports allow, and changes when files do |
+| `guide` | checks that `GUIDE.md` covers every counted file, in an order the Python, TypeScript and Rust imports allow, and changes when files do |
 | `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |

@@ -1222,3 +1222,50 @@ def test_where_refuses_an_install_outside_the_repository(monkeypatch):
     monkeypatch.setattr(cli, "__file__", "/opt/venv/lib/python3/site-packages/harmos/cli.py")
     with pytest.raises(SystemExit):
         cli.bundle()
+
+
+def test_rust_files_are_read_after_their_modules_paths_and_path_crates():
+    cfg = config()
+    blobs = [
+        blob(
+            "Cargo.toml", '[workspace]\n[workspace.dependencies]\nx = { path = "crates/x" }\n', cfg
+        ),
+        blob("crates/x/Cargo.toml", '[package]\nname = "x"\n', cfg),
+        blob(
+            "crates/x/src/lib.rs",
+            "pub mod a;\npub mod unused;\nuse crate::a::b::go;\npub fn run() { a::f(); go() }\n",
+            cfg,
+        ),
+        blob("crates/x/src/a.rs", "pub mod b;\npub fn f() {}\n", cfg),
+        blob("crates/x/src/a/b.rs", "use super::f;\npub fn go() { f() }\n", cfg),
+        blob("crates/x/src/unused.rs", "pub fn u() {}\n", cfg),
+        blob(
+            "crates/y/Cargo.toml",
+            '[package]\nname = "y"\n[dependencies]\nx.workspace = true\n',
+            cfg,
+        ),
+        blob("crates/y/src/main.rs", "fn main() { x::run() }\n", cfg),
+        blob(
+            "crates/z/Cargo.toml",
+            '[package]\nname = "z"\n[dependencies]\nx = { path = "../x" }\n',
+            cfg,
+        ),
+        blob("crates/z/src/lib.rs", "pub fn z() {}\n", cfg),
+    ]
+    present = {b.path for b in blobs}
+    crates = guide.crate_edges(blobs)
+
+    def after(path):
+        return guide.read_after(next(b for b in blobs if b.path == path), present, crates)
+
+    assert after("crates/x/src/lib.rs") == {"crates/x/src/a.rs", "crates/x/src/a/b.rs"}
+    assert after("crates/x/src/a.rs") == set()
+    assert after("crates/x/src/a/b.rs") == {"crates/x/src/a.rs"}
+    assert after("crates/y/src/main.rs") == {"crates/x/src/lib.rs"}
+    assert after("crates/z/src/lib.rs") == {"crates/x/src/lib.rs"}
+    report = survey.run(cfg, blobs)
+    order = report["order"]
+    assert order.index("crates/x/src/a.rs") < order.index("crates/x/src/a/b.rs")
+    assert order.index("crates/x/src/a/b.rs") < order.index("crates/x/src/lib.rs")
+    assert order.index("crates/x/src/lib.rs") < order.index("crates/y/src/main.rs")
+    assert report["graph"]["cycles"] == []
