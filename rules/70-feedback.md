@@ -32,7 +32,7 @@ The known cheats against the checks in this bundle:
 | cheat | why it fails the purpose |
 |---|---|
 | splitting one file into several | the count is lines, not files |
-| moving code into a generated, vendored or excluded path | the exclusion list is the thing being gamed |
+| moving code into a generated, vendored or excluded path | the lists are in the policy, and the gate names every new file that lands under one |
 | deleting comments to improve the ratio | the ratio is against lines of meaning, so deleting code is what moves it |
 | weakening a test until it passes | the tests are the record of what was decided |
 | `--no-verify` | removes the only unconditional loop |

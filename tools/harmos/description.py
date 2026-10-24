@@ -16,9 +16,8 @@ import os
 import re
 import tomllib
 
-from .blobs import Blob, git, git_search
+from .blobs import Blob, git, git_search, name_status
 from .config import MANIFESTS
-from .guide import name_status
 from .result import Finding, Result, judged
 
 PURPOSE = (

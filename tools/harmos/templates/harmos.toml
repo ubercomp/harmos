@@ -51,6 +51,7 @@ data = ["*.lock", "pnpm-lock.yaml", "*.min.js", "vendor"]
 [guide]
 file = "GUIDE.md"
 order = "dependencies-first"
+exempt = []
 
 [dead]
 roots = []

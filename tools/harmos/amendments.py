@@ -3,8 +3,9 @@
 rules/05-constitution.md says who may change the rules, the hook and the thresholds,
 and that each change needs a commit that says why. The gate cannot read the message it
 is about to guard, so this check never fails. It names every governed path in the
-change, every value in harmos.toml that moved, and every allowance added, so an
-amendment is never silent.
+change, every value in harmos.toml that moved, every allowance added, and every new
+file that lands under a pattern keeping it out of the count, so an amendment is never
+silent and neither is the cheapest way around one.
 
 The policy file and the hook directory are governed by the constitution, not by the
 policy, so they come from the file name and from git rather than from a setting that
@@ -17,13 +18,22 @@ import tomllib
 from collections import Counter
 
 from . import lang
-from .blobs import git, git_search, matches
+from .blobs import git, git_search, matches, tracked
 from .config import FILENAME, TEMPLATE, governed
 from .result import Finding, Result
 
 PURPOSE = (
     "a rule changed as a side effect of other work is a rule nobody ratified, and the "
     "person committing is the only one who can"
+)
+UNCOUNTING = (
+    "paths.exclude",
+    "paths.data",
+    "paths.generated",
+    "paths.tests",
+    "clones.exempt",
+    "dead.roots",
+    "guide.exempt",
 )
 
 
@@ -64,17 +74,46 @@ def policy_text(cfg, staged: bool) -> str:
 
 def drift(cfg, staged: bool) -> list[Finding]:
     """Each scalar the policy sets to a value other than the installed template's, so a
-    project sees the bundle's default move under it. Lists are the project's own choices
-    and are not compared. Information, never a failure."""
+    project sees the bundle's default move under it, and each entry a list that takes
+    something out of a check holds beyond the template's. Other lists are the project's
+    own choices and are not compared. Information, never a failure."""
     own = flatten(tomllib.loads(policy_text(cfg, staged)))
     shipped = flatten(TEMPLATE)
-    return [
-        Finding(
-            f"{FILENAME}:{key}", f"{own[key]} here, {shipped[key]} in the template", kind="drift"
-        )
-        for key in sorted(own)
-        if key in shipped and not isinstance(own[key], list) and own[key] != shipped[key]
-    ]
+    out = []
+    for key in sorted(own):
+        if key not in shipped or own[key] == shipped[key]:
+            continue
+        if isinstance(own[key], list):
+            extra = [entry for entry in own[key] if entry not in shipped[key]]
+            if key in UNCOUNTING and extra:
+                what = f"adds {', '.join(map(str, extra))} beyond the template"
+                out.append(Finding(f"{FILENAME}:{key}", what, kind="drift"))
+        else:
+            what = f"{own[key]} here, {shipped[key]} in the template"
+            out.append(Finding(f"{FILENAME}:{key}", what, kind="drift"))
+    return out
+
+
+def arrivals(cfg, staged: bool) -> list[Finding]:
+    """Files this change adds under a pattern that keeps them out of the count. A new
+    test is the ordinary arrival and is not listed; moving code under a tests directory
+    is left to review."""
+    lists = (
+        ("paths.exclude", cfg.exclude),
+        ("paths.data", cfg.data),
+        ("paths.generated", cfg.generated),
+    )
+    known = tracked(cfg.root)
+    out = []
+    for path in changed_paths(cfg.root, staged):
+        if path in known:
+            continue
+        for key, patterns in lists:
+            if matches(path, patterns):
+                what = f"lands outside the count under {key}"
+                out.append(Finding(where=path, what=what, kind="uncounted"))
+                break
+    return out
 
 
 def grants(path: str, text: str) -> list[lang.Allowance]:
@@ -122,11 +161,15 @@ def run(cfg, staged: bool) -> Result:
         Finding(f"{path}:{line}", f"allow {check}: {reason or 'NO REASON'}", kind="allowance")
         for path, line, check, reason in grants
     ]
+    arrived = arrivals(cfg, staged)
+    findings += arrived
     parts = []
     if touched:
         parts.append(f"{len(touched)} governed file(s) changed")
     if grants:
         parts.append(f"{len(grants)} allowance(s) added")
+    if arrived:
+        parts.append(f"{len(arrived)} file(s) land outside the count")
 
     drifted = drift(cfg, staged)
     findings += drifted

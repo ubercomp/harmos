@@ -196,7 +196,7 @@ the run; the analyses after them all run and report together.
 | `vocabulary` | names a module-level name bound in two files to different kinds of thing, or to literals of different kinds |
 | `dead` | names a module-level definition that nothing in the code reaches; a test reaching it does not count, an inline test is neither read nor a reader, a macro's body counts as a use, and `dead.roots` names what the outside reaches |
 | `budget` | counts lines of meaning against 20,000 |
-| `amendments` | lists changes to the rules, the hooks, any value in `harmos.toml`, every allowance added, and each threshold that differs from the installed template, so the ratifier sees them; never fails |
+| `amendments` | lists changes to the rules, the hooks, any value in `harmos.toml`, every allowance added, every new file that lands outside the count, and each threshold or uncounting entry that differs from the installed template, so the ratifier sees them; never fails |
 
 A command is a string, or a table with `run`, `when` and `deadline`:
 

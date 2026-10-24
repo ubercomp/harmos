@@ -77,8 +77,7 @@ and from the site. Defaults are the template, parsed once, and a list the policy
 replaces the template's.
 
 Then the twelve analyses. Each reads only the files above it; `comments` reads the measure
-in `budget` and the narration phrases in `exposition`, and `description` reads the
-staged diff the way `guide` does:
+in `budget` and the narration phrases in `exposition`:
 
 - `tools/harmos/budget.py`, lines of meaning per language against the limit, and each
   capped file against its cap
@@ -97,7 +96,8 @@ staged diff the way `guide` does:
 - `tools/harmos/description.py`, on the index, that a commit which lands a console
   script, a concept or a decision record touches the README
 - `tools/harmos/amendments.py`, changes to the rules, the hooks and the policy file,
-  and the policy's distance from the template, listed for whoever commits
+  the policy's distance from the template, and each new file that lands outside the
+  count, listed for whoever commits
 - `tools/harmos/stealth.py`, that the tree names nothing when the policy is hidden
 
 `tools/harmos/message.py` runs at commit-msg time rather than pre-commit, on the message

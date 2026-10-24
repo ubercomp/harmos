@@ -191,8 +191,31 @@ def index(root: Path) -> Iterator[tuple[str, bytes]]:
         process.wait(timeout=GIT_DEADLINE)
 
 
+def name_status(listing: str) -> list[tuple[str, str]]:
+    """(status, path) pairs from `git diff --name-status -z`; a rename reports its
+    new name."""
+    fields = [part for part in listing.split("\0") if part]
+    out = []
+    index = 0
+    while index < len(fields) - 1:
+        status = fields[index]
+        if status.startswith("R"):
+            out.append((status, fields[index + 2]))
+            index += 3
+            continue
+        out.append((status, fields[index + 1]))
+        index += 2
+    return out
+
+
 def staged_paths(root: Path) -> set[str]:
     listing = git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
+    return set(filter(None, listing.split("\0")))
+
+
+def tracked(root: Path) -> set[str]:
+    """Every path in HEAD, or nothing before the first commit."""
+    listing = git_search(root, "ls-tree", "-r", "--name-only", "-z", "HEAD") or ""
     return set(filter(None, listing.split("\0")))
 
 

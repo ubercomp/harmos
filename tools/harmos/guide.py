@@ -21,7 +21,7 @@ import tomllib
 from collections import defaultdict
 
 from . import lang
-from .blobs import Blob, Kind, directory, git, matches
+from .blobs import Blob, Kind, directory, git, matches, name_status
 from .config import ANY, DEPENDENCIES_FIRST, DEPENDENTS_FIRST, governed
 from .result import Finding, Result, passing
 
@@ -252,23 +252,6 @@ def resolve(stem: str, present: set[str]) -> str | None:
         if candidate in present:
             return candidate
     return None
-
-
-def name_status(listing: str) -> list[tuple[str, str]]:
-    """(status, path) pairs from `git diff --name-status -z`; a rename reports its
-    new name."""
-    fields = [part for part in listing.split("\0") if part]
-    out = []
-    index = 0
-    while index < len(fields) - 1:
-        status = fields[index]
-        if status.startswith("R"):
-            out.append((status, fields[index + 2]))
-            index += 3
-            continue
-        out.append((status, fields[index + 1]))
-        index += 2
-    return out
 
 
 def run(cfg, blobs: list[Blob], staged: bool = False) -> Result:

@@ -103,7 +103,7 @@ class Config:
     guide_order: str = TEMPLATE["guide"]["order"]
     dead_roots: list[str] = field(default_factory=lambda: list(TEMPLATE["dead"]["roots"]))
     survey_layers: list[str] = field(default_factory=lambda: list(TEMPLATE["survey"]["layers"]))
-    guide_exempt: list[str] = field(default_factory=list)
+    guide_exempt: list[str] = field(default_factory=lambda: list(TEMPLATE["guide"]["exempt"]))
     amendments: list[str] = field(default_factory=lambda: list(TEMPLATE["amendments"]["paths"]))
     allow: list[dict] = field(default_factory=list)
     stealth: Path | None = None
@@ -225,7 +225,7 @@ def load(root: Path) -> Config:
     cfg.allow = list(raw.get("allow", []))
     cfg.dead_roots = list(raw.get("dead", {}).get("roots", cfg.dead_roots))
     cfg.survey_layers = list(raw.get("survey", {}).get("layers", cfg.survey_layers))
-    cfg.guide_exempt = list(guide.get("exempt", []))
+    cfg.guide_exempt = list(guide.get("exempt", cfg.guide_exempt))
     cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
 
     note = raw.get("message", {})

@@ -569,7 +569,7 @@ def test_guide_reports_a_missing_guide_and_honours_exemptions():
 
 def test_name_status_reads_every_entry_and_renames_by_new_name():
     listing = "A\0src/new.py\0M\0src/old.py\0R100\0src/from.py\0src/to.py\0D\0gone.py\0"
-    assert guide.name_status(listing) == [
+    assert blobs.name_status(listing) == [
         ("A", "src/new.py"),
         ("M", "src/old.py"),
         ("R100", "src/to.py"),
@@ -1325,15 +1325,51 @@ def test_amendments_show_each_threshold_that_differs_from_the_template(tmp_path)
     blobs.git(tmp_path, "init", "-q")
     (tmp_path / "harmos.toml").write_text(
         "[budget]\nlines = 20000\n[clones]\nsimilarity = 0.92\nexempt = ['Makefile']\n"
-        "[guide]\norder = 'any'\n"
+        "[guide]\norder = 'any'\n[paths]\nexclude = ['fixtures', 'dist']\n"
+        "[commands]\nformat = ['ruff format .']\n"
     )
     result = amendments.run(load_policy(tmp_path), staged=False)
     assert result.ok
     assert [(f.where, f.what) for f in result.findings if f.kind == "drift"] == [
+        ("harmos.toml:clones.exempt", "adds Makefile beyond the template"),
         ("harmos.toml:clones.similarity", "0.92 here, 0.85 in the template"),
         ("harmos.toml:guide.order", "any here, dependencies-first in the template"),
+        ("harmos.toml:paths.exclude", "adds fixtures beyond the template"),
     ]
-    assert "2 value(s) differ from the template" in result.headline
+    assert "4 value(s) differ from the template" in result.headline
+
+
+def test_amendments_name_a_file_that_lands_outside_the_count(tmp_path):
+    blobs.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text("[paths]\ngenerated = ['gen']\n")
+    (tmp_path / "vendor").mkdir()
+    (tmp_path / "vendor" / "old.js").write_text("var a = 1;\n")
+    blobs.git(tmp_path, "add", "-A")
+    blobs.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    for path, text in {
+        "vendor/lib.js": "var b = 2;\n",
+        "vendor/old.js": "var a = 3;\n",
+        "gen/x.py": "x = 1\n",
+        "src/a.py": "y = 2\n",
+        "tests/test_a.py": "z = 3\n",
+    }.items():
+        (tmp_path / path).parent.mkdir(exist_ok=True)
+        (tmp_path / path).write_text(text)
+    blobs.git(tmp_path, "add", "vendor", "gen", "src")
+    cfg = load_policy(tmp_path)
+    staged = amendments.run(cfg, staged=True)
+    assert staged.ok
+    assert [(f.where, f.what) for f in staged.findings if f.kind == "uncounted"] == [
+        ("gen/x.py", "lands outside the count under paths.generated"),
+        ("vendor/lib.js", "lands outside the count under paths.data"),
+    ]
+    assert "2 file(s) land outside the count" in staged.headline
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "bundle.js").write_text("var c = 4;\n")
+    unstaged = amendments.run(cfg, staged=False)
+    assert ("dist/bundle.js", "lands outside the count under paths.exclude") in [
+        (f.where, f.what) for f in unstaged.findings
+    ]
 
 
 def test_the_comment_ratio_counts_docstrings():
