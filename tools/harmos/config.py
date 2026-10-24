@@ -121,6 +121,7 @@ class Config:
     must_resolve: list[str] = field(default_factory=list)
     guide: str = "GUIDE.md"
     guide_order: str = DEPENDENCIES_FIRST
+    dead_roots: list[str] = field(default_factory=list)
     guide_exempt: list[str] = field(default_factory=list)
     amendments: list[str] = field(default_factory=list)
     allow: list[dict] = field(default_factory=list)
@@ -247,6 +248,7 @@ def load(root: Path) -> Config:
     if cfg.guide_order not in ORDERS:
         raise ValueError(f"guide.order must be one of {', '.join(ORDERS)}, not {cfg.guide_order!r}")
     cfg.allow = list(raw.get("allow", []))
+    cfg.dead_roots = list(raw.get("dead", {}).get("roots", []))
     cfg.guide_exempt = list(guide.get("exempt", []))
     cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
 

@@ -26,6 +26,9 @@ data = []
 [guide]
 order = "dependencies-first"
 
+[dead]
+roots = []
+
 [message]
 max_subject = 72
 forbidden = []

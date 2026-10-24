@@ -75,7 +75,7 @@ downstream consumes a list of `Blob` without touching the filesystem or a parser
 under the git directory in stealth, and the allowances a check honours, from the policy
 and from the site. Defaults are the bundle's rules.
 
-Then the eleven analyses. Each reads only the files above it; `comments` reads the measure
+Then the twelve analyses. Each reads only the files above it; `comments` reads the measure
 in `budget` and the narration phrases in `exposition`, and `description` reads the
 staged diff the way `guide` does:
 
@@ -86,6 +86,7 @@ staged diff the way `guide` does:
 - `tools/harmos/comments.py`, how many comments and which say nothing
 - `tools/harmos/clones.py`, duplicated structure and the shape it shares
 - `tools/harmos/vocabulary.py`, a name bound at module level to two kinds of thing
+- `tools/harmos/dead.py`, a module-level definition nothing in the code reaches
 - `tools/harmos/generate.py`, regions derived from one source
 - `tools/harmos/links.py`, paths, section references and source ids written in prose
   that must resolve

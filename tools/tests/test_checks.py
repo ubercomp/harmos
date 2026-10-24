@@ -15,6 +15,7 @@ from harmos import (
     clones,
     commands,
     comments,
+    dead,
     description,
     exposition,
     generate,
@@ -909,7 +910,7 @@ def test_the_policy_and_the_hook_are_exempt_from_the_guide_by_construction(tmp_p
 
 def test_the_gate_asks_for_a_reading_order_once_a_counted_file_exists(tmp_path, capsys):
     root = gate_from_templates(tmp_path)
-    (root / "app.py").write_text("x = 1\n")
+    (root / "app.py").write_text("def main():\n    return 0\n")
     assert cli.main(["check", "--path", str(root)]) == 1
     assert "GUIDE.md is missing" in capsys.readouterr().out
     (root / "GUIDE.md").write_text("Read `app.py`.\n")
@@ -1086,7 +1087,7 @@ def test_a_command_is_a_value_with_a_condition_and_a_deadline(tmp_path):
 
 def test_a_command_runs_only_when_a_measured_path_matches_its_condition(tmp_path, capsys):
     root = gate_from_templates(tmp_path)
-    (root / "app.py").write_text("x = 1\n")
+    (root / "app.py").write_text("def main():\n    return 0\n")
     (root / "GUIDE.md").write_text("Read `app.py`.\n")
     policy = "[commands]\ntest = [{ run = 'touch .git/ran', when = ['*.rs'] }]\n"
     (root / "harmos.toml").write_text(policy)
@@ -1395,3 +1396,33 @@ def test_vocabulary_names_one_word_bound_to_two_kinds_of_thing():
     forgiven = "# harmos: allow vocabulary because the window's frame is a colour\n"
     code[1] = blob("src/window.py", forgiven + code[1].data.decode(), cfg)
     assert vocabulary.run(cfg, code).ok
+
+
+def test_dead_names_a_definition_nothing_in_the_code_reaches():
+    cfg = config(dead_roots=["plugin"])
+    code = [
+        blob(
+            "pyproject.toml", '[project]\nname = "x"\n[project.scripts]\nx = "x.app:serve"\n', cfg
+        ),
+        blob("x/app.py", "from .game import drop\n\n\ndef serve():\n    drop(1)\n", cfg),
+        blob(
+            "x/game.py",
+            "__all__ = ['exported']\nLEVELS = range(1, 6)\n\n\ndef outcome():\n    pass\n\n\n"
+            "def drop(column):\n    return column\n\n\ndef exported():\n    pass\n\n\n"
+            "def plugin():\n    pass\n\n\ndef helper():\n    pass\n",
+            cfg,
+        ),
+        blob(
+            "tests/test_game.py",
+            "from x.game import helper\n\n\ndef test_h():\n    helper()\n",
+            cfg,
+        ),
+    ]
+    result = dead.run(cfg, code)
+    assert [f.where for f in result.findings] == ["x/game.py:2", "x/game.py:5", "x/game.py:21"]
+    assert "value LEVELS" in result.findings[0].what
+    assert "function_definition outcome" in result.findings[1].what
+    assert "function_definition helper" in result.findings[2].what
+    forgiven = "# harmos: allow dead because the registry reaches it by name\n"
+    code[2] = blob("x/game.py", forgiven + code[2].data.decode(), cfg)
+    assert dead.run(cfg, code).ok

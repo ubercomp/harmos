@@ -20,6 +20,7 @@ from . import (
     commands,
     comments,
     config,
+    dead,
     description,
     exposition,
     generate,
@@ -46,6 +47,7 @@ STEPS = (
     "comments",
     "clones",
     "vocabulary",
+    "dead",
     "budget",
     "amendments",
 )
@@ -91,6 +93,8 @@ def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Res
         return clones.run(cfg, blobs)
     if name == "vocabulary":
         return vocabulary.run(cfg, blobs)
+    if name == "dead":
+        return dead.run(cfg, blobs)
     return comments.run(cfg, blobs, scope)
 
 
