@@ -25,9 +25,10 @@ from harmos import (
     sources,
     stealth,
     survey,
+    vocabulary,
 )
 from harmos.blobs import Blob, Kind
-from harmos.config import Command, Config, template
+from harmos.config import EXTERNAL, Command, Config, template
 from harmos.config import load as load_policy
 
 
@@ -888,7 +889,7 @@ def steps_printed(out: str) -> list[str]:
 def test_the_gate_passes_on_a_project_built_from_the_templates(tmp_path, capsys):
     root = gate_from_templates(tmp_path)
     assert cli.main(["check", "--path", str(root)]) == 0
-    analyses = [s for s in cli.STEPS if s not in commands.PURPOSE and s != "stealth"]
+    analyses = [s for s in cli.STEPS if s not in EXTERNAL and s != "stealth"]
     assert steps_printed(capsys.readouterr().out) == analyses
     blobs.git(root, "add", "-A")
     assert cli.main(["check", "--path", str(root), "--staged"]) == 0
@@ -1367,3 +1368,30 @@ def test_a_landed_concept_script_or_decision_obliges_a_readme_touch(tmp_path):
     what = description.run(cfg, staged=True).findings[0].what
     assert "concept(s) level" in what and "console script(s) it-gui" in what
     assert description.run(cfg, staged=False).ok
+
+
+def test_vocabulary_names_one_word_bound_to_two_kinds_of_thing():
+    cfg = config()
+    code = [
+        blob(
+            "src/plate.py",
+            "FRAME = 20\nFACE = (1, 2, 3, 4)\nLIMIT = 10\n\n\ndef run():\n    pass\n",
+            cfg,
+        ),
+        blob(
+            "src/window.py",
+            'FRAME = "#2b3752"\nFACE = 2\nLIMIT = size()\ndrop = 3\n\n\ndef run():\n    pass\n',
+            cfg,
+        ),
+        blob("src/game.py", "def drop(column):\n    return column\n", cfg),
+        blob("src/other.ts", "const FRAME = 'two';\n", cfg),
+    ]
+    result = vocabulary.run(cfg, code)
+    assert [f.where for f in result.findings] == ["FACE", "FRAME", "drop"]
+    assert (
+        "value of integer at src/plate.py:1; value of string at src/window.py:1"
+        in result.findings[1].what
+    )
+    forgiven = "# harmos: allow vocabulary because the window's frame is a colour\n"
+    code[1] = blob("src/window.py", forgiven + code[1].data.decode(), cfg)
+    assert vocabulary.run(cfg, code).ok

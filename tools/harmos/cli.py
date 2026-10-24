@@ -29,6 +29,7 @@ from . import (
     sources,
     stealth,
     survey,
+    vocabulary,
 )
 from .result import Result, render_all
 
@@ -44,6 +45,7 @@ STEPS = (
     "exposition",
     "comments",
     "clones",
+    "vocabulary",
     "budget",
     "amendments",
 )
@@ -87,6 +89,8 @@ def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Res
         return budget.run(cfg, blobs)
     if name == "clones":
         return clones.run(cfg, blobs)
+    if name == "vocabulary":
+        return vocabulary.run(cfg, blobs)
     return comments.run(cfg, blobs, scope)
 
 

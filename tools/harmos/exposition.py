@@ -13,7 +13,7 @@ import re
 
 from .blobs import Blob, Kind
 from .config import granted
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "an artifact that narrates its own discovery is read by someone who was not there, "
@@ -44,16 +44,12 @@ def run(cfg, blobs: list[Blob]) -> Result:
                 what = f"narrates: {found.group(0)!r}"
                 findings.append(Finding(f"{blob.path}:{number}", what, kind="narration"))
 
-    return Result(
-        name="exposition",
-        purpose=PURPOSE,
-        ok=not findings,
-        headline=f"{len(findings)} narration(s)"
-        if findings
-        else "no narration in the documentation",
-        findings=findings,
-        advice=(
-            "write the present tense of a thing that simply is; the journey goes in the "
-            "commit message or a dated decision record"
-        ),
+    return judged(
+        "exposition",
+        PURPOSE,
+        findings,
+        f"{len(findings)} narration(s)",
+        "no narration in the documentation",
+        "write the present tense of a thing that simply is; the journey goes in the "
+        "commit message or a dated decision record",
     )

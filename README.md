@@ -188,6 +188,7 @@ the run; the analyses after them all run and report together.
 | `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
+| `vocabulary` | names a module-level name bound in two files to different kinds of thing, or to literals of different kinds |
 | `budget` | counts lines of meaning against 20,000 |
 | `amendments` | lists changes to the rules, the hooks, any value in `harmos.toml`, every allowance added, and each threshold that differs from the installed template, so the ratifier sees them; never fails |
 

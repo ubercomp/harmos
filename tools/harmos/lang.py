@@ -291,6 +291,89 @@ def inline_tests(tree, language: str) -> list[tuple[int, int]]:
     return []
 
 
+ASSIGNMENTS = frozenset({"assignment", "variable_declarator", "const_item", "static_item"})
+LITERALS = frozenset(
+    {
+        "integer",
+        "float",
+        "string",
+        "concatenated_string",
+        "true",
+        "false",
+        "none",
+        "list",
+        "tuple",
+        "dictionary",
+        "set",
+        "number",
+        "template_string",
+        "null",
+        "array",
+        "object",
+        "integer_literal",
+        "float_literal",
+        "string_literal",
+        "boolean_literal",
+        "array_expression",
+        "tuple_expression",
+    }
+)
+WRAPPERS = {
+    "expression_statement": None,
+    "decorated_definition": "definition",
+    "export_statement": "declaration",
+    "lexical_declaration": None,
+    "variable_declaration": None,
+}
+
+
+@dataclass(frozen=True)
+class Binding:
+    """A name bound at module level: what kind of thing it names, the kind of literal it
+    holds when it is a value bound to one, and the line."""
+
+    name: str
+    kind: str
+    literal: str
+    line: int
+
+
+def _unwrapped(node):
+    if node.type not in WRAPPERS:
+        yield node
+        return
+    field = WRAPPERS[node.type]
+    if field is None:
+        yield from (child for child in node.children if child.is_named)
+    else:
+        inner = node.child_by_field_name(field)
+        if inner is not None:
+            yield from _unwrapped(inner)
+
+
+def bindings(tree) -> list[Binding]:
+    """Every name bound at module level, through the wrappers a grammar puts around a
+    definition. A value bound to a literal records the literal's kind; a value bound to
+    an expression records none, since two expressions may well be the same kind of thing."""
+    out = []
+    for top in tree.root_node.children:
+        for item in _unwrapped(top):
+            name = item.child_by_field_name("name") or item.child_by_field_name("left")
+            if name is None or name.type != "identifier":
+                continue
+            value = item.child_by_field_name("value") or item.child_by_field_name("right")
+            while value is not None and value.type == "parenthesized_expression":
+                value = next((c for c in value.children if c.is_named), None)
+            kind = "value" if item.type in ASSIGNMENTS else item.type
+            literal = (
+                value.type
+                if kind == "value" and value is not None and value.type in LITERALS
+                else ""
+            )
+            out.append(Binding(name.text.decode(), kind, literal, item.start_point[0] + 1))
+    return out
+
+
 ALLOWANCE = re.compile(
     r"harmos:\s*allow\s+(?P<check>[a-z]+)\b(?:[\s:,]|-(?!-))*(?:because\b\s*)?"
     r"(?P<reason>.*?)\s*(?:\*/|-->|\*\)|\"{3})?\s*$",

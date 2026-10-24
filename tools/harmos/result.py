@@ -45,6 +45,21 @@ def passing(name: str, purpose: str, headline: str) -> Result:
     return Result(name=name, purpose=purpose, ok=True, headline=headline)
 
 
+def judged(
+    name: str, purpose: str, findings: list[Finding], found: str, clean: str, advice: str
+) -> Result:
+    """A step judged by its findings: it fails when there are any, and its headline says
+    which way it went."""
+    return Result(
+        name=name,
+        purpose=purpose,
+        ok=not findings,
+        headline=found if findings else clean,
+        findings=findings,
+        advice=advice,
+    )
+
+
 def render(result: Result, limit: int = 40) -> str:
     mark = "ok  " if result.ok else "FAIL"
     lines = [f"[{mark}] {result.name}: {result.headline}"]

@@ -17,7 +17,7 @@ from .blobs import digests, index_entries, matches, staged_paths, worktree_paths
 from .config import Command
 from .result import Finding, Result
 
-PURPOSE = {
+PURPOSES = {
     "format": "a commit whose formatting differs from the tree is a diff nobody reviewed",
     "lint": "the linter catches the mistakes that are not worth a human's attention",
     "test": "a broken commit makes bisect lie and makes going back land nowhere",
@@ -94,7 +94,7 @@ def run(cfg, step: str, staged: bool) -> Result | None:
 
     return Result(
         name=step,
-        purpose=PURPOSE.get(step, step),
+        purpose=PURPOSES.get(step, step),
         ok=ok,
         headline=headline,
         findings=[*failures, *skipped],
