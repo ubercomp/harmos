@@ -1527,3 +1527,26 @@ def test_dead_does_not_name_an_inline_test_module_and_does_not_count_its_reads()
     result = dead.run(cfg, code)
     assert [f.where for f in result.findings] == ["x/lib.rs:3"]
     assert "only_tests_use_me" in result.findings[0].what
+
+
+CONDITIONAL = (
+    "#define F_SIZE 32\n"
+    "#if F_SIZE == 32\n"
+    "static int width = 4;\n"
+    "#elif F_SIZE == 64\n"
+    "static int width = 8;\n"
+    "#endif\n"
+    "int main(void) { return width; }\n"
+)
+
+
+def test_an_if_condition_is_not_a_binding():
+    found = [(b.name, b.kind) for b in lang.bindings(blob("x/a.c", CONDITIONAL).tree)]
+    assert ("F_SIZE", "preproc_def") in found
+    assert [k for _, k in found if k == "binary_expression"] == []
+    assert [n for n, _ in found].count("F_SIZE") == 1
+
+
+def test_vocabulary_accepts_a_macro_tested_by_an_if():
+    cfg = config()
+    assert vocabulary.run(cfg, [blob("x/a.c", CONDITIONAL, cfg)]).ok

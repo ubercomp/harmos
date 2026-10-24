@@ -351,8 +351,9 @@ def _unwrapped(node):
         return
     field = WRAPPERS[node.type]
     if field is None:
+        condition = node.child_by_field_name("condition")
         for child in node.children:
-            if child.is_named:
+            if child.is_named and child is not condition:
                 yield from _unwrapped(child)
     else:
         inner = node.child_by_field_name(field)
@@ -377,7 +378,9 @@ def bindings(tree) -> list[Binding]:
     out = []
     for top in tree.root_node.children:
         for item in _unwrapped(top):
-            name = item.child_by_field_name("name") or item.child_by_field_name("left")
+            name = item.child_by_field_name("name")
+            if name is None and item.type in ASSIGNMENTS:
+                name = item.child_by_field_name("left")
             if name is None or name.type != "identifier":
                 continue
             value = item.child_by_field_name("value") or item.child_by_field_name("right")
