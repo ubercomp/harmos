@@ -37,7 +37,8 @@ Look at the target before deleting or overwriting it.
 |---|---|
 | Python | `uv` for environments, dependencies, running, and one-off scripts |
 | TypeScript | Node LTS with `pnpm` |
-| formatting | `biome` where it applies, `ruff format` for Python |
+| Rust | `cargo`, with `rustfmt`, `clippy` and `cargo nextest` |
+| formatting | `biome` where it applies, `ruff format` for Python, `rustfmt` for Rust |
 | a script | TypeScript or Python, never shell beyond two lines |
 | browser automation | Playwright, non-headless unless there is no display or headless is requested |
 
