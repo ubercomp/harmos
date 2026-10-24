@@ -43,6 +43,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them; the policy is then local, and the tree is checked for any trace of the tool |
 | survey | the measurements of a system before it is under the rules: lines by directory, the Python and TypeScript import graph with its cycles and orphans, each dependency once with the manifests that declare it and the files that use it, and a reading order to start the guide from |
 | source | a cited work in `docs/sources.toml`, by URL and hash, fetched into `docs/sources/` and never committed; `harmos sources` verifies each and names the ones no document cites |
+| template | what a new project copies, shipped inside the package: the policy at its defaults and the two hooks |
 | manifest | a build tool's dependency file, `Cargo.toml`, `package.json` or `pyproject.toml`; its declarations feed the survey, and its shape is exempt from the clone check because the build tool fixes it |
 
 ## 3. Layers

@@ -20,10 +20,12 @@ Confirm the languages and the toolchain before writing anything, against the tab
 
 ## 2. Commit one: the gate
 
-Copy both hooks from `templates/git-hooks/` into `.git-hooks/`, make them executable,
+Copy both hooks from `tools/harmos/templates/git-hooks/` into `.git-hooks/`, make them
+executable,
 and run `git config core.hooksPath .git-hooks`.
 
-Copy `templates/harmos.toml` to the repository root and fill in `[commands]` for the
+Copy `tools/harmos/templates/harmos.toml` to the repository root and fill in `[commands]`
+for the
 chosen stack. Leave every threshold at its default. Examples:
 
 ```toml

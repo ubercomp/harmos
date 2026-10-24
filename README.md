@@ -25,7 +25,7 @@ rules/      plain markdown. 00-core.md is one page and always on; the rest on de
 skills/     one directory per skill, each a SKILL.md with YAML frontmatter
 tools/      the checks. A CLI called harmos, with --json
 bin/harmos    a shim, so the CLI works without installing anything
-templates/  pre-commit hook and harmos.toml to copy into a project
+tools/harmos/templates/  the two hooks and the policy a project copies, shipped in the package
 docs/       DESIGN.md, the bundle's own description, and sources.toml, the cited material by hash
 adapters/   the only part that knows about a particular agent
 ```
@@ -46,7 +46,8 @@ harmos where     # prints the bundle root
 harmos check     # the gate
 ```
 
-Editable, so editing this repository changes behaviour immediately. If you would
+Editable, so editing this repository changes behaviour immediately, and `harmos where`
+refuses any other install, since the rules and the skills live only here. If you would
 rather install nothing, `./bin/harmos` does the same thing through `uv run`.
 
 ## Install for Claude Code
@@ -117,9 +118,9 @@ markdown.
 
 ```sh
 mkdir -p .git-hooks
-cp "$(harmos where)/templates/git-hooks/"* .git-hooks/
+cp "$(harmos where)/tools/harmos/templates/git-hooks/"* .git-hooks/
 chmod +x .git-hooks/*
-cp "$(harmos where)/templates/harmos.toml" .
+cp "$(harmos where)/tools/harmos/templates/harmos.toml" .
 git config core.hooksPath .git-hooks
 ```
 

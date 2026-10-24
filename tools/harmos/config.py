@@ -15,6 +15,7 @@ import os
 import tomllib
 from collections import defaultdict
 from dataclasses import dataclass, field
+from importlib.resources import files
 from pathlib import Path
 
 from . import lang
@@ -167,6 +168,12 @@ def granted(
                     Finding(where, f"allow {check} without a reason", kind="allowance")
                 )
     return ranges, unreasoned
+
+
+def template(name: str) -> bytes:
+    """A file a new project copies, shipped inside the package: the policy with every
+    threshold at its default, and the two hooks."""
+    return (files("harmos") / "templates" / name).read_bytes()
 
 
 def hook_dir(root: Path) -> str | None:

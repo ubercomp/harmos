@@ -46,7 +46,14 @@ STEPS = (
     "amendments",
 )
 
-BUNDLE = Path(__file__).resolve().parents[2]
+
+def bundle() -> Path:
+    """The repository this package is installed from, which is where the rules and the
+    skills are; from any other install `harmos where` has nothing to point at."""
+    root = Path(__file__).resolve().parents[2]
+    if not (root / "rules").is_dir():
+        raise SystemExit(f"harmos where: {root} has no rules/; install editable from tools/")
+    return root
 
 
 def load(args) -> tuple[config.Config, list[source.Blob]]:
@@ -87,10 +94,10 @@ def hide(root: Path) -> int:
     hooks.mkdir(parents=True, exist_ok=True)
     policy = hidden / config.FILENAME
     if not policy.is_file():
-        policy.write_bytes((BUNDLE / "templates" / config.FILENAME).read_bytes())
+        policy.write_bytes(config.template(config.FILENAME))
     for name in ("pre-commit", "commit-msg"):
         hook = hooks / name
-        hook.write_bytes((BUNDLE / "templates" / "git-hooks" / name).read_bytes())
+        hook.write_bytes(config.template(f"git-hooks/{name}"))
         hook.chmod(0o755)
     source.git(root, "config", "core.hooksPath", os.path.relpath(hooks, root))
     print(f"policy  {policy}\nhooks   {hooks}\nhooksPath set; fill in [commands] in the policy")
@@ -135,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "where":
-        print(BUNDLE)
+        print(bundle())
         return 0
 
     if args.command == "message":

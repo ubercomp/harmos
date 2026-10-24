@@ -30,10 +30,10 @@ file = "GUIDE.md"
 exempt = ["tools/harmos/__init__.py", "/.gitignore"]
 
 [amendments]
-paths = ["rules/*", "templates/*"]
+paths = ["rules/*", "tools/harmos/templates/*"]
 
 [links]
-must_resolve = ["rules/*.md", "skills/*/SKILL.md", "templates/*", "tools/harmos/*.py"]
+must_resolve = ["rules/*.md", "skills/*/SKILL.md", "tools/harmos/templates/*", "tools/harmos/*.py"]
 
 [[generate]]
 name = "rules"

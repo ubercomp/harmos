@@ -1,5 +1,4 @@
 import re
-import shutil
 import sys
 import textwrap
 from collections import Counter
@@ -26,7 +25,7 @@ from harmos import (
     stealth,
     survey,
 )
-from harmos.config import Command, Config
+from harmos.config import Command, Config, template
 from harmos.config import load as load_policy
 from harmos.source import Blob, Kind
 
@@ -869,15 +868,14 @@ def test_survey_reads_the_graph_and_weighs_the_dependencies():
     assert "cycles  1" in survey.render(report)
 
 
-TEMPLATES = Path(__file__).parents[2] / "templates"
-
-
 def gate_from_templates(tmp_path):
     source.git(tmp_path, "init", "-q")
     hooks = tmp_path / ".git-hooks"
     hooks.mkdir()
-    shutil.copy(TEMPLATES / "git-hooks" / "pre-commit", hooks / "pre-commit")
-    shutil.copy(TEMPLATES / "harmos.toml", tmp_path / "harmos.toml")
+    for name in ("pre-commit", "commit-msg"):
+        (hooks / name).write_bytes(template(f"git-hooks/{name}"))
+        (hooks / name).chmod(0o755)
+    (tmp_path / "harmos.toml").write_bytes(template("harmos.toml"))
     source.git(tmp_path, "config", "core.hooksPath", ".git-hooks")
     return tmp_path
 
@@ -899,7 +897,11 @@ def test_the_policy_and_the_hook_are_exempt_from_the_guide_by_construction(tmp_p
     root = gate_from_templates(tmp_path)
     cfg = load_policy(root)
     blobs = source.collect(root, cfg, staged=False)
-    assert {b.path for b in blobs} == {"harmos.toml", ".git-hooks/pre-commit"}
+    assert {b.path for b in blobs} == {
+        "harmos.toml",
+        ".git-hooks/pre-commit",
+        ".git-hooks/commit-msg",
+    }
     assert guide.counted(cfg, blobs) == []
 
 
@@ -1209,3 +1211,16 @@ def test_exposition_names_narration_and_honours_an_allowance():
     assert exposition.run(config(), [blob("src/a.py", "# previously a regex\n")]).ok
     marked = blob("c.md", "<!-- generated: x -->\ntext\n<!-- /generated -->\n")
     assert budget.measure(marked).meaning == 1
+
+
+def test_the_shipped_hooks_are_the_repository_hooks():
+    root = Path(__file__).parents[2]
+    for name in ("pre-commit", "commit-msg"):
+        assert template(f"git-hooks/{name}") == (root / ".git-hooks" / name).read_bytes()
+
+
+def test_where_refuses_an_install_outside_the_repository(monkeypatch):
+    assert (cli.bundle() / "rules").is_dir()
+    monkeypatch.setattr(cli, "__file__", "/opt/venv/lib/python3/site-packages/harmos/cli.py")
+    with pytest.raises(SystemExit):
+        cli.bundle()

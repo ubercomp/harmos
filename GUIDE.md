@@ -126,9 +126,12 @@ single console script that puts `harmos` on the path.
 that know about a particular agent. Read one of them to see how a new agent would be
 supported.
 
-`templates/` is what a new project copies: `templates/git-hooks/pre-commit` and
-`templates/git-hooks/commit-msg`, byte-identical to this repository's own hooks, and
-`templates/harmos.toml`, which is the policy with every threshold at its default.
+`tools/harmos/templates/` is what a new project copies, shipped inside the package so
+that `harmos stealth` writes it from any install: `tools/harmos/templates/harmos.toml`,
+the policy with every threshold at its default, and the two hooks,
+`tools/harmos/templates/git-hooks/pre-commit` and
+`tools/harmos/templates/git-hooks/commit-msg`, which a test holds byte-identical to this
+repository's own.
 
 ## 6. Verifying what you just read
 
