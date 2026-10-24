@@ -324,18 +324,25 @@ WRAPPERS = {
     "export_statement": "declaration",
     "lexical_declaration": None,
     "variable_declaration": None,
+    "preproc_if": None,
+    "preproc_ifdef": None,
+    "preproc_ifndef": None,
+    "preproc_else": None,
+    "preproc_elif": None,
 }
 
 
 @dataclass(frozen=True)
 class Binding:
     """A name bound at module level: what kind of thing it names, the kind of literal it
-    holds when it is a value bound to one, and the line."""
+    holds when it is a value bound to one, the line, and the bytes it spans."""
 
     name: str
     kind: str
     literal: str
     line: int
+    start: int = 0
+    end: int = 0
 
 
 def _unwrapped(node):
@@ -344,7 +351,9 @@ def _unwrapped(node):
         return
     field = WRAPPERS[node.type]
     if field is None:
-        yield from (child for child in node.children if child.is_named)
+        for child in node.children:
+            if child.is_named:
+                yield from _unwrapped(child)
     else:
         inner = node.child_by_field_name(field)
         if inner is not None:
@@ -380,7 +389,16 @@ def bindings(tree) -> list[Binding]:
                 if kind == "value" and value is not None and value.type in LITERALS
                 else ""
             )
-            out.append(Binding(name.text.decode(), kind, literal, item.start_point[0] + 1))
+            out.append(
+                Binding(
+                    name.text.decode(),
+                    kind,
+                    literal,
+                    item.start_point[0] + 1,
+                    item.start_byte,
+                    item.end_byte,
+                )
+            )
     return out
 
 

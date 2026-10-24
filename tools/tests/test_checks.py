@@ -1491,3 +1491,39 @@ def test_a_docstring_restating_a_decision_record_is_a_finding():
     assert comments.run(config(max_comment_ratio=5.0), [window]).ok
     design = blob("docs/DESIGN.md", PHYSICS)
     assert comments.run(config(max_comment_ratio=5.0), [design, window]).ok
+
+
+def test_dead_sees_a_macro_used_inside_another_macro_and_under_an_ifdef():
+    cfg = config()
+    code = [
+        blob(
+            "x/cpu.c",
+            "#define MASK0 (1 | 2)\n#define MASK (MASK0 | 4)\n"
+            "#define DUP2(F, n) F(n) F(n + 1)\n#define DUP4(F, n) DUP2(F, n) DUP2(F, n + 2)\n"
+            "#ifdef TRACE\n#define LOG 1\n#else\n#define LOG 0\n#endif\n"
+            "int main(void) { return MASK + LOG; }\n",
+            cfg,
+        ),
+    ]
+    result = dead.run(cfg, code)
+    assert [f.where for f in result.findings] == ["x/cpu.c:3", "x/cpu.c:4"]
+    assert "DUP2" in result.findings[0].what
+
+
+def test_dead_does_not_name_an_inline_test_module_and_does_not_count_its_reads():
+    cfg = config()
+    code = [
+        blob(
+            "x/lib.rs",
+            "pub fn checksum(b: &[u8]) -> u16 { b.len() as u16 }\n\n"
+            "fn only_tests_use_me() {}\n\n"
+            "#[cfg(test)]\nmod tests {\n    use super::*;\n"
+            "    #[test]\n    fn sums() { only_tests_use_me(); "
+            'assert_eq!(checksum(b"ab"), 2); }\n}\n',
+            cfg,
+        ),
+        blob("x/main.rs", 'mod lib;\nfn main() { lib::checksum(b""); }\n', cfg),
+    ]
+    result = dead.run(cfg, code)
+    assert [f.where for f in result.findings] == ["x/lib.rs:3"]
+    assert "only_tests_use_me" in result.findings[0].what

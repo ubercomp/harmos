@@ -1,11 +1,13 @@
 """A definition nothing reaches.
 
 rules/30-budget.md: tests are the oracle and not the system, so a definition only a test
-reaches is budget spent on nothing the system does. A module-level name that no code
-blob names anywhere but its own binding is dead. The roots that are reached from
-outside the code are not: a console script's entry, a dunder, a name in `__all__`, and
-whatever the policy lists under `dead.roots`, which is where a library's public surface
-goes. A function reached only through a registry or a decorator carries an allowance.
+reaches is budget spent on nothing the system does. Reach starts from the roots, a
+console script's entry, main, a dunder, a name in `__all__`, whatever the policy lists
+under `dead.roots`, and every name mentioned outside any definition, and follows the
+names each reached definition mentions inside its own span, so a dead definition keeps
+nothing alive. An inline test is neither a reader nor a thing to be read. A C macro's
+body is one opaque token to the grammar and is read for the names it uses. A function
+reached only through a registry or a decorator carries an allowance.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
-from collections import Counter
+from collections import defaultdict
 
 from . import lang
 from .blobs import Blob, Kind
@@ -27,6 +29,8 @@ PURPOSE = (
 KINDS = frozenset({Kind.CODE, Kind.OPTIMIZATION})
 DUNDER = re.compile(r"^__\w+__$")
 ENTRY = re.compile(r"[:.]([A-Za-z_]\w*)\s*$")
+TOKEN = re.compile(r"[A-Za-z_]\w*")
+OPAQUE = frozenset({"preproc_arg"})
 
 
 def entry_points(blob: Blob) -> set[str]:
@@ -49,42 +53,60 @@ def exported(blob: Blob) -> set[str]:
     return set(re.findall(r"[\"']([A-Za-z_]\w*)[\"']", found.group(1))) if found else set()
 
 
-def names(blob: Blob) -> Counter[str]:
-    """Every identifier in a blob, however it is used."""
-    return Counter(
-        node.text.decode("utf-8", "replace")
-        for node in lang.walk(blob.tree.root_node)
-        if node.type.endswith("identifier") and node.child_count == 0
-    )
+def inside(start: int, spans: list[tuple[int, int]]) -> bool:
+    return any(first <= start < last for first, last in spans)
+
+
+def mentions(blob: Blob, tests: list[tuple[int, int]]) -> list[tuple[str, int]]:
+    """Every name a blob uses, with the byte it is used at, except inside an inline test.
+    A C macro's body is one opaque token, so its names are read from its text."""
+    out: list[tuple[str, int]] = []
+    for node in lang.walk(blob.tree.root_node):
+        if node.child_count or inside(node.start_byte, tests):
+            continue
+        text = node.text.decode("utf-8", "replace")
+        if node.type.endswith("identifier"):
+            out.append((text, node.start_byte))
+        elif node.type in OPAQUE:
+            out.extend((token, node.start_byte) for token in TOKEN.findall(text))
+    return out
 
 
 def run(cfg, blobs: list[Blob]) -> Result:
     code = [b for b in blobs if b.kind in KINDS and b.tree is not None]
     ranges, findings = granted(cfg, code, "dead")
-    roots: set[str] = {"main", *cfg.dead_roots}
+    reached: set[str] = {"main", *cfg.dead_roots}
     for blob in blobs:
         if blob.path.rsplit("/", 1)[-1] in MANIFESTS:
-            roots |= entry_points(blob)
-    mentions: Counter[str] = Counter()
-    for blob in code:
-        mentions.update(names(blob))
-        roots |= exported(blob)
+            reached |= entry_points(blob)
 
-    bound: Counter[str] = Counter()
+    uses: dict[str, set[str]] = defaultdict(set)
     sites: list[tuple[Blob, lang.Binding]] = []
     for blob in code:
-        for binding in lang.bindings(blob.tree):
-            bound[binding.name] += 1
-            sites.append((blob, binding))
+        tests = lang.inline_tests(blob.tree, blob.language)
+        reached |= exported(blob)
+        bound = [b for b in lang.bindings(blob.tree) if not inside(b.start, tests)]
+        sites.extend((blob, b) for b in bound)
+        for name, at in mentions(blob, tests):
+            owner = next((b.name for b in bound if b.start <= at < b.end), None)
+            if owner is None:
+                reached.add(name)
+            else:
+                uses[owner].add(name)
+
+    frontier = list(reached)
+    while frontier:
+        name = frontier.pop()
+        for used in uses.get(name, ()):
+            if used not in reached:
+                reached.add(used)
+                frontier.append(used)
 
     for blob, binding in sites:
         name = binding.name
-        if name in roots or DUNDER.match(name):
+        if name in reached or DUNDER.match(name):
             continue
-        if mentions[name] - bound[name] > 0:
-            continue
-        allowed = ranges.get(blob.path, [])
-        if any(first <= binding.line <= last for first, last in allowed):
+        if any(first <= binding.line <= last for first, last in ranges.get(blob.path, [])):
             continue
         what = f"{binding.kind} {name} is defined and nothing in the code reaches it"
         findings.append(Finding(where=f"{blob.path}:{binding.line}", what=what, kind="dead"))
