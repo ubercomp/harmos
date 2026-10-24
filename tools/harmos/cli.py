@@ -82,7 +82,7 @@ def analysis(cfg, blobs, name: str, scope: set[str] | None, staged: bool) -> Res
     if name == "exposition":
         return exposition.run(cfg, blobs)
     if name == "description":
-        return description.run(cfg, staged=staged)
+        return description.run(cfg, blobs, staged=staged)
     if name == "amendments":
         return amendments.run(cfg, staged=staged)
     if name == "stealth":

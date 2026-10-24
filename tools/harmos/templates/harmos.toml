@@ -29,6 +29,9 @@ order = "dependencies-first"
 [dead]
 roots = []
 
+[survey]
+layers = []
+
 [message]
 max_subject = 72
 forbidden = []

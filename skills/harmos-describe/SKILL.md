@@ -29,6 +29,14 @@ tests, documentation, interface, and commit messages use, with no synonyms.
 Everything else in the system is a part of one of these or an operation on one.
 If a word is not on the list, either add it deliberately or stop using it.
 
+A concept that is a value lists its fields under its own heading, `### <word>`, in a
+table whose second column is headed `essential or derived`. A field is essential when
+nothing else determines it, and derived when it is a function of the others, in which
+case the cell says of what and the field leaves the value to become that function.
+The gate checks that every such table has the column and that every cell begins with
+one of the two words, the way the guide check checks coverage without checking truth;
+whether a marking is right is the review's.
+
 Reject: `Manager`, `Helper`, `Util`, `Service`, `Handler`, `Base`, `Impl`. Those are
 categories, not things, and they name the absence of a concept.
 
@@ -44,6 +52,11 @@ Every entry at layer 3 or 4 owes the "why not weaker" column. Shared mutable sta
 with no entry here is the most common cause of a system that cannot be held whole. A
 part that talks across a network also fills the four-question table in
 `rules/65-distribution.md`.
+
+A row at layer 3 or 4 also answers what in the part runs without the layer. A pure
+function inside a window module or a server module is its own row at layer 1, tested
+with no display and no socket. The survey hints at these: for each library the policy
+lists under `survey.layers`, the share of a module's definitions that never name it.
 
 ### 4. Error kernel
 

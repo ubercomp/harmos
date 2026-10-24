@@ -16,7 +16,7 @@ import tomllib
 from collections import Counter, defaultdict
 from dataclasses import replace
 
-from . import clones, comments, guide
+from . import clones, comments, guide, lang
 from .blobs import Blob, Kind
 from .budget import measure
 from .config import MANIFESTS
@@ -147,6 +147,50 @@ def order(graph: dict[str, set[str]]) -> list[str]:
     return done
 
 
+def names_for(library: str, text: str) -> re.Pattern | None:
+    """The words a file uses for a library: its name, the alias it is imported as, and
+    each name imported from it; None when the file never imports it."""
+    stem = re.escape(library)
+    words = {library} if re.search(rf"^\s*import\s+{stem}\b", text, re.MULTILINE) else set()
+    words |= set(re.findall(rf"^\s*import\s+{stem}(?:\.\w+)*\s+as\s+(\w+)", text, re.MULTILINE))
+    for clause in re.findall(
+        rf"^\s*from\s+{stem}(?:\.\w+)*\s+import\s+([^\n]+)", text, re.MULTILINE
+    ):
+        for item in clause.strip("()").split(","):
+            words.add(item.strip().split(" as ")[-1].strip())
+    words.discard("")
+    return (
+        re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(words))) + r")\b") if words else None
+    )
+
+
+def layered(blobs: list[Blob], libraries: list[str]) -> list[dict]:
+    """For each code file that names a library the policy lists as a layer, the share of
+    its module-level definitions that never name it: pure functions living inside a
+    window or a server module, which rules/45-layer-order.md says are their own row."""
+    out = []
+    for blob in blobs:
+        if blob.kind not in CODE or blob.tree is None:
+            continue
+        text = blob.data.decode("utf-8", "replace")
+        for library in libraries:
+            spoken = names_for(library, text)
+            if not spoken:
+                continue
+            items = [n for n in lang.definitions(blob.tree) if lang.is_definition(n)]
+            pure = [
+                n.child_by_field_name("name").text.decode()
+                for n in items
+                if n.child_by_field_name("name") is not None
+                and not spoken.search(n.text.decode("utf-8", "replace"))
+            ]
+            if len(items) >= 2 and len(pure) * 2 > len(items):
+                out.append(
+                    {"path": blob.path, "library": library, "pure": pure, "total": len(items)}
+                )
+    return out
+
+
 def run(cfg, blobs: list[Blob]) -> dict:
     by_language: Counter[str] = Counter()
     by_directory: Counter[str] = Counter()
@@ -192,6 +236,7 @@ def run(cfg, blobs: list[Blob]) -> dict:
         },
         "order": order(graph),
         "dependencies": dependencies(blobs),
+        "layers": layered(blobs, cfg.survey_layers),
         "baseline": {
             "budget.lines": max(cfg.lines, -(-counted // 1000) * 1000),
             "comments.max_spurious": len(audit.findings),
@@ -229,6 +274,11 @@ def render(report: dict) -> str:
         lines.append(
             f"  {dep['verdict']:<10} {dep['name']:<28} {len(dep['files'])} file(s), "
             f"declared in {len(dep['manifests'])} manifest(s)"
+        )
+    for hint in report["layers"]:
+        lines.append(
+            f"layers  {hint['path']} names {hint['library']}; {len(hint['pure'])} of "
+            f"{hint['total']} definitions never do: {', '.join(hint['pure'][:6])}"
         )
     lines.append("baseline for the policy")
     lines += [f"  {key} = {value}" for key, value in report["baseline"].items()]

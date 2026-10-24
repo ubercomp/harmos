@@ -46,6 +46,24 @@ prose is true; the checks settle what a machine can settle and say so.
 | template | what a new project copies, shipped inside the package: the policy at its defaults and the two hooks |
 | manifest | a build tool's dependency file, `Cargo.toml`, `package.json` or `pyproject.toml`; its declarations feed the survey, and its shape is exempt from the clone check because the build tool fixes it |
 
+### blob
+
+| field | essential or derived |
+|---|---|
+| path | essential |
+| data | essential |
+| kind | derived: the path against the policy's patterns |
+| language | derived: the path's extension or name |
+| tree | derived: the data parsed by the language's grammar |
+
+### command
+
+| field | essential or derived |
+|---|---|
+| run | essential |
+| when | essential |
+| deadline | essential: the policy's default when the command sets none |
+
 ## 3. Layers
 
 | part | layer | why not weaker |

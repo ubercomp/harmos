@@ -351,6 +351,16 @@ def _unwrapped(node):
             yield from _unwrapped(inner)
 
 
+def definitions(tree) -> list:
+    """Every module-level definition node, through the wrappers a grammar puts around it."""
+    return [
+        item
+        for top in tree.root_node.children
+        for item in _unwrapped(top)
+        if is_definition(item) or item.type in ASSIGNMENTS
+    ]
+
+
 def bindings(tree) -> list[Binding]:
     """Every name bound at module level, through the wrappers a grammar puts around a
     definition. A value bound to a literal records the literal's kind; a value bound to

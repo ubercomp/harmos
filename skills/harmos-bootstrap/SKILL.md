@@ -52,7 +52,10 @@ Propose this as commit one. Do not bundle anything else into it.
 The smallest end-to-end path that runs and is tested. One input to one output. A
 path, not a layer, and no abstraction that is not yet forced. With it, a `GUIDE.md` of
 one line naming the file to read, because the gate asks for a reading order as soon as
-a counted file exists.
+a counted file exists. The values the skeleton creates go into `docs/DESIGN.md` §2
+first, with their fields marked essential or derived, before the code that spells
+them, so the one decision that fixes the system's shape is made with the question
+asked; commit three completes the description around them.
 
 ## 4. Commit three: the description
 

@@ -38,17 +38,22 @@ The checks run before the commit, not after, and the user ratifies by committing
    Never `--no-verify`. Never widen `exclude`. Never raise a threshold to pass. Those
    are rule beating and `rules/05-constitution.md` forbids them.
 
-4. **Write the message.** Imperative, subject under 72 characters, body only when the
+4. **Answer for the prose.** For each sentence in a changed module's opening docstring
+   that states a property, name the test that fails when it stops being true, or delete
+   the sentence. When `docs/DESIGN.md` §2 changed, say whether §1's out-of-scope list
+   still holds. Both answers go in the proposal.
+
+5. **Write the message.** Imperative, subject under 72 characters, body only when the
    why is not visible in the diff. No reference to sessions, conversations, prior
    attempts, or the process. The history is read by people who were not there. In
    stealth, the message does not name the tool either. The `commit-msg` hook refuses a
    subject over the limit and anything that names a tool, so write it right the first
    time.
 
-5. **Branch if needed.** If on the default branch and this is more than a trivial fix,
+6. **Branch if needed.** If on the default branch and this is more than a trivial fix,
    create a branch first.
 
-6. **Propose, then wait.** Show the user the staged file list, the diff summary, and
+7. **Propose, then wait.** Show the user the staged file list, the diff summary, and
    the exact message. Ask. Commit only after they say so.
 
 ## Never, without being asked

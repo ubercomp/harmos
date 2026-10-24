@@ -1347,16 +1347,16 @@ def described_repo(tmp_path):
 def test_a_landed_concept_script_or_decision_obliges_a_readme_touch(tmp_path):
     root = described_repo(tmp_path)
     cfg = config(root=root)
-    assert description.run(cfg, staged=True).ok
+    assert description.run(cfg, [], staged=True).ok
     (root / "docs" / "decisions").mkdir()
     (root / "docs" / "decisions" / "2026-10-23-window.md").write_text("# Window\n")
     blobs.git(root, "add", "-A")
-    stale = description.run(cfg, staged=True)
+    stale = description.run(cfg, [], staged=True)
     assert [f.where for f in stale.findings] == ["README.md"]
     assert "2026-10-23-window.md added" in stale.findings[0].what
     (root / "README.md").write_text("# It\n\nA thing in a window.\n")
     blobs.git(root, "add", "-A")
-    assert description.run(cfg, staged=True).ok
+    assert description.run(cfg, [], staged=True).ok
     blobs.git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "w")
 
     design = root / "docs" / "DESIGN.md"
@@ -1366,9 +1366,9 @@ def test_a_landed_concept_script_or_decision_obliges_a_readme_touch(tmp_path):
         '[project]\nname = "it"\n[project.scripts]\nit = "it:main"\nit-gui = "it:gui"\n'
     )
     blobs.git(root, "add", "-A")
-    what = description.run(cfg, staged=True).findings[0].what
+    what = description.run(cfg, [], staged=True).findings[0].what
     assert "concept(s) level" in what and "console script(s) it-gui" in what
-    assert description.run(cfg, staged=False).ok
+    assert description.run(cfg, [], staged=False).ok
 
 
 def test_vocabulary_names_one_word_bound_to_two_kinds_of_thing():
@@ -1426,3 +1426,40 @@ def test_dead_names_a_definition_nothing_in_the_code_reaches():
     forgiven = "# harmos: allow dead because the registry reaches it by name\n"
     code[2] = blob("x/game.py", forgiven + code[2].data.decode(), cfg)
     assert dead.run(cfg, code).ok
+
+
+def test_the_design_marks_each_field_essential_or_derived():
+    good = (
+        "# D\n\n## 2. Concepts\n\n| word | one line |\n|---|---|\n| board | stacks |\n\n"
+        "### board\n\n| field | essential or derived |\n|---|---|\n| columns | essential |\n"
+        "| side to move | derived: the parity of the disc count |\n\n## 3. Layers\n"
+    )
+    assert description.fields(good) == []
+    assert description.concepts(good) == {"board"}
+    bad = good.replace("| field | essential or derived |", "| field | note |")
+    assert [f.kind for f in description.fields(bad)] == ["fields"]
+    vague = good.replace("| columns | essential |", "| columns | sometimes |")
+    assert "neither" in description.fields(vague)[0].what
+    stray = good.replace("### board", "### level")
+    assert "no row in the concept table" in description.fields(stray)[0].what
+    assert not description.run(config(), [blob("docs/DESIGN.md", vague)], staged=False).ok
+
+
+def test_the_survey_hints_at_pure_functions_inside_a_layer():
+    gui = blob(
+        "app/gui.py",
+        "import tkinter as tk\nfrom tkinter import Canvas\n\n\ndef fall(y):\n    return y + 1\n\n\n"
+        "def shade(c):\n    return c\n\n\n"
+        "class Window:\n    def __init__(self):\n        tk.Tk()\n\n\n"
+        "def draw():\n    return Canvas()\n\n\ndef centre(x):\n    return x\n",
+    )
+    report = survey.run(config(survey_layers=["tkinter"]), [gui])
+    assert report["layers"] == [
+        {
+            "path": "app/gui.py",
+            "library": "tkinter",
+            "pure": ["fall", "shade", "centre"],
+            "total": 5,
+        }
+    ]
+    assert "3 of 5 definitions never do" in survey.render(report)

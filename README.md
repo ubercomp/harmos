@@ -164,11 +164,13 @@ A fresh clone has none of this. Stealth is per machine, by construction.
     harmos survey
 
 prints what the checks measure and three things they do not: lines by directory, the
-import graph for Python, TypeScript and Rust with its cycles, orphans and most-depended-on
-files and a reading order derived from it, and each declared dependency once, with
-the manifests that declare it and the files that use it. It ends with the baseline the
-policy should start from, so that the gate passes on the untouched system and only
-ratchets down. The `harmos-adopt` skill turns that into a dated plan.
+import graph for Python, TypeScript and Rust with its cycles, orphans and
+most-depended-on files and a reading order derived from it, each declared dependency
+once, with the manifests that declare it and the files that use it, and, for each
+library the policy lists under `survey.layers`, the share of a module's definitions that
+never name it. It ends with the baseline the policy should start from, so that the gate
+passes on the untouched system and only ratchets down. The `harmos-adopt` skill turns
+that into a dated plan.
 
 ## The checks
 
@@ -184,7 +186,7 @@ the run; the analyses after them all run and report together.
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
 | `guide` | checks that `GUIDE.md` covers every counted file, in the direction `guide.order` declares against the Python, TypeScript and Rust imports, and changes when files do |
-| `description` | when a console script, a concept row in the design or a decision record lands, the same commit touches the README |
+| `description` | when a console script, a concept row in the design or a decision record lands, the same commit touches the README; every field table in the design marks each field essential or derived |
 | `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
