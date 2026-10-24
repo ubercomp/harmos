@@ -184,6 +184,7 @@ the run; the analyses after them all run and report together.
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
 | `guide` | checks that `GUIDE.md` covers every counted file, in the direction `guide.order` declares against the Python, TypeScript and Rust imports, and changes when files do |
+| `description` | when a console script, a concept row in the design or a decision record lands, the same commit touches the README |
 | `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |

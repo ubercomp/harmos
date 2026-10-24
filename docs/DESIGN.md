@@ -29,7 +29,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | policy | a project's `harmos.toml`: thresholds, caps on single files, which paths count as what, and the commands to run |
 | blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index |
 | kind | what a blob is for the checks: code, test, doc, generated, optimization or data, decided once from the policy; test lines inside a code file are found from the tree, and data is read but not parsed |
-| check | a function from the policy and an input to a result: budget, comments, clones, exposition, generate, links, stealth and guide take the blobs; guide on the index and amendments also read the staged diff from git |
+| check | a function from the policy and an input to a result: budget, comments, clones, exposition, generate, links, stealth and guide take the blobs; guide on the index, description and amendments read the staged diff from git |
 | gate | `harmos check`: the steps in order, run by the pre-commit hook on the index; a step is a check or one of the declared commands for format, lint and test |
 | commit message | what the commit-msg hook hands to `harmos message` after the gate has run: one subject under the limit, a blank line, a body, and nothing that names a tool |
 | command | a declared formatter, linter or test runner: a shell line, the path patterns a measured file must match for it to run, and the seconds it may take |

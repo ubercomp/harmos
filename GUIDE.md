@@ -75,8 +75,9 @@ downstream consumes a list of `Blob` without touching the filesystem or a parser
 under the git directory in stealth, and the allowances a check honours, from the policy
 and from the site. Defaults are the bundle's rules.
 
-Then the nine analyses. Each reads only the files above it; `comments` reads the measure
-in `budget` and the narration phrases in `exposition`:
+Then the ten analyses. Each reads only the files above it; `comments` reads the measure
+in `budget` and the narration phrases in `exposition`, and `description` reads the
+staged diff the way `guide` does:
 
 - `tools/harmos/budget.py`, lines of meaning per language against the limit, and each
   capped file against its cap
@@ -90,6 +91,8 @@ in `budget` and the narration phrases in `exposition`:
 - `tools/harmos/guide.py`, this file's coverage, its order in the declared direction
   against the Python, TypeScript and Rust imports that point back into the repository, and, on the index, whether
   a commit that adds or removes a file touches it
+- `tools/harmos/description.py`, on the index, that a commit which lands a console
+  script, a concept or a decision record touches the README
 - `tools/harmos/amendments.py`, changes to the rules, the hooks and the policy file,
   and the policy's distance from the template, listed for whoever commits
 - `tools/harmos/stealth.py`, that the tree names nothing when the policy is hidden

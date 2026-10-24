@@ -15,6 +15,7 @@ from harmos import (
     clones,
     commands,
     comments,
+    description,
     exposition,
     generate,
     guide,
@@ -1323,3 +1324,46 @@ def test_the_comment_ratio_counts_docstrings():
     rows = dict(comments.run(config(), [blob("src/a.py", DOCSTRINGS)]).table)
     assert rows["comment lines"] == "4"
     assert rows["ratio"].startswith("0.400")
+
+
+def described_repo(tmp_path):
+    blobs.git(tmp_path, "init", "-q")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "README.md").write_text("# It\n\nA thing in the terminal.\n")
+    (tmp_path / "docs" / "DESIGN.md").write_text(
+        "# Design\n\n## 1. What it is for\n\nPlay.\n\n## 2. Concepts\n\n"
+        "| word | one line |\n|---|---|\n| board | seven stacks |\n\n## 3. Layers\n"
+    )
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "it"\n[project.scripts]\nit = "it:main"\n'
+    )
+    blobs.git(tmp_path, "add", "-A")
+    blobs.git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "p")
+    return tmp_path
+
+
+def test_a_landed_concept_script_or_decision_obliges_a_readme_touch(tmp_path):
+    root = described_repo(tmp_path)
+    cfg = config(root=root)
+    assert description.run(cfg, staged=True).ok
+    (root / "docs" / "decisions").mkdir()
+    (root / "docs" / "decisions" / "2026-10-23-window.md").write_text("# Window\n")
+    blobs.git(root, "add", "-A")
+    stale = description.run(cfg, staged=True)
+    assert [f.where for f in stale.findings] == ["README.md"]
+    assert "2026-10-23-window.md added" in stale.findings[0].what
+    (root / "README.md").write_text("# It\n\nA thing in a window.\n")
+    blobs.git(root, "add", "-A")
+    assert description.run(cfg, staged=True).ok
+    blobs.git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "w")
+
+    design = root / "docs" / "DESIGN.md"
+    rows = "| board | seven stacks |\n| level | search depth |"
+    design.write_text(design.read_text().replace("| board | seven stacks |", rows))
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "it"\n[project.scripts]\nit = "it:main"\nit-gui = "it:gui"\n'
+    )
+    blobs.git(root, "add", "-A")
+    what = description.run(cfg, staged=True).findings[0].what
+    assert "concept(s) level" in what and "console script(s) it-gui" in what
+    assert description.run(cfg, staged=False).ok
