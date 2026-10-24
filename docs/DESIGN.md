@@ -31,6 +31,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | kind | what a blob is for the checks: code, test, doc, generated, optimization or data, decided once from the policy; test lines inside a code file are found from the tree, and data is read but not parsed |
 | check | a function from the policy and an input to a result: budget, comments, clones, generate, links, stealth and guide take the blobs; guide on the index and amendments also read the staged diff from git |
 | gate | `harmos check`: the steps in order, run by the pre-commit hook on the index; a step is a check or one of the declared commands for format, lint and test |
+| commit message | what the commit-msg hook hands to `harmos message` after the gate has run: one subject under the limit, a blank line, a body, and nothing that names a tool |
 | command | a declared formatter, linter or test runner: a shell line, the path patterns a measured file must match for it to run, and the seconds it may take |
 | result | what a step returns: whether it passed, a headline, its findings, its purpose and what to do |
 | finding | one thing a step found: where, what, and which kind of failure |
@@ -38,7 +39,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | generated region | a stretch of a file derived from other files by a spec in the policy, marked so nobody edits it by hand |
 | reading order | `GUIDE.md`: every counted file named, in an order the Python and TypeScript imports allow; the policy file and the hook are exempt by construction, and other languages are parsed but not graphed |
 | amendment | a change to a governed path: a rule, the hook, or a value in the policy |
-| allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, or an `[[allow]]` entry in the policy when the tree must not name the tool; added only on the user's instruction, listed by the gate |
+| allowance | a comment at a site, `harmos: allow <check> because <reason>`, exempting the next definition or the whole file from that check, an `[[allow]]` entry in the policy when the tree must not name the tool, or a line in a commit message for the message check; added only on the user's instruction, listed by the gate |
 | stealth | the artifacts under the git directory instead of the tree, for a tree that must not carry them; the policy is then local, and the tree is checked for any trace of the tool |
 | survey | the measurements of a system before it is under the rules: lines by directory, the Python and TypeScript import graph with its cycles and orphans, each dependency once with the manifests that declare it and the files that use it, and a reading order to start the guide from |
 | manifest | a build tool's dependency file, `Cargo.toml`, `package.json` or `pyproject.toml`; its declarations feed the survey, and its shape is exempt from the clone check because the build tool fixes it |
@@ -49,6 +50,7 @@ prose is true; the checks settle what a machine can settle and say so.
 |---|---|---|
 | every check in `tools/harmos/` | 1, pure functions over a list of blobs | |
 | `tools/harmos/report.py`, rendering | 1 | |
+| `tools/harmos/message.py` | 1, over the message text | |
 | `tools/harmos/config.py` | 1, after one read of the policy file | |
 | `tools/harmos/source.py` | reads git and the filesystem at the boundary, then 1 | the files have to come from somewhere; git is asked once and the answer is a value |
 | `tools/harmos/amendments.py`, and `tools/harmos/guide.py` on the index | reads git, then 1 | the staged diff is the input |

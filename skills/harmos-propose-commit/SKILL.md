@@ -41,7 +41,9 @@ The checks run before the commit, not after, and the user ratifies by committing
 4. **Write the message.** Imperative, subject under 72 characters, body only when the
    why is not visible in the diff. No reference to sessions, conversations, prior
    attempts, or the process. The history is read by people who were not there. In
-   stealth, the message does not name the tool either.
+   stealth, the message does not name the tool either. The `commit-msg` hook refuses a
+   subject over the limit and anything that names a tool, so write it right the first
+   time.
 
 5. **Branch if needed.** If on the default branch and this is more than a trivial fix,
    create a branch first.

@@ -1,0 +1,84 @@
+"""The commit message, checked where git hands it over.
+
+rules/10-commit.md forbids a trailer naming a model, "generated with", a session link
+and a marker emoji, and wants one subject line under 72 characters. The pre-commit gate
+cannot see the message, so this check runs from the commit-msg hook on the file git
+passes it, and in stealth it also refuses the name of the tool. A message that must name
+a forbidden phrase, because it changes the list or the rule, carries
+`harmos: allow message because <reason>` on the user's say-so; the allowance covers the
+phrase patterns and nothing else.
+"""
+
+from __future__ import annotations
+
+import re
+
+from . import lang
+from .report import Finding, Result
+
+PURPOSE = (
+    "a commit message is read years later by someone deciding what a change was for, "
+    "and the identity of the typing mechanism tells them nothing and dates the artifact"
+)
+SCISSORS = "# ------------------------ >8 ------------------------"
+TRACE = re.compile("harmos", re.IGNORECASE)
+
+
+def recorded(text: str) -> list[str]:
+    """The message as git will record it: comment lines dropped, nothing past the
+    scissors, no leading blank lines."""
+    kept: list[str] = []
+    for line in text.splitlines():
+        if line.startswith(SCISSORS):
+            break
+        if not line.startswith("#"):
+            kept.append(line)
+    while kept and not kept[0].strip():
+        kept.pop(0)
+    return kept
+
+
+def run(cfg, text: str) -> Result:
+    lines = recorded(text)
+    findings: list[Finding] = []
+    subject = lines[0] if lines else ""
+    if not subject.strip():
+        findings.append(Finding("subject", "empty", kind="subject"))
+    elif len(subject) > cfg.max_subject:
+        what = f"{len(subject)} characters, limit {cfg.max_subject}"
+        findings.append(Finding("subject", what, kind="subject"))
+    if len(lines) > 1 and lines[1].strip():
+        findings.append(
+            Finding("line 2", "the body does not start with a blank line", kind="subject")
+        )
+
+    allowed = False
+    for number, line in enumerate(lines, start=1):
+        grant = lang.ALLOWANCE.search(line)
+        if grant and grant["check"] == "message":
+            if grant["reason"].strip():
+                allowed = True
+            else:
+                what = "allow message without a reason"
+                findings.append(Finding(f"line {number}", what, kind="allowance"))
+
+    patterns = () if allowed else cfg.forbidden
+    for number, line in enumerate(lines, start=1):
+        for pattern in patterns:
+            for found in re.finditer(pattern, line, re.IGNORECASE):
+                what = f"names a machine: {found.group(0)!r}"
+                findings.append(Finding(f"line {number}", what, kind="machine"))
+        if cfg.stealth is not None and TRACE.search(line):
+            findings.append(Finding(f"line {number}", "names the tool", kind="trace"))
+
+    return Result(
+        name="message",
+        purpose=PURPOSE,
+        ok=not findings,
+        headline="the message is for the reader" if not findings else f"{len(findings)} finding(s)",
+        findings=findings,
+        advice=(
+            "state what changed and why, in the imperative, under the subject limit, with a "
+            "blank line before the body and no trailer, phrase or link that names a tool"
+        ),
+    )

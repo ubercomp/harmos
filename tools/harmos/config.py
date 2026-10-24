@@ -46,6 +46,19 @@ DEFAULT_DOCS = ["*.md", "*.rst", "*.txt", "docs", "LICENSE", "AGENTS.md"]
 
 MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
 
+MACHINE = r"(claude|chatgpt|copilot|cursor|codex|gemini|an? (ai|llm|assistant|model))"
+DEFAULT_FORBIDDEN = [
+    r"^co-authored-by:.*(claude|anthropic|openai|chatgpt|gpt|copilot|cursor|codex|gemini|\[bot\]|noreply@)",
+    r"\bgenerated (with|by)\b",
+    rf"\b(written|authored|created|made|built) (with|by) {MACHINE}\b",
+    rf"\bwith the help of {MACHINE}\b",
+    r"\b(claude\.ai|chatgpt\.com|chat\.openai\.com)/",
+    r"\b(in|from|during|per) (this|the|our|an earlier|the previous) "
+    r"(session|conversation|chat|transcript)\b",
+    r"\bas (we )?discussed\b",
+    r"[\U0001F916\u2728]",
+]
+
 DEFAULT_TESTS = [
     "test",
     "tests",
@@ -102,6 +115,8 @@ class Config:
     amendments: list[str] = field(default_factory=list)
     allow: list[dict] = field(default_factory=list)
     stealth: Path | None = None
+    max_subject: int = 72
+    forbidden: list[str] = field(default_factory=lambda: list(DEFAULT_FORBIDDEN))
     deadline: int = 600
     format: list[Command] = field(default_factory=list)
     lint: list[Command] = field(default_factory=list)
@@ -185,6 +200,10 @@ def load(root: Path) -> Config:
     cfg.allow = list(raw.get("allow", []))
     cfg.guide_exempt = list(guide.get("exempt", []))
     cfg.amendments = list(raw.get("amendments", {}).get("paths", cfg.amendments))
+
+    note = raw.get("message", {})
+    cfg.max_subject = int(note.get("max_subject", cfg.max_subject))
+    cfg.forbidden = [*DEFAULT_FORBIDDEN, *note.get("forbidden", [])]
 
     commands = raw.get("commands", {})
     cfg.deadline = int(commands.get("deadline", cfg.deadline))

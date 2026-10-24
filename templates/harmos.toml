@@ -21,6 +21,10 @@ generated = []
 optimization = []
 data = []
 
+[message]
+max_subject = 72
+forbidden = []
+
 [amendments]
 paths = []
 

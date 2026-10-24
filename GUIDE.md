@@ -89,6 +89,10 @@ measure in `budget`:
   listed for whoever commits
 - `tools/harmos/stealth.py`, that the tree names nothing when the policy is hidden
 
+`tools/harmos/message.py` runs at commit-msg time rather than pre-commit, on the message
+file instead of the blobs: the subject's length, a blank line before the body, and
+nothing that names a tool.
+
 `tools/harmos/survey.py` measures a system before it is under the rules: lines by
 directory, the import graph and a reading order from it, and dependencies by their
 import sites. It reads the checks above and is read by nothing but the CLI.
@@ -105,20 +109,21 @@ how a failure becomes an exit code. Read it after the parts it wires together.
 
 ## 5. The seams
 
-`.git-hooks/pre-commit` is two lines and calls `harmos check --staged`. That is the
-whole mechanism by which the rules bind. In stealth the same two lines live at
-`.git/harmos/hooks/pre-commit`, which `harmos stealth` writes. `bin/harmos` is the same call one level down,
-a shim that runs the checks through `uv` for anyone who has not installed them, and
-`tools/pyproject.toml` declares the two dependencies and the single console script
-that puts `harmos` on the path.
+`.git-hooks/pre-commit` is two lines and calls `harmos check --staged`;
+`.git-hooks/commit-msg` is two lines and calls `harmos message` on the file git hands
+it. Those four lines are the whole mechanism by which the rules bind. In stealth the
+same hooks live under `.git/harmos/hooks/`, which `harmos stealth` writes. `bin/harmos`
+is the same call one level down, a shim that runs the checks through `uv` for anyone who
+has not installed them, and `tools/pyproject.toml` declares the two dependencies and the
+single console script that puts `harmos` on the path.
 
 `adapters/claude-code/install.py` and `adapters/generic/build.py` are the only files
 that know about a particular agent. Read one of them to see how a new agent would be
 supported.
 
-`templates/` is what a new project copies: `templates/git-hooks/pre-commit`, which is
-byte-identical to this repository's own hook, and `templates/harmos.toml`, which is the
-policy with every threshold at its default.
+`templates/` is what a new project copies: `templates/git-hooks/pre-commit` and
+`templates/git-hooks/commit-msg`, byte-identical to this repository's own hooks, and
+`templates/harmos.toml`, which is the policy with every threshold at its default.
 
 ## 6. Verifying what you just read
 

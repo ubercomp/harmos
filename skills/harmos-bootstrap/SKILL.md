@@ -20,8 +20,8 @@ Confirm the languages and the toolchain before writing anything, against the tab
 
 ## 2. Commit one: the gate
 
-Create `.git-hooks/pre-commit` from `templates/git-hooks/pre-commit`, make it
-executable, and run `git config core.hooksPath .git-hooks`.
+Copy both hooks from `templates/git-hooks/` into `.git-hooks/`, make them executable,
+and run `git config core.hooksPath .git-hooks`.
 
 Copy `templates/harmos.toml` to the repository root and fill in `[commands]` for the
 chosen stack. Leave every threshold at its default. Examples:
@@ -69,11 +69,12 @@ written beside the policy.
 
 ## Checks
 
-- The hook is executable and tracked in the repository, or under the git directory in
-  stealth.
+- Both hooks are executable and tracked in the repository, or under the git directory
+  in stealth.
 - `core.hooksPath` is set and the README says so.
 - `harmos check` exits zero.
 - `harmos check` actually fails when it should: add a line with a deliberate spurious
-  comment, confirm the hook rejects the commit, then remove it. A gate nobody has
+  comment, confirm the hook rejects the commit, then remove it; try a message with a
+  trailer naming a tool and confirm `commit-msg` rejects that too. A gate nobody has
   seen fail is a gate nobody knows is wired.
 - Each of the three is a separate commit, each proposed to the user.

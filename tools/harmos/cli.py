@@ -22,6 +22,7 @@ from . import (
     generate,
     guide,
     links,
+    message,
     source,
     sources,
     stealth,
@@ -83,11 +84,12 @@ def hide(root: Path) -> int:
     policy = hidden / config.FILENAME
     if not policy.is_file():
         policy.write_bytes((BUNDLE / "templates" / config.FILENAME).read_bytes())
-    hook = hooks / "pre-commit"
-    hook.write_bytes((BUNDLE / "templates" / "git-hooks" / "pre-commit").read_bytes())
-    hook.chmod(0o755)
+    for name in ("pre-commit", "commit-msg"):
+        hook = hooks / name
+        hook.write_bytes((BUNDLE / "templates" / "git-hooks" / name).read_bytes())
+        hook.chmod(0o755)
     source.git(root, "config", "core.hooksPath", os.path.relpath(hooks, root))
-    print(f"policy  {policy}\nhook    {hook}\nhooksPath set; fill in [commands] in the policy")
+    print(f"policy  {policy}\nhooks   {hooks}\nhooksPath set; fill in [commands] in the policy")
     print(f"guide and design go beside it: {hidden / 'GUIDE.md'}, {hidden / 'DESIGN.md'}")
     return 0
 
@@ -95,7 +97,14 @@ def hide(root: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="harmos", description=__doc__)
     parser.add_argument(
-        "command", choices=["check", *STEPS, "config", "where", "sources", "stealth", "survey"]
+        "command",
+        choices=["check", *STEPS, "config", "where", "sources", "stealth", "survey", "message"],
+    )
+    parser.add_argument(
+        "target",
+        nargs="?",
+        default=None,
+        help="with the message command, the file git hands to the commit-msg hook",
     )
     parser.add_argument("--path", default=None, help="start directory, default cwd")
     parser.add_argument(
@@ -124,6 +133,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "where":
         print(BUNDLE)
         return 0
+
+    if args.command == "message":
+        cfg = config.load(source.repo_root(Path(args.path).resolve() if args.path else None))
+        result = message.run(cfg, Path(args.target).read_bytes().decode("utf-8", "replace"))
+        print(render_all([result], args.json))
+        return 0 if result.ok else 1
 
     if args.command == "stealth":
         return hide(source.repo_root(Path(args.path).resolve() if args.path else None))

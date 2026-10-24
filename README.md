@@ -116,8 +116,9 @@ markdown.
 ## Use in a project
 
 ```sh
-cp "$(harmos where)/templates/git-hooks/pre-commit" .git-hooks/pre-commit
-chmod +x .git-hooks/pre-commit
+mkdir -p .git-hooks
+cp "$(harmos where)/templates/git-hooks/"* .git-hooks/
+chmod +x .git-hooks/*
 cp "$(harmos where)/templates/harmos.toml" .
 git config core.hooksPath .git-hooks
 ```
@@ -138,7 +139,7 @@ For a tree that must not carry the policy, the hook or the guide:
     harmos stealth
 
 Everything then lives under the git directory, which git never tracks and `git clean`
-never touches: `.git/harmos/harmos.toml`, `.git/harmos/hooks/pre-commit`, and beside
+never touches: `.git/harmos/harmos.toml`, both hooks under `.git/harmos/hooks/`, and beside
 them `GUIDE.md`, `DESIGN.md` and `decisions/`. `core.hooksPath` points at the hidden
 hook. The tools find the policy there whenever the root has none, read the hidden
 documents into every check, and run one extra step, `stealth`, that fails if any file
@@ -206,6 +207,16 @@ command may set its own. The output names each command that was skipped and why.
 Each runs alone: `harmos clones`, `harmos budget`, `harmos comments`. Add `--staged` to
 measure the git index, which is what the commit will contain, and `--json` for
 machine output. `harmos config` prints the resolved policy.
+
+**The commit message** is checked by the second hook, `commit-msg`, which runs
+`harmos message` on the file git hands it: one subject under `message.max_subject`
+characters, a blank line before the body, and nothing matching `message.forbidden`,
+which by default is a trailer naming a model or tool, "generated with", a session link
+and a marker emoji; the policy extends the list. A message that must name a phrase,
+because it changes the list or the rule, carries `harmos: allow message because
+<reason>` in its body on the user's say-so, which covers the phrase patterns and nothing
+else. In stealth the message may not name the tool either. The gate cannot see the
+message, which is why this is a second hook.
 
 **Lines of meaning** are non-blank, non-comment lines, measured from the syntax tree so
 a comment is a comment in every language. Prose has no syntax tree and no formatter, so

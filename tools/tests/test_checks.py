@@ -19,6 +19,7 @@ from harmos import (
     guide,
     lang,
     links,
+    message,
     source,
     stealth,
     survey,
@@ -805,6 +806,7 @@ def test_stealth_puts_everything_under_the_git_directory(tmp_path):
     hidden = root / ".git" / "harmos"
     assert (hidden / "harmos.toml").is_file()
     assert (hidden / "hooks" / "pre-commit").stat().st_mode & 0o111
+    assert (hidden / "hooks" / "commit-msg").stat().st_mode & 0o111
     assert source.git(root, "config", "core.hooksPath").strip() == ".git/harmos/hooks"
     assert source.git(root, "status", "--short") == ""
     cfg = load_policy(root)
@@ -1096,3 +1098,46 @@ def test_a_command_that_exceeds_its_deadline_fails_the_step(tmp_path, capsys):
     (root / "harmos.toml").write_text(f'[commands]\nlint = [{{ run = "{sleep}", deadline = 1 }}]\n')
     assert cli.main(["check", "--path", str(root)]) == 1
     assert "exceeded its deadline of 1 s" in capsys.readouterr().out
+
+
+def test_the_message_check_refuses_a_machine_in_the_history():
+    cfg = config()
+    assert message.run(cfg, "Add the gate\n\nWhy it comes first.\n").ok
+    assert message.run(cfg, "Add the gate\n\nCo-Authored-By: Ana <ana@example.com>\n").ok
+    assert message.run(cfg, "Add the gate\n# a comment git drops\n").ok
+    assert [f.kind for f in message.run(cfg, "x" * 73 + "\n").findings] == ["subject"]
+    assert not message.run(cfg, "Add the gate\nbody without a blank line\n").ok
+    machine = message.run(
+        cfg,
+        "Add the gate\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n"
+        "\U0001f916 Generated with a tool\n",
+    )
+    assert [(f.where, f.kind) for f in machine.findings] == [
+        ("line 3", "machine"),
+        ("line 4", "machine"),
+        ("line 4", "machine"),
+    ]
+    assert not message.run(config(stealth=Path("/x")), "Set up harmos here\n").ok
+
+
+def test_the_message_command_reads_the_file_git_hands_it(tmp_path, capsys):
+    root = gate_from_templates(tmp_path)
+    note = root / ".git" / "COMMIT_EDITMSG"
+    note.write_text("Add the gate\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n")
+    assert cli.main(["message", str(note), "--path", str(root)]) == 1
+    assert "names a machine" in capsys.readouterr().out
+    note.write_text("Add the gate\n")
+    assert cli.main(["message", str(note), "--path", str(root)]) == 0
+
+
+def test_a_message_allowance_covers_the_phrases_and_needs_a_reason():
+    cfg = config()
+    allowed = (
+        "Forbid the generator boilerplate\n\n"
+        "harmos: allow message because the commit names the phrases it forbids\n"
+        'It adds "generated with" to the list.\n'
+    )
+    assert message.run(cfg, allowed).ok
+    bare = message.run(cfg, "Forbid it\n\nharmos: allow message\nGenerated with care.\n")
+    assert [f.kind for f in bare.findings] == ["allowance", "machine"]
+    assert not message.run(config(stealth=Path("/x")), allowed).ok
