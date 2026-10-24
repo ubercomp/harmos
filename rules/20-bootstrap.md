@@ -46,7 +46,7 @@ the baseline to look good is the same lie in the other direction. The procedure 
 ## Stealth
 
 When the tree is not yours to add files to, the gate still goes in first, under the git
-directory instead. `harmos stealth` puts the policy and the hooks there and points
+directory instead. `harmos hide` puts the policy and the hooks there and points
 `core.hooksPath` at them, and the guide and the design go beside them. The tree carries
 nothing, and the `stealth` step fails if it ever names the tool. The cost is that the
 policy is local and unlisted, the guide has no co-change check, and an allowance is an
