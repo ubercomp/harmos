@@ -18,7 +18,7 @@ from collections import Counter
 
 from . import lang
 from .blobs import git, git_search, matches
-from .config import FILENAME, governed
+from .config import FILENAME, governed, template
 from .result import Finding, Result
 
 PURPOSE = (
@@ -53,11 +53,28 @@ def changed_paths(root, staged: bool) -> list[str]:
     return sorted(set(filter(None, listing.split("\0"))))
 
 
-def policy_text(root, staged: bool) -> str:
+def policy_text(cfg, staged: bool) -> str:
+    if cfg.stealth is not None:
+        return (cfg.stealth / FILENAME).read_text()
     if staged:
-        return git_search(root, "show", f":{FILENAME}") or ""
-    path = root / FILENAME
+        return git_search(cfg.root, "show", f":{FILENAME}") or ""
+    path = cfg.root / FILENAME
     return path.read_text() if path.is_file() else ""
+
+
+def drift(cfg, staged: bool) -> list[Finding]:
+    """Each scalar the policy sets to a value other than the installed template's, so a
+    project sees the bundle's default move under it. Lists are the project's own choices
+    and are not compared. Information, never a failure."""
+    own = flatten(tomllib.loads(policy_text(cfg, staged)))
+    shipped = flatten(tomllib.loads(template(FILENAME).decode()))
+    return [
+        Finding(
+            f"{FILENAME}:{key}", f"{own[key]} here, {shipped[key]} in the template", kind="drift"
+        )
+        for key in sorted(own)
+        if key in shipped and not isinstance(own[key], list) and own[key] != shipped[key]
+    ]
 
 
 def grants(path: str, text: str) -> list[lang.Allowance]:
@@ -95,7 +112,7 @@ def run(cfg, staged: bool) -> Result:
     findings = [Finding(where=path, what="governed path changed", kind="tier") for path in touched]
     if FILENAME in touched:
         before = git_search(cfg.root, "show", f"HEAD:{FILENAME}") or ""
-        for key, old, new in changed_values(before, policy_text(cfg.root, staged)):
+        for key, old, new in changed_values(before, policy_text(cfg, staged)):
             findings.append(
                 Finding(where=f"{FILENAME}:{key}", what=f"{old} -> {new}", kind="value")
             )
@@ -111,6 +128,12 @@ def run(cfg, staged: bool) -> Result:
     if grants:
         parts.append(f"{len(grants)} allowance(s) added")
 
+    drifted = drift(cfg, staged)
+    findings += drifted
+    headline = f"AMENDMENT: {', '.join(parts)}" if parts else "no governed file changed"
+    if drifted:
+        headline += f"; {len(drifted)} value(s) differ from the template"
+
     table = [("governed", ", ".join(patterns))]
     if cfg.stealth is not None:
         table.append(("policy", f"{cfg.stealth / FILENAME}, outside the tree and unlisted"))
@@ -119,7 +142,7 @@ def run(cfg, staged: bool) -> Result:
         name="amendments",
         purpose=PURPOSE,
         ok=True,
-        headline=f"AMENDMENT: {', '.join(parts)}" if parts else "no governed file changed",
+        headline=headline,
         findings=findings,
         table=table,
     )

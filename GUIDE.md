@@ -90,8 +90,8 @@ in `budget` and the narration phrases in `exposition`:
 - `tools/harmos/guide.py`, this file's coverage, its order in the declared direction
   against the Python, TypeScript and Rust imports that point back into the repository, and, on the index, whether
   a commit that adds or removes a file touches it
-- `tools/harmos/amendments.py`, changes to the rules, the hook and the policy file,
-  listed for whoever commits
+- `tools/harmos/amendments.py`, changes to the rules, the hooks and the policy file,
+  and the policy's distance from the template, listed for whoever commits
 - `tools/harmos/stealth.py`, that the tree names nothing when the policy is hidden
 
 `tools/harmos/message.py` runs at commit-msg time rather than pre-commit, on the message

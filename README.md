@@ -188,7 +188,7 @@ the run; the analyses after them all run and report together.
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
 | `budget` | counts lines of meaning against 20,000 |
-| `amendments` | lists changes to the rules, the hook, any value in `harmos.toml`, and every allowance added, so the ratifier sees them; never fails |
+| `amendments` | lists changes to the rules, the hooks, any value in `harmos.toml`, every allowance added, and each threshold that differs from the installed template, so the ratifier sees them; never fails |
 
 A command is a string, or a table with `run`, `when` and `deadline`:
 

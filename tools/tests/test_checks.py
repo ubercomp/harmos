@@ -714,6 +714,7 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
         ("rules/x.md", "governed path changed"),
         ("harmos.toml:budget.lines", "20000 -> 25000"),
         ("src.py:1", "allow clones: the fixture mirrors production"),
+        ("harmos.toml:budget.lines", "25000 here, 20000 in the template"),
     ]
     silent = amendments.run(config(root=tmp_path, amendments=[]), True)
     assert [f.where for f in silent.findings] == [
@@ -721,6 +722,7 @@ def test_amendments_govern_the_policy_and_the_hook_by_construction(tmp_path):
         "harmos.toml",
         "harmos.toml:budget.lines",
         "src.py:1",
+        "harmos.toml:budget.lines",
     ]
 
     (tmp_path / "rules" / "untracked.md").write_text("# new rule\n")
@@ -1300,3 +1302,18 @@ def test_naming_a_file_in_passing_is_not_reading_it():
     aside = blob("GUIDE.md", "Start with `src/b.py`; a caller is `src/a.py`.\n")
     result = guide.run(config(), [aside, *code])
     assert result.ok and dict(result.table)["covered"] == "2 / 2"
+
+
+def test_amendments_show_each_threshold_that_differs_from_the_template(tmp_path):
+    blobs.git(tmp_path, "init", "-q")
+    (tmp_path / "harmos.toml").write_text(
+        "[budget]\nlines = 20000\n[clones]\nsimilarity = 0.92\nexempt = ['Makefile']\n"
+        "[guide]\norder = 'any'\n"
+    )
+    result = amendments.run(load_policy(tmp_path), staged=False)
+    assert result.ok
+    assert [(f.where, f.what) for f in result.findings if f.kind == "drift"] == [
+        ("harmos.toml:clones.similarity", "0.92 here, 0.85 in the template"),
+        ("harmos.toml:guide.order", "any here, dependencies-first in the template"),
+    ]
+    assert "2 value(s) differ from the template" in result.headline
