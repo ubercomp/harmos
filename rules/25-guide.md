@@ -42,8 +42,10 @@ Requirements:
 - **Every counted file appears**, or is listed under `guide.exempt` in `harmos.toml`.
   The policy file and the hook are exempt by construction, since the amendments step
   lists them. A file nobody is told to read is a file nobody reviews.
-- **Nothing is read before its dependencies.** The order must be consistent with the
-  import graph.
+- **The order is consistent with the import graph**, dependencies first by default. A
+  module's opening statement is its definition, so the descent from the entry point is
+  a definition before use as well; `guide.order` in the policy declares which, or `any`
+  for the author's own order, and the choice is an amendment the gate lists.
 - **Say how long it takes.** A reader deciding whether to start deserves that.
 - **Point at the tests** as the executable half, and say to prefer them where the
   prose disagrees.
@@ -58,7 +60,7 @@ and together they catch the drift that matters:
 |---|---|
 | resolution | every path it names exists |
 | coverage | every counted file is in the reading order or declared exempt |
-| order | nothing is read before something it imports |
+| order | the declared direction holds against what each file imports |
 | co-change | a commit that adds or removes a file must also touch the guide |
 
 The order check is the strong one, because it is the only one that tests a claim about
