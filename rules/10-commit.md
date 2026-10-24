@@ -58,4 +58,6 @@ tells them nothing, dates the artefact, and displaces the information they neede
 Authorship rests with the person who ratified the commit, which is what ratification
 means.
 
-If a tool adds such a trailer by default, remove it before proposing the commit.
+If a tool adds such a trailer by default, remove it before proposing the commit. The
+`commit-msg` hook refuses it, and a subject over 72 characters, by running
+`harmos message` on the message git hands it.

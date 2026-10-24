@@ -44,7 +44,7 @@ rule file loaded every session, so it stays under a page.
 
 ## The gate
 
-- The commit gate goes in before any feature code: `.git-hooks/pre-commit`,
+- The commit gate goes in before any feature code: `.git-hooks/` with its two hooks,
   `harmos.toml`, `core.hooksPath` set.
 - A failing check is not advice. Fix the cause, never the threshold. Never widen
   `exclude`, split files, or move code to dodge a count.
