@@ -176,7 +176,7 @@ def outermost(root, wanted):
 
 
 RUST_TEST_ATTRIBUTE = re.compile(
-    rb"#!?\[\s*(policy\s*\(\s*test\s*\)|test\b|\w+::test\b|rstest\b|bench\b)"
+    rb"#!?\[\s*(cfg\s*\(\s*test\s*\)|test\b|\w+::test\b|rstest\b|bench\b)"
 )
 SCRIPT_TEST_CALLS = frozenset({"describe", "it", "test", "suite", "bench"})
 PYTHON_RUNNERS = (b"unittest.main(", b"doctest.testmod(", b"pytest.main(")
@@ -273,7 +273,7 @@ def _python_tests(root) -> list[tuple[int, int]]:
 def inline_tests(tree, language: str) -> list[tuple[int, int]]:
     """Byte ranges that are test code wherever they sit in a source file.
 
-    Rust: a `#[policy(test)]` or `#[test]` item, or a file under `#![policy(test)]`. Zig: a
+    Rust: a `#[cfg(test)]` or `#[test]` item, or a file under `#![cfg(test)]`. Zig: a
     `test` block. TypeScript and JavaScript: a `describe`, `it`, `test`, `suite` or
     `bench` call at statement level, and an `if (import.meta.vitest)` block. Python: a
     function named `test_...`, a class named `Test...` or deriving from `TestCase`, a

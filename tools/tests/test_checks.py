@@ -752,7 +752,7 @@ def test_amendments_read_a_binary_change_without_failing(tmp_path):
 
 INLINE_TESTS = {
     "a.rs": (
-        "fn a() {}\n#[policy(test)]\nmod tests {\n    use super::*;\n    #[test]\n"
+        "fn a() {}\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n"
         "    fn t() {}\n}\n#[test]\n#[should_panic]\nfn lone() {}\n",
         1,
         9,
@@ -1589,6 +1589,19 @@ def test_dead_sees_a_macro_used_inside_another_macro_and_under_an_ifdef():
     assert "DUP2" in result.findings[0].what
 
 
+CFG_TEST = (
+    "pub fn checksum(b: &[u8]) -> u16 { b.len() as u16 }\n\n"
+    "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n"
+    '    fn sums() { assert_eq!(checksum(b"ab"), 2); }\n}\n'
+)
+
+
+def test_a_cfg_test_module_is_an_inline_test():
+    tree = blob("x/lib.rs", CFG_TEST).tree
+    spans = lang.inline_tests(tree, "rust")
+    assert any(first <= CFG_TEST.index("mod tests") < last for first, last in spans)
+
+
 def test_dead_does_not_name_an_inline_test_module_and_does_not_count_its_reads():
     policy = policy_with()
     code = [
@@ -1596,7 +1609,7 @@ def test_dead_does_not_name_an_inline_test_module_and_does_not_count_its_reads()
             "x/lib.rs",
             "pub fn checksum(b: &[u8]) -> u16 { b.len() as u16 }\n\n"
             "fn only_tests_use_me() {}\n\n"
-            "#[policy(test)]\nmod tests {\n    use super::*;\n"
+            "#[cfg(test)]\nmod tests {\n    use super::*;\n"
             "    #[test]\n    fn sums() { only_tests_use_me(); "
             'assert_eq!(checksum(b"ab"), 2); }\n}\n',
             policy,
