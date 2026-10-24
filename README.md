@@ -337,13 +337,9 @@ Once per clone, because the setting is not versioned:
 git config core.hooksPath .git-hooks
 ```
 
-Then:
-
-```sh
-uv run --project tools pytest -q
-uv run --project tools ruff check harmos tests
-harmos check
-```
+Then `harmos check`, from any directory in the clone. The formatter, linter and tests
+are the `[commands]` in `harmos.toml`, and `harmos format`, `harmos lint` and
+`harmos test` run each step alone.
 
 The bundle is subject to its own rules. `harmos check` runs over this repository
 exactly as it runs over any project, and the generated regions in this

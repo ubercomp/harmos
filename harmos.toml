@@ -20,9 +20,9 @@ min_prose_lines = 3
 include = ["."]
 
 [commands]
-format = ["uv run --project tools ruff format tools"]
-lint = ["uv run --project tools ruff check tools"]
-test = ["uv run --project tools pytest -q"]
+format = ["uv run --directory tools ruff format harmos tests"]
+lint = ["uv run --directory tools ruff check harmos tests"]
+test = ["uv run --directory tools pytest -q"]
 
 [guide]
 file = "GUIDE.md"
