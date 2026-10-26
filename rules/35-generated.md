@@ -23,7 +23,8 @@ concept is missing. Here the missing concept is the generator.
 - **The check runs before the commit and does not write.** `harmos check` compares what
   the generator would produce against what is on disk and fails on drift.
   `harmos generate --write` is the fix. A gate that silently rewrites your tree is a gate
-  you cannot reason about.
+  you cannot reason about. The formatter the policy declares is the one step that
+  writes, and the format step names every file it changed, staged or not.
 
 ## What this covers
 

@@ -645,6 +645,25 @@ def test_format_step_judges_the_index_not_the_working_tree(tmp_path):
     assert commands.run(policy, "format", staged=False).ok
 
 
+FORMATTER_ALL = (
+    f"{sys.executable} -c \"import pathlib; [p.write_text(p.read_text().replace('x=1', 'x = 1')) "
+    "for p in pathlib.Path('.').glob('*.py')]\""
+)
+
+
+def test_the_format_step_names_what_it_rewrote_outside_the_index(tmp_path):
+    blobs.git(tmp_path, "init", "-q")
+    policy = policy_with(root=tmp_path, commands={"format": [Command(FORMATTER_ALL)]})
+    (tmp_path / "a.py").write_text("x = 1\n")
+    blobs.git(tmp_path, "add", "a.py")
+    (tmp_path / "b.py").write_text("x=1\n")
+    result = commands.run(policy, "format", staged=True)
+    assert result.ok
+    assert ("b.py", "reformatted, not staged") in result.table
+    assert (tmp_path / "b.py").read_text() == "x = 1\n"
+    assert commands.run(policy, "format", staged=True).table == []
+
+
 TABLE = (
     "| weak, and common | strong, and available |\n"
     "|---|---|\n"

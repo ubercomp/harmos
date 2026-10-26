@@ -5,7 +5,9 @@ measured path matches its condition, or always when it has none, and it has a de
 because a gate that can hang is a gate nobody runs. The format step judges the commit
 being made: after the formatter runs, every staged path must match its index blob.
 That catches a staged file the formatter changed and a file whose working copy differs
-from what is staged, since neither is a commit that was reviewed.
+from what is staged, since neither is a commit that was reviewed. A file the formatter
+changed outside the index is named in the table, so the gate never rewrites the tree in
+silence.
 """
 
 from __future__ import annotations
@@ -57,7 +59,9 @@ def run(policy, step: str, staged: bool) -> Result | None:
         return None
 
     paths = sorted(staged_paths(policy.root)) if staged else worktree_paths(policy.root)
+    everything = worktree_paths(policy.root) if staged else paths
     expected = reference(policy.root, paths, staged) if step == "format" else {}
+    before = digests(policy.root, everything) if step == "format" and staged else {}
 
     failures: list[Finding] = []
     skipped: list[tuple[str, str]] = []
@@ -81,12 +85,18 @@ def run(policy, step: str, staged: bool) -> Result | None:
             )
             break
 
+    rows = list(skipped)
     if step == "format" and not failures:
-        actual = digests(policy.root, paths)
+        actual = digests(policy.root, everything)
         what = "differs from the index after formatting" if staged else "reformatted"
         for path in paths:
             if expected.get(path) != actual.get(path):
                 failures.append(Finding(where=path, what=what, kind="re-stage"))
+        rows += [
+            (path, "reformatted, not staged")
+            for path in everything
+            if path not in paths and before.get(path) != actual.get(path)
+        ]
 
     passed = f"{ran} command(s) passed" + (f", {len(skipped)} skipped" if skipped else "")
     return judged(
@@ -98,5 +108,5 @@ def run(policy, step: str, staged: bool) -> Result | None:
         "git add the reformatted files and commit again"
         if step == "format"
         else "fix the cause, then run harmos check again",
-        table=skipped,
+        table=rows,
     )

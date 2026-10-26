@@ -183,7 +183,7 @@ the run; the analyses after them all run and report together.
 
 | step | what it does |
 |---|---|
-| `format` | runs the formatters; fails if a staged file differs from the index afterwards, so you re-stage |
+| `format` | runs the formatters; fails if a staged file differs from the index afterwards, so you re-stage, and names any other file the formatter rewrote |
 | `lint` | runs the linters |
 | `test` | runs the tests |
 | `stealth` | in stealth only: fails if any file in the tree names the tool |
