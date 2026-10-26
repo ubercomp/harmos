@@ -33,7 +33,10 @@ COLUMN = "essential or derived"
 
 
 def scripts(path: str, text: str) -> set[str]:
-    """The console scripts a manifest declares, so a change to the set is visible."""
+    """The console scripts a manifest declares, so a change to the set is visible; a
+    manifest absent from one side of the change declares none there."""
+    if not text:
+        return set()
     name = path.rsplit("/", 1)[-1]
     if name == "pyproject.toml":
         return set(tomllib.loads(text).get("project", {}).get("scripts", {}))

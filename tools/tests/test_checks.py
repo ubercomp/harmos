@@ -1452,6 +1452,13 @@ def test_a_landed_concept_script_or_decision_obliges_a_readme_touch(tmp_path):
     assert description.run(policy, [], staged=False).ok
 
 
+def test_a_deleted_manifest_declares_no_scripts():
+    assert description.scripts("x/package.json", "") == set()
+    assert description.scripts("x/pyproject.toml", "") == set()
+    assert description.scripts("x/Cargo.toml", "") == set()
+    assert description.scripts("x/package.json", '{"name": "x", "bin": {"x": "cli.js"}}') == {"x"}
+
+
 def test_vocabulary_names_one_word_bound_to_two_kinds_of_thing():
     policy = policy_with()
     code = [
