@@ -1,7 +1,7 @@
 [project]
 name = "harmos"
 version = "0.1.0"
-description = "Commit-time checks for lines of meaning, comments, and duplicated structure"
+description = "Commit-time checks that a system stays small enough to hold whole"
 requires-python = ">=3.11"
 dependencies = [
     "tree-sitter>=0.23",

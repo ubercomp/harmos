@@ -282,7 +282,7 @@ ordinary English, a plain "now" or "new", are left to review. A document that qu
 phrases carries `harmos: allow exposition because <reason>` in an HTML comment, which
 the prose measure does not count.
 
-One tree-sitter grammar pack serves all three checks across about 45 languages,
+One tree-sitter grammar pack serves every check that reads structure, across about 45 languages,
 including Move and Solidity, so adding a language is a one-line change in
 `tools/harmos/lang.py`.
 

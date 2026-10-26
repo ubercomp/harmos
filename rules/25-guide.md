@@ -53,7 +53,7 @@ Requirements:
 ## What can be guaranteed, and what cannot
 
 Whether the guide's prose is *true* is not mechanically checkable, and pretending
-otherwise would be the wrong kind of confidence. Four weaker properties are checkable
+otherwise would be the wrong kind of confidence. Five weaker properties are checkable
 and together they catch the drift that matters:
 
 | property | how |
