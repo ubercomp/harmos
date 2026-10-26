@@ -5,9 +5,6 @@ summary: before adding any abstraction
 ---
 # Layer check
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 Two questions, both answered before the layer exists. A layer can be sound and
 unnecessary, which is most frameworks, or necessary and unsound, which is most escape
 hatches. See `rules/40-virtualization.md` and `rules/45-layer-order.md`.

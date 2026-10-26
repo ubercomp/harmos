@@ -3,7 +3,7 @@ lines = 20000
 optimization_lines = 2000
 
 [caps]
-"rules/00-core.md" = 116
+"rules/00-core.md" = 84
 
 [comments]
 max_ratio = 0.08

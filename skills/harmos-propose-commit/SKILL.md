@@ -5,9 +5,6 @@ summary: a unit of work is done
 ---
 # Propose a commit
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 The checks run before the commit, not after, and the user ratifies by committing. See
 `rules/10-commit.md` and `rules/05-constitution.md`.
 

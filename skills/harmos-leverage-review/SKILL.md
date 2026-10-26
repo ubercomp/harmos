@@ -5,9 +5,6 @@ summary: a problem keeps coming back
 ---
 # Leverage review
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 People inside a system usually sense where the leverage is and then push it the wrong
 way. This skill is the check against that. It applies to code, to a process, to a
 team, and to the agent's own workflow. See `rules/70-feedback.md`.

@@ -5,9 +5,6 @@ summary: writing or fixing docs/DESIGN.md
 ---
 # Describe
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 The description is maintained first and the code follows. It must be smaller than the
 system and say what the system guarantees, not how it is spelled. See
 `rules/50-late-binding.md`.

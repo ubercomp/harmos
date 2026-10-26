@@ -5,9 +5,6 @@ summary: clones reported, or over budget
 ---
 # Shrink
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 Hitting the budget is the signal to redesign. Raising the number is the last resort
 and needs a commit that says what was tried. See `rules/30-budget.md`.
 

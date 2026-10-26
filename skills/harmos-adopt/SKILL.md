@@ -5,9 +5,6 @@ summary: an existing system, built without the gate
 ---
 # Adopt
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 An existing system is adopted in the order a new one is built, with one difference:
 the gate goes in at the system's current size and ratchets down, because a gate the
 system cannot pass is a gate nobody runs. See `rules/20-bootstrap.md`. Nothing is

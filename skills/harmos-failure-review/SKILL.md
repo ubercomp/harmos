@@ -5,9 +5,6 @@ summary: before shipping, or after an incident
 ---
 # Failure review
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 The question is not whether the code is correct. It is how the system behaves when it
 is not, given that eliminating all error in a large system is unsolved. See
 `rules/60-supervision.md`.

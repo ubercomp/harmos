@@ -5,9 +5,6 @@ summary: right after the stack is chosen
 ---
 # Bootstrap
 
-Rule files referenced below are in this bundle under `rules/`. `harmos where` prints
-the bundle root if you need an absolute path.
-
 The gate goes in before the code. A project without an enforced commit loop accretes
 from day one, and nothing added later recovers the lines already written without it.
 See `rules/20-bootstrap.md`. A repository that already holds code is `harmos-adopt`'s
