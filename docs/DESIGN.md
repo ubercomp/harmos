@@ -27,7 +27,7 @@ prose is true; the checks settle what a machine can settle and say so.
 | skill | a procedure an agent runs when its situation arises, one `SKILL.md` with frontmatter |
 | adapter | the one part that knows about a particular agent, under `adapters/` |
 | policy | a project's `harmos.toml`: thresholds, caps on single files, which paths count as what, the commands to run and the allowances; its defaults are the template shipped in the package, and it lives under the git directory when the tree must not carry it, which is stealth |
-| blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index; the kind is code, test, doc, generated, optimization or data, decided from the policy, with test lines inside a code file found from the tree and data read but not parsed |
+| blob | a file as the checks see it: path, bytes, kind and syntax tree, read once from the working tree or the index; the kind is code, test, doc, generated, optimization or data, decided from the policy, or data for a file over 2 MB or holding a NUL byte, with test lines inside a code file found from the tree and data read but not parsed |
 | check | a pure function from the policy and the blobs, or the staged diff from git, to a result; the survey is the check that measures without judging |
 | command | a declared formatter, linter or test runner: a shell line, the path patterns a measured file must match for it to run, and the seconds it may take |
 | gate | the two hooks: `harmos check` running the steps in order on the index at pre-commit, and `harmos message` on the message git hands it at commit-msg; a step is a check or a command |

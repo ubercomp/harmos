@@ -243,7 +243,9 @@ or a heading counting at least one; where the author pressed return does not cha
 count. Tests, generated code and data are shown and do not consume the budget;
 documentation is inside it. Data is what nobody here wrote by hand, measurements,
 fixtures, lock files and vendored code, declared under `paths.data`: it is read, so a
-link into it resolves and its size is shown, and nothing looks inside it. A test is a file the policy's patterns name,
+link into it resolves and its size is shown, and nothing looks inside it. A file over
+2 MB or holding a NUL byte is data whatever the policy says, and the budget table names
+it. A test is a file the policy's patterns name,
 or test code found from the tree wherever it sits: a Rust `#[cfg(test)]` module or
 `#[test]` function, a Zig `test` block, a `describe`, `it` or `test` call or an
 `import.meta.vitest` block in TypeScript, and in Python a `test_` function, a `Test`

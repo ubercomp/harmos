@@ -4,7 +4,9 @@ Read either from the working tree or from the git index. The index is what a
 pre-commit check must measure, because that is the commit being made. A Blob is
 classified and parsed once here, and every check downstream reads the kind and the
 tree rather than deciding them again. Data is classified and read but not parsed, since
-no check looks inside it and parsing a measurement file would cost seconds for nothing.
+no check looks inside it and parsing a measurement file would cost seconds for nothing;
+a file over 2 MB or holding a NUL byte is data whatever the policy says, and the budget
+names it, so nothing leaves the count unseen.
 
 Every path list in the policy uses one pattern language: a bare name matches at any
 depth, a pattern with a slash or a wildcard is matched against the whole path, and a
@@ -117,8 +119,8 @@ def kind(path: str, policy) -> Kind:
 
 def blob(path: str, data: bytes, policy) -> Blob:
     what = kind(path, policy)
-    if what is Kind.DATA:
-        return Blob(path, data, what, lang.language_of(path), None)
+    if what is Kind.DATA or len(data) > MAX_BYTES or BINARY in data[:4096]:
+        return Blob(path, data, Kind.DATA, lang.language_of(path), None)
     tree, language = lang.parse(path, data)
     return Blob(path, data, what, language, tree)
 
@@ -134,10 +136,7 @@ def worktree_paths(root: Path) -> list[str]:
 
 def worktree(root: Path) -> Iterator[tuple[str, bytes]]:
     for path in worktree_paths(root):
-        full = root / path
-        if full.stat().st_size > MAX_BYTES:
-            continue
-        yield path, full.read_bytes()
+        yield path, (root / path).read_bytes()
 
 
 def index_entries(root: Path) -> list[tuple[str, str]]:
@@ -183,8 +182,7 @@ def index(root: Path) -> Iterator[tuple[str, bytes]]:
             size = int(header[2])
             data = process.stdout.read(size)
             process.stdout.read(1)
-            if size <= MAX_BYTES:
-                yield path, data
+            yield path, data
     finally:
         process.stdin.close()
         process.stdout.close()
@@ -235,8 +233,6 @@ def collect(root: Path, policy, staged: bool) -> list[Blob]:
     out = []
     for path, data in files:
         if matches(path, policy.exclude) or not included(path, policy.include):
-            continue
-        if BINARY in data[:4096]:
             continue
         out.append(blob(path, data, policy))
     return [*out, *hidden_documents(policy)]

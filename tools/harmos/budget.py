@@ -161,6 +161,11 @@ def run(policy, blobs: list[Blob]) -> Result:
         table.append(("--- generated (uncounted)", str(generated)))
     if data:
         table.append(("--- data (uncounted)", str(data)))
+    implicit = [b.path for b in blobs if b.kind is Kind.DATA and not matches(b.path, policy.data)]
+    if implicit:
+        more = f", +{len(implicit) - 4} more" if len(implicit) > 4 else ""
+        shown = f"{len(implicit)} file(s): {', '.join(implicit[:4])}{more}"
+        table.append(("--- data by size or bytes (uncounted)", shown))
 
     findings = over
     limits = (

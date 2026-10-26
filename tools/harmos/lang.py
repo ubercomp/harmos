@@ -90,8 +90,12 @@ DEFINITION_TYPES = frozenset(
         "module",
         "object_type",
         "struct_item",
+        "struct_specifier",
         "trait_item",
         "type_alias_declaration",
+        "type_definition",
+        "union_specifier",
+        "enum_specifier",
     }
 )
 
@@ -312,6 +316,8 @@ LITERALS = frozenset(
         "object",
         "integer_literal",
         "float_literal",
+        "number_literal",
+        "char_literal",
         "string_literal",
         "boolean_literal",
         "array_expression",
@@ -371,6 +377,56 @@ def definitions(tree) -> list:
     ]
 
 
+DECLARATORS = frozenset(
+    {
+        "init_declarator",
+        "function_declarator",
+        "array_declarator",
+        "pointer_declarator",
+        "parenthesized_declarator",
+    }
+)
+NAMES = frozenset({"identifier", "type_identifier"})
+
+
+def _declared(item):
+    """(name, value, kind) for each declarator of a C declaration, definition or typedef,
+    found by descending the declarator chain. A chain through a function declarator is
+    a function whether or not a body follows, so a prototype and its definition are one
+    kind."""
+    for declarator in item.children_by_field_name("declarator"):
+        node, value, function = declarator, None, item.type == "function_definition"
+        while node is not None and node.type in DECLARATORS:
+            function = function or node.type == "function_declarator"
+            value = value or node.child_by_field_name("value")
+            node = node.child_by_field_name("declarator") or next(
+                (c for c in node.children if c.is_named), None
+            )
+        if node is None or node.type not in NAMES:
+            continue
+        if function:
+            yield node, value, "function_definition"
+        else:
+            yield node, value, "value" if item.type == "declaration" else item.type
+
+
+def _bound(item):
+    """(name, value, kind) for each name a module-level item binds, by its name field, by
+    the left side of an assignment, or down a C declarator chain."""
+    name = item.child_by_field_name("name")
+    if name is None and item.type in ASSIGNMENTS:
+        name = item.child_by_field_name("left")
+    if name is None and item.child_by_field_name("declarator") is not None:
+        yield from _declared(item)
+        return
+    if name is None or name.type not in NAMES:
+        return
+    value = item.child_by_field_name("value") or item.child_by_field_name("right")
+    while value is not None and value.type == "parenthesized_expression":
+        value = next((c for c in value.children if c.is_named), None)
+    yield name, value, "value" if item.type in ASSIGNMENTS else item.type
+
+
 def bindings(tree) -> list[Binding]:
     """Every name bound at module level, through the wrappers a grammar puts around a
     definition. A value bound to a literal records the literal's kind; a value bound to
@@ -378,30 +434,22 @@ def bindings(tree) -> list[Binding]:
     out = []
     for top in tree.root_node.children:
         for item in _unwrapped(top):
-            name = item.child_by_field_name("name")
-            if name is None and item.type in ASSIGNMENTS:
-                name = item.child_by_field_name("left")
-            if name is None or name.type != "identifier":
-                continue
-            value = item.child_by_field_name("value") or item.child_by_field_name("right")
-            while value is not None and value.type == "parenthesized_expression":
-                value = next((c for c in value.children if c.is_named), None)
-            kind = "value" if item.type in ASSIGNMENTS else item.type
-            literal = (
-                value.type
-                if kind == "value" and value is not None and value.type in LITERALS
-                else ""
-            )
-            out.append(
-                Binding(
-                    name.text.decode(),
-                    kind,
-                    literal,
-                    item.start_point[0] + 1,
-                    item.start_byte,
-                    item.end_byte,
+            for name, value, kind in _bound(item):
+                literal = (
+                    value.type
+                    if kind == "value" and value is not None and value.type in LITERALS
+                    else ""
                 )
-            )
+                out.append(
+                    Binding(
+                        name.text.decode(),
+                        kind,
+                        literal,
+                        item.start_point[0] + 1,
+                        item.start_byte,
+                        item.end_byte,
+                    )
+                )
     return out
 
 

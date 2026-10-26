@@ -7,7 +7,8 @@ under `dead.roots`, and every name mentioned outside any definition, and follows
 names each reached definition mentions inside its own span, so a dead definition keeps
 nothing alive. An inline test is neither a reader nor a thing to be read. A C macro's
 body is one opaque token to the grammar and is read for the names it uses. A function
-reached only through a registry or a decorator carries an allowance.
+reached only through a registry or a decorator carries an allowance, and a C prototype
+beside its definition is named once.
 """
 
 from __future__ import annotations
@@ -102,10 +103,12 @@ def run(policy, blobs: list[Blob]) -> Result:
                 reached.add(used)
                 frontier.append(used)
 
+    named: set[tuple[str, str]] = set()
     for blob, binding in sites:
         name = binding.name
-        if name in reached or DUNDER.match(name):
+        if name in reached or DUNDER.match(name) or (blob.path, name) in named:
             continue
+        named.add((blob.path, name))
         if any(first <= binding.line <= last for first, last in ranges.get(blob.path, [])):
             continue
         what = f"{binding.kind} {name} is defined and nothing in the code reaches it"

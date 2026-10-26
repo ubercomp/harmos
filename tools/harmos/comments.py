@@ -51,10 +51,13 @@ KEEP_WHY = re.compile(
     re.IGNORECASE,
 )
 
-HISTORY = re.compile(
+NARRATED = re.compile(
     rf"\b({NARRATION}|as mentioned|earlier (?:version|commit)|this was|we (?:now|used)|"
-    r"(?:changed|moved|renamed|replaced|refactor(?:ed)?|updated|fixed)\s+(?:from|to|in|the)|"
     r"old (?:version|code|way|impl)|last time|leftover)\b",
+    re.IGNORECASE,
+)
+REWORKED = re.compile(
+    r"\b(?:changed|moved|renamed|replaced|refactor(?:ed)?|updated|fixed)\s+(?:from|to|in|the)\b",
     re.IGNORECASE,
 )
 
@@ -133,7 +136,7 @@ def classify(text: str, following: str, language: str) -> str | None:
     if KEEP_PRAGMA.search(body):
         return None
 
-    if HISTORY.search(body):
+    if NARRATED.search(body):
         return "history"
 
     if TODO.search(body) and not TODO_REF.search(body):
@@ -141,6 +144,9 @@ def classify(text: str, following: str, language: str) -> str | None:
 
     if KEEP_WHY.search(body):
         return None
+
+    if REWORKED.search(body):
+        return "history"
 
     if DECORATION.search(lines[0]) or LABEL.match(body):
         return "label"

@@ -1667,6 +1667,68 @@ def test_an_if_condition_is_not_a_binding():
     assert [n for n, _ in found].count("F_SIZE") == 1
 
 
+C_SOURCE = (
+    "int width = 4;\n"
+    "int helper(int);\n"
+    "int helper(int x) { return x; }\n"
+    "typedef unsigned int u32;\n"
+    "struct point { int x; };\n"
+    "static int lonely(int);\n"
+    "static int lonely(int y) { return y; }\n"
+    "int main(void) { return width + helper(1); }\n"
+)
+
+
+def test_c_declarations_are_bindings_and_a_prototype_is_its_function():
+    found = [(b.name, b.kind) for b in lang.bindings(blob("x/a.c", C_SOURCE).tree)]
+    assert found == [
+        ("width", "value"),
+        ("helper", "function_definition"),
+        ("helper", "function_definition"),
+        ("u32", "type_definition"),
+        ("point", "struct_specifier"),
+        ("lonely", "function_definition"),
+        ("lonely", "function_definition"),
+        ("main", "function_definition"),
+    ]
+    cfg = policy_with()
+    result = dead.run(cfg, [blob("x/a.c", C_SOURCE, cfg)])
+    assert [f.where for f in result.findings] == ["x/a.c:4", "x/a.c:5", "x/a.c:6"]
+    assert "lonely" in result.findings[2].what
+    header = blob("x/a.h", "int helper(int);\n", cfg)
+    assert vocabulary.run(cfg, [header, blob("x/a.c", C_SOURCE, cfg)]).ok
+
+
+def test_a_reason_outweighs_an_ambiguous_verb_but_not_narration():
+    assert (
+        comments.classify("# updated in place because the protocol wants one writer", "x", "python")
+        is None
+    )
+    assert (
+        comments.classify("# moved to the end so that the index is written last", "x", "python")
+        is None
+    )
+    assert comments.classify("# moved to the end", "x", "python") == "history"
+    assert (
+        comments.classify("# we moved it because the index must be last", "x", "python")
+        == "history"
+    )
+
+
+def test_a_binary_or_oversized_file_is_data_the_budget_names():
+    cfg = policy_with()
+    binary = blob("assets/logo.png", "\x89PNG\x00\x00rest", cfg)
+    huge = blob("src/table.py", "x = 1\n" * 400_000, cfg)
+    assert binary.kind is Kind.DATA and binary.tree is None
+    assert huge.kind is Kind.DATA and huge.tree is None
+    rows = dict(budget.run(cfg, [binary, huge, blob("src/a.py", "y = 2\n", cfg)]).table)
+    assert rows["--- meaning"].startswith("1 /")
+    assert rows["--- data by size or bytes (uncounted)"].startswith("2 file(s): ")
+    declared = policy_with(data=["assets"])
+    rows = dict(budget.run(declared, [blob("assets/logo.png", "\x00", declared)]).table)
+    assert "--- data by size or bytes (uncounted)" not in rows
+
+
 def test_vocabulary_accepts_a_macro_tested_by_an_if():
     policy = policy_with()
     assert vocabulary.run(policy, [blob("x/a.c", CONDITIONAL, policy)]).ok
