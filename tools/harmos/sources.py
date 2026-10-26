@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .blobs import Blob, Kind
 from .policy import SOURCES
-from .result import Finding, Result, passing
+from .result import Finding, Result, judged, passing
 
 PURPOSE = (
     "a citation that points at one machine's filesystem cannot be checked by anyone "
@@ -111,13 +111,14 @@ def run(policy, blobs: list[Blob], download: bool = False) -> Result:
         if state in {"mismatch", "manual", "missing"}:
             findings.append(Finding(where=source.id, what=detail, kind=state))
 
-    ok = counts["mismatch"] == 0
-    return Result(
-        name="sources",
-        purpose=PURPOSE,
-        ok=ok,
-        headline=f"{counts['ok']} verified, {len(findings)} need attention",
-        findings=findings,
+    summary = f"{counts['ok']} verified, {len(findings)} need attention"
+    return judged(
+        "sources",
+        PURPOSE,
+        findings,
+        summary,
+        summary,
+        "run `harmos sources --fetch` to download what is missing",
         table=[(state, str(count)) for state, count in counts.items() if count],
-        advice="run `harmos sources --fetch` to download what is missing",
+        within=counts["mismatch"] == 0,
     )

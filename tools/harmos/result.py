@@ -45,17 +45,18 @@ def passing(name: str, purpose: str, headline: str) -> Result:
     return Result(name=name, purpose=purpose, ok=True, headline=headline)
 
 
-def judged(
-    name: str, purpose: str, findings: list[Finding], found: str, clean: str, advice: str
-) -> Result:
-    """A step judged by its findings: it fails when there are any, and its headline says
+def judged(name, purpose, findings, found, clean, advice="", table=(), within=None) -> Result:
+    """A step judged by what it found: it fails on any finding, or, when `within` says
+    whether its measures are under their limits, on that instead; its headline says
     which way it went."""
+    ok = (not findings) if within is None else within
     return Result(
         name=name,
         purpose=purpose,
-        ok=not findings,
-        headline=found if findings else clean,
+        ok=ok,
+        headline=clean if ok else found,
         findings=findings,
+        table=list(table),
         advice=advice,
     )
 

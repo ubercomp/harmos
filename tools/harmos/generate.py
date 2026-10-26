@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatch
 
 from .blobs import Blob
-from .result import Finding, Result, passing
+from .result import Finding, Result, judged, passing
 
 PURPOSE = (
     "repeated content that is retyped drifts, and keeping it in step by hand makes "
@@ -154,28 +154,24 @@ def run(policy, blobs: list[Blob]) -> Result:
     try:
         plans = proposed(policy, blobs)
     except SpecError as exc:
-        return Result(
-            name="generate",
-            purpose=PURPOSE,
-            ok=False,
-            headline="a generate spec is wrong",
-            findings=[Finding(where="harmos.toml", what=str(exc), kind="spec")],
-            advice="fix the spec or the source file it names",
+        return judged(
+            "generate",
+            PURPOSE,
+            [Finding(where="harmos.toml", what=str(exc), kind="spec")],
+            "a generate spec is wrong",
+            "",
+            "fix the spec or the source file it names",
         )
 
     drifted = [path for path, (before, after) in plans.items() if before != after]
-    return Result(
-        name="generate",
-        purpose=PURPOSE,
-        ok=not drifted,
-        headline=(
-            f"{len(plans)} file(s) match their sources"
-            if not drifted
-            else f"{len(drifted)} file(s) out of date"
-        ),
-        findings=[Finding(where=path, what="generated region is stale") for path in drifted],
+    return judged(
+        "generate",
+        PURPOSE,
+        [Finding(where=path, what="generated region is stale") for path in drifted],
+        f"{len(drifted)} file(s) out of date",
+        f"{len(plans)} file(s) match their sources",
+        "run `harmos generate`, then stage the result",
         table=[("specs", str(len(policy.generate)))],
-        advice="run `harmos generate`, then stage the result",
     )
 
 

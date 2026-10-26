@@ -23,7 +23,7 @@ from collections import defaultdict
 from . import lang
 from .blobs import Blob, Kind, directory, git, matches, name_status
 from .policy import ANY, DEPENDENCIES_FIRST, DEPENDENTS_FIRST, governed
-from .result import Finding, Result, passing
+from .result import Finding, Result, judged, passing
 
 PURPOSE = (
     "a system with no stated reading order is understood by whoever has already read "
@@ -261,19 +261,13 @@ def run(policy, blobs: list[Blob], staged: bool = False) -> Result:
     if guide is None and not inside:
         return passing("guide", PURPOSE, "no counted file, so no reading order is due")
     if guide is None:
-        return Result(
-            name="guide",
-            purpose=PURPOSE,
-            ok=False,
-            headline=f"{policy.guide} is missing",
-            findings=[
-                Finding(
-                    where=policy.guide,
-                    what="no reading order for this system",
-                    kind="missing",
-                )
-            ],
-            advice="write it: what to read first, in what order, and what each part guarantees",
+        return judged(
+            "guide",
+            PURPOSE,
+            [Finding(where=policy.guide, what="no reading order for this system", kind="missing")],
+            f"{policy.guide} is missing",
+            "",
+            "write it: what to read first, in what order, and what each part guarantees",
         )
 
     text = guide.data.decode("utf-8", "replace")
@@ -326,20 +320,13 @@ def run(policy, blobs: list[Blob], staged: bool = False) -> Result:
                 )
             )
 
-    kinds = {finding.kind for finding in findings}
-    return Result(
-        name="guide",
-        purpose=PURPOSE,
-        ok=not findings,
-        headline=(
-            f"{len(position)} file(s) in order, all covered"
-            if not findings
-            else ", ".join(sorted(kinds))
-        ),
-        findings=findings,
+    return judged(
+        "guide",
+        PURPOSE,
+        findings,
+        ", ".join(sorted({finding.kind for finding in findings})),
+        f"{len(position)} file(s) in order, all covered",
+        "add the file to the reading order, move it to where the declared direction "
+        "puts it, or list it under guide.exempt with a reason in the commit message",
         table=[("covered", f"{len(position)} / {len(inside)}")],
-        advice=(
-            "add the file to the reading order, move it to where the declared direction "
-            "puts it, or list it under guide.exempt with a reason in the commit message"
-        ),
     )

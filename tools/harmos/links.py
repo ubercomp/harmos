@@ -16,7 +16,7 @@ from fnmatch import fnmatch
 
 from .blobs import Blob, Kind
 from .policy import SOURCES
-from .result import Finding, Result, passing
+from .result import Finding, Result, judged, passing
 
 PURPOSE = (
     "a path written in prose is a claim that the file exists, and a rename that "
@@ -96,16 +96,12 @@ def run(policy, blobs: list[Blob]) -> Result:
                     )
                 )
 
-    return Result(
-        name="links",
-        purpose=PURPOSE,
-        ok=not findings,
-        headline=(
-            f"{checked} reference(s) resolve"
-            if not findings
-            else f"{len(findings)} reference(s) point nowhere"
-        ),
-        findings=findings,
+    return judged(
+        "links",
+        PURPOSE,
+        findings,
+        f"{len(findings)} reference(s) point nowhere",
+        f"{checked} reference(s) resolve",
+        "fix the reference, or rename the file back, or add the missing file",
         table=[("patterns", ", ".join(policy.must_resolve))],
-        advice="fix the reference, or rename the file back, or add the missing file",
     )

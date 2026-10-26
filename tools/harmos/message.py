@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 
 from . import lang
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "a commit message is read years later by someone deciding what a change was for, "
@@ -72,14 +72,12 @@ def run(policy, text: str) -> Result:
         if policy.stealth is not None and TRACE.search(line):
             findings.append(Finding(f"line {number}", "names the tool", kind="trace"))
 
-    return Result(
-        name="message",
-        purpose=PURPOSE,
-        ok=not findings,
-        headline="the message is for the reader" if not findings else f"{len(findings)} finding(s)",
-        findings=findings,
-        advice=(
-            "state what changed and why, in the imperative, under the subject limit, with a "
-            "blank line before the body and no trailer, phrase or link that names a tool"
-        ),
+    return judged(
+        "message",
+        PURPOSE,
+        findings,
+        f"{len(findings)} finding(s)",
+        "the message is for the reader",
+        "state what changed and why, in the imperative, under the subject limit, with a "
+        "blank line before the body and no trailer, phrase or link that names a tool",
     )

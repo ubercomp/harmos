@@ -20,7 +20,7 @@ from hashlib import blake2b
 from . import lang
 from .blobs import Blob, Kind, matches
 from .policy import granted
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "a model that retrieves one copy edits it and never sees the other, so duplicated "
@@ -311,25 +311,17 @@ def run(policy, blobs: list[Blob]) -> Result:
         for lowest, members in similar
     ]
     findings += prose
-    ok = len(findings) <= policy.clone_max_groups
-
-    headline = (
-        f"{len(same)} same shape, {len(similar)} similar shape, {len(prose)} repeated prose"
-        if findings
-        else "no duplicated structure"
-    )
-
-    return Result(
-        name="clones",
-        purpose=PURPOSE,
-        ok=ok,
-        headline=headline,
-        findings=findings,
+    summary = f"{len(same)} same shape, {len(similar)} similar shape, {len(prose)} repeated prose"
+    return judged(
+        "clones",
+        PURPOSE,
+        findings,
+        summary,
+        summary if findings else "no duplicated structure",
+        "read the printed shape, name the concept the copies share, write it once "
+        "and call it from both sites; for prose, keep one copy and point at it. If "
+        "the similarity is coincidental, the user writes `harmos: allow clones "
+        "because <reason>` above the definition, and the gate lists it at commit time",
         table=[("groups", f"{len(findings)} / {policy.clone_max_groups}")],
-        advice=(
-            "read the printed shape, name the concept the copies share, write it once "
-            "and call it from both sites; for prose, keep one copy and point at it. If "
-            "the similarity is coincidental, the user writes `harmos: allow clones "
-            "because <reason>` above the definition, and the gate lists it at commit time"
-        ),
+        within=len(findings) <= policy.clone_max_groups,
     )

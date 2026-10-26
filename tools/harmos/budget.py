@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 from . import lang
 from .blobs import Blob, Kind, matches
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "a system over the budget cannot be held whole, and a system nobody holds whole "
@@ -171,24 +171,14 @@ def run(policy, blobs: list[Blob]) -> Result:
         if used > limit:
             what = f"{used - limit} lines of meaning over the limit"
             findings.append(Finding(where=where, what=what, kind="over"))
-    ok = not findings
-
-    headline = (
-        f"{counted} lines of meaning, {headroom} left"
-        if ok
-        else f"{counted} lines of meaning, budget {policy.lines}"
-    )
-
-    return Result(
-        name="budget",
-        purpose=PURPOSE,
-        ok=ok,
-        headline=headline,
-        findings=findings,
+    return judged(
+        "budget",
+        PURPOSE,
+        findings,
+        f"{counted} lines of meaning, budget {policy.lines}",
+        f"{counted} lines of meaning, {headroom} left",
+        "name the concept several places are circling and write it once, delete a "
+        "feature, or remove a layer. Raise the number only in a commit that says "
+        "what was tried",
         table=table,
-        advice=(
-            "name the concept several places are circling and write it once, delete a "
-            "feature, or remove a layer. Raise the number only in a commit that says "
-            "what was tried"
-        ),
     )

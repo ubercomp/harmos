@@ -20,7 +20,7 @@ from .blobs import Blob, Kind
 from .budget import measure
 from .exposition import NARRATION
 from .policy import granted
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "a comment that restates code is a duplicate that drifts; a comment that narrates "
@@ -274,30 +274,20 @@ def run(policy, blobs: list[Blob], scope: set[str] | None = None) -> Result:
     ratio = comment_lines / meaning_lines if meaning_lines else 0.0
     too_many = ratio > policy.max_comment_ratio
     too_spurious = len(findings) > policy.max_spurious
-    ok = not (too_many or too_spurious)
-
     table = [
         ("comment lines", str(comment_lines)),
         ("lines of meaning", str(meaning_lines)),
         ("ratio", f"{ratio:.3f} / {policy.max_comment_ratio:.3f}"),
         ("spurious", f"{len(findings)} / {policy.max_spurious}"),
     ]
-
-    headline = (
-        f"{len(findings)} spurious, ratio {ratio:.3f}"
-        if not ok
-        else f"ratio {ratio:.3f}, nothing spurious"
-    )
-
-    return Result(
-        name="comments",
-        purpose=PURPOSE,
-        ok=ok,
-        headline=headline,
-        findings=findings,
+    return judged(
+        "comments",
+        PURPOSE,
+        findings,
+        f"{len(findings)} spurious, ratio {ratio:.3f}",
+        f"ratio {ratio:.3f}, nothing spurious",
+        "delete each one, or replace it with the reason the code cannot state: an "
+        "invariant, a workaround and what breaks without it, or a reference",
         table=table,
-        advice=(
-            "delete each one, or replace it with the reason the code cannot state: an "
-            "invariant, a workaround and what breaks without it, or a reference"
-        ),
+        within=not (too_many or too_spurious),
     )

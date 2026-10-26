@@ -35,7 +35,6 @@ def template(name: str) -> bytes:
 
 
 TEMPLATE = tomllib.loads(template(FILENAME).decode())
-PATHS = TEMPLATE["paths"]
 
 MANIFESTS = ("pyproject.toml", "package.json", "Cargo.toml")
 SOURCES = "docs/sources.toml"
@@ -83,45 +82,103 @@ def command(raw, deadline: int) -> Command:
     return Command(raw["run"], tuple(raw.get("when", [])), int(raw.get("deadline", deadline)))
 
 
+SETTINGS = (
+    ("lines", "budget", "lines", int),
+    ("optimization_lines", "budget", "optimization_lines", int),
+    ("max_comment_ratio", "comments", "max_ratio", float),
+    ("max_spurious", "comments", "max_spurious", int),
+    ("clone_min_nodes", "clones", "min_nodes", int),
+    ("clone_max_groups", "clones", "max_groups", int),
+    ("clone_similarity", "clones", "similarity", float),
+    ("clone_min_similar_lines", "clones", "min_similar_lines", int),
+    ("clone_min_prose_lines", "clones", "min_prose_lines", int),
+    ("include", "paths", "include", list),
+    ("exclude", "paths", "exclude", list),
+    ("tests", "paths", "tests", list),
+    ("docs", "paths", "docs", list),
+    ("generated", "paths", "generated", list),
+    ("optimization", "paths", "optimization", list),
+    ("data", "paths", "data", list),
+    ("must_resolve", "links", "must_resolve", list),
+    ("guide", "guide", "file", str),
+    ("guide_order", "guide", "order", str),
+    ("guide_exempt", "guide", "exempt", list),
+    ("dead_roots", "dead", "roots", list),
+    ("survey_layers", "survey", "layers", list),
+    ("amendments", "amendments", "paths", list),
+    ("max_subject", "message", "max_subject", int),
+    ("deadline", "commands", "deadline", int),
+)
+
+
 @dataclass
 class Policy:
+    """The project's policy: every value is the template's at construction, and `load`
+    lays the project's file over it."""
+
     root: Path
-    lines: int = TEMPLATE["budget"]["lines"]
-    optimization_lines: int = TEMPLATE["budget"]["optimization_lines"]
+    lines: int = 0
+    optimization_lines: int = 0
     caps: list[tuple[str, int]] = field(default_factory=list)
-    max_comment_ratio: float = TEMPLATE["comments"]["max_ratio"]
-    max_spurious: int = TEMPLATE["comments"]["max_spurious"]
-    clone_min_nodes: int = TEMPLATE["clones"]["min_nodes"]
-    clone_max_groups: int = TEMPLATE["clones"]["max_groups"]
-    clone_similarity: float = TEMPLATE["clones"]["similarity"]
-    clone_min_similar_lines: int = TEMPLATE["clones"]["min_similar_lines"]
-    clone_min_prose_lines: int = TEMPLATE["clones"]["min_prose_lines"]
-    clone_exempt: list[str] = field(
-        default_factory=lambda: [*MANIFESTS, *TEMPLATE["clones"]["exempt"]]
-    )
-    include: list[str] = field(default_factory=lambda: list(PATHS["include"]))
-    exclude: list[str] = field(default_factory=lambda: list(PATHS["exclude"]))
-    tests: list[str] = field(default_factory=lambda: list(PATHS["tests"]))
-    docs: list[str] = field(default_factory=lambda: list(PATHS["docs"]))
-    generated: list[str] = field(default_factory=lambda: list(PATHS["generated"]))
-    optimization: list[str] = field(default_factory=lambda: list(PATHS["optimization"]))
-    data: list[str] = field(default_factory=lambda: list(PATHS["data"]))
+    max_comment_ratio: float = 0.0
+    max_spurious: int = 0
+    clone_min_nodes: int = 0
+    clone_max_groups: int = 0
+    clone_similarity: float = 0.0
+    clone_min_similar_lines: int = 0
+    clone_min_prose_lines: int = 0
+    clone_exempt: list[str] = field(default_factory=list)
+    include: list[str] = field(default_factory=list)
+    exclude: list[str] = field(default_factory=list)
+    tests: list[str] = field(default_factory=list)
+    docs: list[str] = field(default_factory=list)
+    generated: list[str] = field(default_factory=list)
+    optimization: list[str] = field(default_factory=list)
+    data: list[str] = field(default_factory=list)
     generate: list[dict] = field(default_factory=list)
     must_resolve: list[str] = field(default_factory=list)
-    guide: str = TEMPLATE["guide"]["file"]
-    guide_order: str = TEMPLATE["guide"]["order"]
-    dead_roots: list[str] = field(default_factory=lambda: list(TEMPLATE["dead"]["roots"]))
-    survey_layers: list[str] = field(default_factory=lambda: list(TEMPLATE["survey"]["layers"]))
-    guide_exempt: list[str] = field(default_factory=lambda: list(TEMPLATE["guide"]["exempt"]))
-    amendments: list[str] = field(default_factory=lambda: list(TEMPLATE["amendments"]["paths"]))
+    guide: str = ""
+    guide_order: str = ""
+    dead_roots: list[str] = field(default_factory=list)
+    survey_layers: list[str] = field(default_factory=list)
+    guide_exempt: list[str] = field(default_factory=list)
+    amendments: list[str] = field(default_factory=list)
     allow: list[dict] = field(default_factory=list)
     stealth: Path | None = None
-    max_subject: int = TEMPLATE["message"]["max_subject"]
-    forbidden: list[str] = field(default_factory=lambda: list(DEFAULT_FORBIDDEN))
-    deadline: int = TEMPLATE["commands"]["deadline"]
+    max_subject: int = 0
+    forbidden: list[str] = field(default_factory=list)
+    deadline: int = 0
     commands: dict[str, list[Command]] = field(
         default_factory=lambda: {step: [] for step in EXTERNAL}
     )
+
+    def __post_init__(self) -> None:
+        overlay(self, TEMPLATE)
+
+
+def overlay(policy: Policy, raw: dict) -> None:
+    """Apply what a TOML document sets onto the policy and leave the rest as it is: the
+    template at construction, then the project's file, so a list the file sets replaces
+    the template's."""
+    for attr, section, key, cast in SETTINGS:
+        if key in raw.get(section, {}):
+            setattr(policy, attr, cast(raw[section][key]))
+    if "caps" in raw:
+        policy.caps = [(pattern, int(limit)) for pattern, limit in raw["caps"].items()]
+    if "exempt" in raw.get("clones", {}):
+        policy.clone_exempt = [*MANIFESTS, *raw["clones"]["exempt"]]
+    if "forbidden" in raw.get("message", {}):
+        policy.forbidden = [*DEFAULT_FORBIDDEN, *raw["message"]["forbidden"]]
+    for step in EXTERNAL:
+        if step in raw.get("commands", {}):
+            policy.commands[step] = [command(c, policy.deadline) for c in raw["commands"][step]]
+    for key in ("generate", "allow"):
+        if key in raw:
+            setattr(policy, key, list(raw[key]))
+    if policy.guide_order not in ORDERS:
+        raise ValueError(
+            f"guide.order must be one of {', '.join(ORDERS)}, not {policy.guide_order!r}"
+        )
 
 
 def allowances(policy, check: str) -> list[tuple[str, int, int, str]]:
@@ -194,60 +251,7 @@ def load(root: Path) -> Policy:
         if not path.is_file():
             return policy
         policy.stealth = hidden
-
-    raw = tomllib.loads(path.read_text())
-    budget = raw.get("budget", {})
-    policy.lines = int(budget.get("lines", policy.lines))
-    policy.optimization_lines = int(budget.get("optimization_lines", policy.optimization_lines))
-    policy.caps = [(pattern, int(limit)) for pattern, limit in raw.get("caps", {}).items()]
-
-    comments = raw.get("comments", {})
-    policy.max_comment_ratio = float(comments.get("max_ratio", policy.max_comment_ratio))
-    policy.max_spurious = int(comments.get("max_spurious", policy.max_spurious))
-
-    clones = raw.get("clones", {})
-    policy.clone_min_nodes = int(clones.get("min_nodes", policy.clone_min_nodes))
-    policy.clone_max_groups = int(clones.get("max_groups", policy.clone_max_groups))
-    policy.clone_similarity = float(clones.get("similarity", policy.clone_similarity))
-    policy.clone_min_similar_lines = int(
-        clones.get("min_similar_lines", policy.clone_min_similar_lines)
-    )
-    policy.clone_min_prose_lines = int(clones.get("min_prose_lines", policy.clone_min_prose_lines))
-    policy.clone_exempt = [*MANIFESTS, *clones.get("exempt", [])]
-
-    paths = raw.get("paths", {})
-    policy.include = list(paths.get("include", policy.include))
-    policy.exclude = list(paths.get("exclude", policy.exclude))
-    policy.tests = list(paths.get("tests", policy.tests))
-    policy.docs = list(paths.get("docs", policy.docs))
-    policy.generated = list(paths.get("generated", policy.generated))
-    policy.optimization = list(paths.get("optimization", policy.optimization))
-    policy.data = list(paths.get("data", policy.data))
-
-    policy.generate = list(raw.get("generate", []))
-    policy.must_resolve = list(raw.get("links", {}).get("must_resolve", []))
-
-    guide = raw.get("guide", {})
-    name = str(guide.get("file", policy.guide))
-    policy.guide = os.path.relpath(policy.stealth / name, root) if policy.stealth else name
-    policy.guide_order = str(guide.get("order", policy.guide_order))
-    if policy.guide_order not in ORDERS:
-        raise ValueError(
-            f"guide.order must be one of {', '.join(ORDERS)}, not {policy.guide_order!r}"
-        )
-    policy.allow = list(raw.get("allow", []))
-    policy.dead_roots = list(raw.get("dead", {}).get("roots", policy.dead_roots))
-    policy.survey_layers = list(raw.get("survey", {}).get("layers", policy.survey_layers))
-    policy.guide_exempt = list(guide.get("exempt", policy.guide_exempt))
-    policy.amendments = list(raw.get("amendments", {}).get("paths", policy.amendments))
-
-    note = raw.get("message", {})
-    policy.max_subject = int(note.get("max_subject", policy.max_subject))
-    policy.forbidden = [*DEFAULT_FORBIDDEN, *note.get("forbidden", [])]
-
-    commands = raw.get("commands", {})
-    policy.deadline = int(commands.get("deadline", policy.deadline))
-    policy.commands = {
-        step: [command(c, policy.deadline) for c in commands.get(step, [])] for step in EXTERNAL
-    }
+    overlay(policy, tomllib.loads(path.read_text()))
+    if policy.stealth:
+        policy.guide = os.path.relpath(policy.stealth / policy.guide, root)
     return policy

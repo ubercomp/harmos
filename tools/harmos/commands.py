@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .blobs import digests, index_entries, matches, staged_paths, worktree_paths
 from .policy import Command
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSES = {
     "format": "a commit whose formatting differs from the tree is a diff nobody reviewed",
@@ -60,12 +60,13 @@ def run(policy, step: str, staged: bool) -> Result | None:
     expected = reference(policy.root, paths, staged) if step == "format" else {}
 
     failures: list[Finding] = []
-    skipped: list[Finding] = []
+    skipped: list[tuple[str, str]] = []
     ran = 0
     for command in commands:
         if not due(command, paths):
-            what = "skipped, no measured path matches " + ", ".join(command.when)
-            skipped.append(Finding(where=command.run, what=what, kind="skipped"))
+            skipped.append(
+                (command.run, "skipped, no measured path matches " + ", ".join(command.when))
+            )
             continue
         ran += 1
         code, output = execute(policy.root, command)
@@ -87,20 +88,15 @@ def run(policy, step: str, staged: bool) -> Result | None:
             if expected.get(path) != actual.get(path):
                 failures.append(Finding(where=path, what=what, kind="re-stage"))
 
-    ok = not failures
-    headline = f"{ran} command(s) passed" if ok else failures[0].where
-    if ok and skipped:
-        headline += f", {len(skipped)} skipped"
-
-    return Result(
-        name=step,
-        purpose=PURPOSES.get(step, step),
-        ok=ok,
-        headline=headline,
-        findings=[*failures, *skipped],
-        advice=(
-            "git add the reformatted files and commit again"
-            if step == "format"
-            else "fix the cause, then run harmos check again"
-        ),
+    passed = f"{ran} command(s) passed" + (f", {len(skipped)} skipped" if skipped else "")
+    return judged(
+        step,
+        PURPOSES.get(step, step),
+        failures,
+        failures[0].where if failures else "",
+        passed,
+        "git add the reformatted files and commit again"
+        if step == "format"
+        else "fix the cause, then run harmos check again",
+        table=skipped,
     )

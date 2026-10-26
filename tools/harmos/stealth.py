@@ -12,7 +12,7 @@ import os
 import re
 
 from .blobs import Blob
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "a tree that must not carry the tool must not name it either, or the stealth was a "
@@ -31,19 +31,13 @@ def run(policy, blobs: list[Blob]) -> Result:
         for number, line in enumerate(blob.data.split(b"\n"), start=1)
         if TRACE.search(line)
     ]
-    return Result(
-        name="stealth",
-        purpose=PURPOSE,
-        ok=not findings,
-        headline=(
-            "no trace of the tool in the tree"
-            if not findings
-            else f"{len(findings)} trace(s) of the tool in the tree"
-        ),
-        findings=findings,
+    return judged(
+        "stealth",
+        PURPOSE,
+        findings,
+        f"{len(findings)} trace(s) of the tool in the tree",
+        "no trace of the tool in the tree",
+        "remove the word from the tree; in stealth the policy, the hook, the guide and "
+        "the allowances all live under the git directory",
         table=[("artifacts", str(policy.stealth))],
-        advice=(
-            "remove the word from the tree; in stealth the policy, the hook, the guide and "
-            "the allowances all live under the git directory"
-        ),
     )

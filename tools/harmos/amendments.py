@@ -20,7 +20,7 @@ from collections import Counter
 from . import lang
 from .blobs import git, git_search, matches, tracked
 from .policy import FILENAME, TEMPLATE, governed
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "a rule changed as a side effect of other work is a rule nobody ratified, and the "
@@ -181,11 +181,4 @@ def run(policy, staged: bool) -> Result:
     if policy.stealth is not None:
         table.append(("policy", f"{policy.stealth / FILENAME}, outside the tree and unlisted"))
 
-    return Result(
-        name="amendments",
-        purpose=PURPOSE,
-        ok=True,
-        headline=headline,
-        findings=findings,
-        table=table,
-    )
+    return judged("amendments", PURPOSE, findings, headline, headline, table=table, within=True)

@@ -22,7 +22,7 @@ from . import clones, comments, guide, lang
 from .blobs import Blob, Kind
 from .budget import measure
 from .policy import MANIFESTS
-from .result import Finding, Result
+from .result import Finding, Result, judged
 
 PURPOSE = (
     "a system adopted without a measurement gets a gate it cannot pass, or one set low "
@@ -275,11 +275,5 @@ def run(policy, blobs: list[Blob]) -> Result:
     findings.append(Finding("reading order", "to start the guide from", listed, kind="order"))
 
     settings = ", ".join(f"{key} = {value}" for key, value in baseline.items())
-    return Result(
-        name="survey",
-        purpose=PURPOSE,
-        ok=True,
-        headline=f"{counted} lines of meaning; baseline {settings}",
-        findings=findings,
-        table=table,
-    )
+    headline = f"{counted} lines of meaning; baseline {settings}"
+    return judged("survey", PURPOSE, findings, headline, headline, table=table, within=True)
