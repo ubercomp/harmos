@@ -76,7 +76,7 @@ under the git directory in stealth, and the allowances a check honours, from the
 and from the site. Defaults are the template, parsed once, and a list the policy sets
 replaces the template's.
 
-Then the twelve analyses. Each reads only the files above it; `comments` reads the measure
+Then the thirteen analyses. Each reads only the files above it; `comments` reads the measure
 in `budget` and the narration phrases in `exposition`:
 
 - `tools/harmos/budget.py`, lines of meaning per language against the limit, and each
@@ -90,6 +90,8 @@ in `budget` and the narration phrases in `exposition`:
 - `tools/harmos/generate.py`, regions derived from one source
 - `tools/harmos/links.py`, paths, section references and source ids written in prose
   that must resolve
+- `tools/harmos/sources.py`, each fetched source against its hash, and the entries in
+  `docs/sources.toml` that no document cites
 - `tools/harmos/guide.py`, this file's coverage, its order in the declared direction
   against the Python, TypeScript and Rust imports that point back into the repository, and, on the index, whether
   a commit that adds or removes a file touches it
@@ -111,9 +113,6 @@ import sites. It reads the checks above and is read by nothing but the CLI.
 `tools/harmos/commands.py` runs the declared formatter, linter and tests: each a command
 with a condition on the measured paths and a deadline, declared in `harmos.toml` rather
 than known here.
-
-`tools/harmos/sources.py` fetches and verifies the reference material in
-`docs/sources.toml`, and names the entries no document cites.
 
 `tools/harmos/cli.py` last. It is the composition: which steps run, in what order, and
 how a failure becomes an exit code. Read it after the parts it wires together.

@@ -40,6 +40,7 @@ STEPS = (
     "stealth",
     "generate",
     "links",
+    "sources",
     "guide",
     "description",
     "exposition",
@@ -76,6 +77,8 @@ def analysis(policy, blobs, name: str, scope: set[str] | None, staged: bool) -> 
         return generate.run(policy, blobs)
     if name == "links":
         return links.run(policy, blobs)
+    if name == "sources":
+        return sources.run(policy, blobs)
     if name == "guide":
         return guide.run(policy, blobs, staged=staged)
     if name == "exposition":
@@ -123,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="harmos", description=__doc__)
     parser.add_argument(
         "command",
-        choices=["check", *STEPS, "policy", "where", "sources", "hide", "survey", "message"],
+        choices=["check", *STEPS, "policy", "where", "hide", "survey", "message"],
     )
     parser.add_argument(
         "target",
@@ -168,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "hide":
         return hide(root_of(args))
 
-    if args.command == "sources":
+    if args.command == "sources" and args.fetch:
         policy, collected = inputs(args)
         result = sources.run(policy, collected, download=args.fetch)
         print(render_all([result], args.json))

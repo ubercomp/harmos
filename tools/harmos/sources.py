@@ -1,9 +1,10 @@
-"""Reference material by URL and hash, so the bundle cites nothing it cannot obtain.
+"""Reference material by URL and hash where one exists, so a citation can be checked.
 
 The files are someone else's copyright and are not in the repository. The sources file
 records where each came from and what it hashed to, which makes a citation checkable
-rather than a claim about one machine's filesystem, and an entry no document cites is
-reported, because a source that carries no argument is budget.
+rather than a claim about one machine's filesystem. An entry no document cites fails
+the gate, because a source that carries no argument is budget; an entry with no copy
+fetched here does not, since a fresh clone has none.
 """
 
 from __future__ import annotations
@@ -118,7 +119,8 @@ def run(policy, blobs: list[Blob], download: bool = False) -> Result:
         findings,
         summary,
         summary,
-        "run `harmos sources --fetch` to download what is missing",
+        "cite the entry in a document or remove it; `harmos sources --fetch` downloads what "
+        "is missing",
         table=[(state, str(count)) for state, count in counts.items() if count],
-        within=counts["mismatch"] == 0,
+        within=counts["mismatch"] == 0 and counts["uncited"] == 0,
     )

@@ -17,15 +17,6 @@ url = "https://tinlizzie.org/VPRIPapers/tr2012001_steps.pdf"
 sha256 = "cd16f0160fd4b49b8e6f74598a52ebf84fbc1934714bd6b894d6340b8a7f8df1"
 
 [[source]]
-id = "steps-2011"
-title = "STEPS Toward Expressive Programming Systems, 2011 Progress Report"
-authors = "Kay, Piumarta, Ohshima, Warth and others"
-cite = "Viewpoints Research Institute TR-2011-004"
-file = "steps-2011.pdf"
-url = "https://tinlizzie.org/VPRIPapers/tr2011004_steps11.pdf"
-sha256 = "b6e2e12fbf6565f4c6d3a531114f167f11c79fd3ad267f9a5554dbc2d0cde808"
-
-[[source]]
 id = "popek-goldberg-1974"
 title = "Formal Requirements for Virtualizable Third Generation Architectures"
 authors = "Popek, Goldberg"

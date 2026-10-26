@@ -189,13 +189,14 @@ the run; the analyses after them all run and report together.
 | `stealth` | in stealth only: fails if any file in the tree names the tool |
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
+| `sources` | verifies each fetched source against its hash, and fails on an entry in `docs/sources.toml` that no document cites |
 | `guide` | checks that `GUIDE.md` covers every counted file, in the direction `guide.order` declares against the Python, TypeScript and Rust imports, and changes when files do |
 | `description` | when a console script or a concept row in the design lands, the same commit touches the README; every field table in the design marks each field essential or derived |
 | `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
 | `vocabulary` | names a module-level name bound in two files to different kinds of thing, or to literals of different kinds |
-| `dead` | names a module-level definition that nothing in the code reaches; a test reaching it does not count, an inline test is neither read nor a reader, a macro's body counts as a use, and `dead.roots` names what the outside reaches |
+| `dead` | names a module-level definition that nothing in the code reaches; a test reaching it does not count, an inline test is neither read nor a reader, a macro's body counts as a use, and `dead.roots` names what the outside reaches; reach is by bare name across files, so a name defined twice stays alive while either is used |
 | `budget` | counts lines of meaning against 20,000 |
 | `amendments` | lists changes to the rules, the hooks, any value in `harmos.toml`, every allowance added, every new file that lands outside the count, and each threshold or uncounting entry that differs from the installed template, so the ratifier sees them; never fails |
 

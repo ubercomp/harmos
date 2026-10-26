@@ -8,7 +8,9 @@ names each reached definition mentions inside its own span, so a dead definition
 nothing alive. An inline test is neither a reader nor a thing to be read. A C macro's
 body is one opaque token to the grammar and is read for the names it uses. A function
 reached only through a registry or a decorator carries an allowance, and a C prototype
-beside its definition is named once.
+beside its definition is named once. Reach is by name across the whole tree, not by
+import: a name defined in two files stays alive while either is used, so the check sees
+only what nothing names anywhere, and a green result says that much and no more.
 """
 
 from __future__ import annotations

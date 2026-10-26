@@ -3,7 +3,8 @@ summary: a concept is defined at its first appearance, in terms already given, a
 ---
 # Growing the vocabulary
 
-Source: Steele, *Growing a Language*, OOPSLA 1998. He gave that talk using only words
+Source: Steele, *Growing a Language*, OOPSLA 1998, `docs/sources.toml` entry
+`steele-1998-growing`. He gave that talk using only words
 he had already defined in it, starting from one-syllable primitives. The constraint
 produced the argument: a language must be grown by the people who use it, so the
 designer's job is to supply the means of adding to it rather than everything anyone

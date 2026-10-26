@@ -1,8 +1,10 @@
 # Principles
 
-Every source is listed in `docs/sources.toml` with a URL and a hash. `harmos sources
---fetch` puts them in `docs/sources/`, which git ignores, and verifies each one.
-Nothing here cites a file that only exists on one machine.
+Every source is listed in `docs/sources.toml`, with a URL and a hash where a copy can
+be fetched and by title alone where it cannot. `harmos sources --fetch` puts the
+fetchable ones in `docs/sources/`, which git ignores, and verifies each, and the gate
+fails on an entry no document cites. Nothing here cites a file that only exists on one
+machine.
 
 Eight sources, one claim: **a system you can hold whole is a system you can change.**
 Everything below is an argument about how to keep a system holdable while it grows.
@@ -24,7 +26,8 @@ They disagree about the mechanism, and that is why all eight are needed.
 
 ## 1. Count lines of meaning, keep every optimization removable
 
-From STEPS. The target was the whole path from end user to metal in 20,000 lines.
+From STEPS, `docs/sources.toml` entry `steps-2012`. The target was the whole path from
+end user to metal in 20,000 lines.
 Frank, its document editor and UI, measured 17,358 lines with 10,055 counted as
 *essential*; the rest was optimization and development convenience. Nile was about
 1,565 lines, Maru about 4,400.
@@ -36,7 +39,8 @@ with every optimization off and produce the same result. An optimization that ca
 be removed is not an optimization, it is the design. This is the discipline that
 makes a line budget honest: you cannot buy headroom by calling code "the fast path".
 
-Saint-Exupery states the target, writing about aircraft in *Terre des hommes*, 1939:
+Saint-Exupery states the target, writing about aircraft in *Terre des hommes*, 1939,
+entry `saint-exupery-1939`:
 perfection is reached not when there is nothing left to add but when there is nothing
 left to take away. The surrounding passage is about a machine whose design has
 converged until the engineering is invisible, which is the same claim as a removable
@@ -46,7 +50,8 @@ it.
 ### Terra preta: the claim, demonstrated
 
 Kay's "architecture dominates materials" has a better proof than any of his own
-examples, and it is roughly two thousand years old.
+examples, and it is roughly two thousand years old. The account is Glaser's, entry
+`glaser-terra-preta`.
 
 Amazonian soils are famously poor: deeply weathered, acidic, leached, and unable to
 hold what is added to them. Yet scattered through the basin are patches of *terra
@@ -665,7 +670,8 @@ Every separation in this document is a cut: meaning from optimization, kernel fr
 periphery, layer from layer, identity from value, artifact from history, portable core
 from agent-specific adapter. In each case the cut is what made the rest possible.
 
-Plato states the rule and the failure together, at *Phaedrus* 265e. Socrates gives as
+Plato states the rule and the failure together, at *Phaedrus* 265e, entry
+`plato-phaedrus`. Socrates gives as
 his second principle "division into species according to the natural formation, where
 the joint is, not breaking any part as a bad carver might". The image is doing real
 work. A joint is a place where the material is already

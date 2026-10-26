@@ -1238,6 +1238,9 @@ def test_sources_report_an_entry_no_document_cites(tmp_path):
     )
     result = sources.run(policy_with(root=tmp_path), [blob("PRINCIPLES.md", "From `kay-2012`.\n")])
     assert [f.where for f in result.findings if f.kind == "uncited"] == ["lost-1970"]
+    assert not result.ok
+    both = blob("PRINCIPLES.md", "From `kay-2012` and `lost-1970`.\n")
+    assert sources.run(policy_with(root=tmp_path), [both]).ok
 
 
 def test_a_cap_limits_one_file_and_the_first_pattern_applies(tmp_path):
