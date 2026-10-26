@@ -179,7 +179,10 @@ same to a machine. The `harmos-adopt` skill turns that into a dated plan.
 ## The checks
 
 `harmos check` runs these steps in order. A failing formatter, linter or test stops
-the run; the analyses after them all run and report together.
+the run; the analyses after them all run and report together. Every analysis reads the
+source as written: a name that a preprocessor, a macro, a code generator or reflection
+produces exists only after a build or at run time and is invisible to it, and a
+definition reached that way carries an allowance.
 
 | step | what it does |
 |---|---|

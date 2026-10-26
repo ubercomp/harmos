@@ -6,9 +6,10 @@ console script's entry, main, a dunder, a name in `__all__`, whatever the policy
 under `dead.roots`, and every name mentioned outside any definition, and follows the
 names each reached definition mentions inside its own span, so a dead definition keeps
 nothing alive. An inline test is neither a reader nor a thing to be read. A C macro's
-body is one opaque token to the grammar and is read for the names it uses. A function
-reached only through a registry or a decorator carries an allowance, and a C prototype
-beside its definition is named once. Reach is by name across the whole tree, not by
+body is one opaque token to the grammar and is read for the names it uses. A definition
+reached only through a name built later, by a registry, a decorator, a macro that pastes
+tokens or reflection, carries an allowance, and a C prototype beside its definition is
+named once. Reach is by name across the whole tree, not by
 import: a name defined in two files stays alive while either is used, so the check sees
 only what nothing names anywhere, and a green result says that much and no more.
 """
