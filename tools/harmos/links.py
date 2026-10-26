@@ -5,7 +5,9 @@ has it.
 Renaming a file without updating every reference is the same drift the generator
 prevents, in miniature. The patterns that must resolve are declared in harmos.toml, so
 a path the reader is told to create is not mistaken for a reference to one that
-should already be there.
+should already be there. A path exists when the tree has it, whether or not the policy
+audits it, so an excluded file is not a dangling reference and the line that excludes
+it is not a lie.
 """
 
 from __future__ import annotations
@@ -45,17 +47,17 @@ def source_ids(blobs: list[Blob]) -> set[str]:
     return {entry["id"] for entry in tomllib.loads(sources.data.decode()).get("source", [])}
 
 
-def run(policy, blobs: list[Blob]) -> Result:
+def run(policy, blobs: list[Blob], tree: list[str] = ()) -> Result:
     if not policy.must_resolve:
         return passing("links", PURPOSE, "no reference patterns declared")
 
-    present = {blob.path for blob in blobs}
+    present = {blob.path for blob in blobs} | set(tree)
     text_of = {b.path: b.data.decode("utf-8", "replace") for b in blobs if b.kind in KINDS}
     sections = {path: set(HEADING.findall(text)) for path, text in text_of.items()}
     ids = source_ids(blobs)
     directories = {
         "/".join(parts[:depth])
-        for parts in (blob.path.split("/") for blob in blobs)
+        for parts in (path.split("/") for path in present)
         for depth in range(1, len(parts))
     }
     findings: list[Finding] = []

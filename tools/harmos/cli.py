@@ -30,6 +30,7 @@ from . import (
     survey,
     vocabulary,
 )
+from .blobs import listing
 from .policy import EXTERNAL, FILENAME, STEALTH, Policy, load, template
 from .result import Result, render_all
 
@@ -76,7 +77,7 @@ def analysis(policy, blobs, name: str, scope: set[str] | None, staged: bool) -> 
     if name == "generate":
         return generate.run(policy, blobs)
     if name == "links":
-        return links.run(policy, blobs)
+        return links.run(policy, blobs, listing(policy.root, staged))
     if name == "sources":
         return sources.run(policy, blobs)
     if name == "guide":

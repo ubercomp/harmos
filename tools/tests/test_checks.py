@@ -613,6 +613,24 @@ def test_links_reports_dangling_references_only_for_declared_patterns():
     assert links.run(policy_with(), blobs).ok
 
 
+def test_an_excluded_tracked_file_is_not_dangling(tmp_path):
+    blobs.git(tmp_path, "init", "-q")
+    (tmp_path / "vendored").mkdir()
+    (tmp_path / "vendored" / "lib.c").write_text("int f(void) { return 1; }\n")
+    (tmp_path / "GUIDE.md").write_text("# Guide\n\n`vendored/lib.c` is vendored.\n")
+    (tmp_path / "harmos.toml").write_text(
+        '[paths]\nexclude = ["/vendored/lib.c"]\n[links]\nmust_resolve = ["vendored/*.c"]\n'
+    )
+    blobs.git(tmp_path, "add", "-A")
+    policy = load_policy(tmp_path)
+    for staged in (False, True):
+        collected = blobs.collect(tmp_path, policy, staged=staged)
+        assert "vendored/lib.c" not in {b.path for b in collected}
+        assert not links.run(policy, collected).ok
+        assert links.run(policy, collected, blobs.listing(tmp_path, staged)).ok
+    assert cli.main(["links", "--path", str(tmp_path)]) == 0
+
+
 FORMATTER = (
     f"{sys.executable} -c \"import pathlib; p = pathlib.Path('a.py'); "
     "p.write_text(p.read_text().replace('x=1', 'x = 1'))\""

@@ -211,6 +211,12 @@ def staged_paths(root: Path) -> set[str]:
     return set(filter(None, listing.split("\0")))
 
 
+def listing(root: Path, staged: bool) -> list[str]:
+    """Every path the repository has, from the index or the working tree, before the
+    policy narrows it: existence is a fact about the tree, not about the blob set."""
+    return [path for path, _sha in index_entries(root)] if staged else worktree_paths(root)
+
+
 def tracked(root: Path) -> set[str]:
     """Every path in HEAD, or nothing before the first commit."""
     listing = git_search(root, "ls-tree", "-r", "--name-only", "-z", "HEAD") or ""
