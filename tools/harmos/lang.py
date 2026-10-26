@@ -387,6 +387,7 @@ DECLARATORS = frozenset(
     }
 )
 NAMES = frozenset({"identifier", "type_identifier"})
+TYPES = frozenset({"struct_specifier", "union_specifier", "enum_specifier", "type_definition"})
 
 
 def _declared(item):
@@ -407,12 +408,14 @@ def _declared(item):
         if function:
             yield node, value, "function_definition"
         else:
-            yield node, value, "value" if item.type == "declaration" else item.type
+            yield node, value, "value" if item.type == "declaration" else "type_definition"
 
 
 def _bound(item):
     """(name, value, kind) for each name a module-level item binds, by its name field, by
-    the left side of an assignment, or down a C declarator chain."""
+    the left side of an assignment, or down a C declarator chain. A C struct, union or
+    enum tag is a type name like a typedef, so `typedef struct Dev Dev; struct Dev {...}`
+    binds one name to one kind."""
     name = item.child_by_field_name("name")
     if name is None and item.type in ASSIGNMENTS:
         name = item.child_by_field_name("left")
@@ -424,7 +427,10 @@ def _bound(item):
     value = item.child_by_field_name("value") or item.child_by_field_name("right")
     while value is not None and value.type == "parenthesized_expression":
         value = next((c for c in value.children if c.is_named), None)
-    yield name, value, "value" if item.type in ASSIGNMENTS else item.type
+    if item.type in ASSIGNMENTS:
+        yield name, value, "value"
+    else:
+        yield name, value, "type_definition" if item.type in TYPES else item.type
 
 
 def bindings(tree) -> list[Binding]:

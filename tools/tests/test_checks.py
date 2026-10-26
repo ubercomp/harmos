@@ -1686,7 +1686,7 @@ def test_c_declarations_are_bindings_and_a_prototype_is_its_function():
         ("helper", "function_definition"),
         ("helper", "function_definition"),
         ("u32", "type_definition"),
-        ("point", "struct_specifier"),
+        ("point", "type_definition"),
         ("lonely", "function_definition"),
         ("lonely", "function_definition"),
         ("main", "function_definition"),
@@ -1697,6 +1697,14 @@ def test_c_declarations_are_bindings_and_a_prototype_is_its_function():
     assert "lonely" in result.findings[2].what
     header = blob("x/a.h", "int helper(int);\n", cfg)
     assert vocabulary.run(cfg, [header, blob("x/a.c", C_SOURCE, cfg)]).ok
+
+
+def test_a_struct_tag_and_its_typedef_are_one_name():
+    cfg = policy_with()
+    code = [blob("x/dev.h", "typedef struct Dev Dev;\nstruct Dev {\n    int n;\n};\n", cfg)]
+    assert vocabulary.run(cfg, code).ok
+    assert [b.kind for b in lang.bindings(code[0].tree)] == ["type_definition", "type_definition"]
+    assert len(dead.run(cfg, code).findings) == 1
 
 
 def test_a_reason_outweighs_an_ambiguous_verb_but_not_narration():
