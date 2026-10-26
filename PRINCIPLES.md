@@ -141,24 +141,9 @@ returns to user mode is sensitive but not privileged, yet it can host a hybrid.
 ### What this means away from hardware
 
 Every abstraction layer in software is a claim to these three properties, and most
-layers are hybrids pretending to be virtual machines. The paper gives you the
-vocabulary to say which, and a design rule:
-
-- **Before adding a layer, name its sensitive operations and check each one traps.**
-  An operation that the layer below can perform without the layer noticing is a leak,
-  and the layer's guarantees are void in exactly that case. A sandbox with one
-  unmediated syscall, an ORM with a raw-SQL escape hatch, a transaction that some
-  writer bypasses, an effect system with an unchecked `unsafePerformIO`: all the same
-  bug, stated precisely.
-- **Keep the common path direct.** If the layer intervenes on the dominant operation,
-  you built an interpreter. That is sometimes right, but it must be a decision with
-  the cost written down, not a discovery made under load.
-- **No timing dependencies, or the stack stops at one.** Timing dependence is what
-  makes a layer non-composable. This is why `sleep`-based synchronization, wall-clock
-  ordering, and benchmarks-as-correctness are not local sins: they cap the depth of
-  everything built above them.
-- **Depth is bounded by resources, and that is the only legitimate bound.** If your
-  layers stop composing for any other reason, one of the three properties is broken.
+layers are hybrids pretending to be virtual machines. The paper gives the vocabulary to
+say which: name the sensitive operations, check each traps, keep the dominant path
+direct, and treat any bound on depth other than resources as a broken property.
 
 ### Where a guarantee can live
 
@@ -359,19 +344,11 @@ layer three, with actors, channels and queues, or stayed at a crude layer four w
 locks plus a database as the only transactional thing in the system. In-process
 coordinated transactional state, with the coordination need *classified* rather than
 assumed, is rare outside those two languages. The classification is the transferable
-part even where transactions are unavailable: most code that reaches for a lock wanted
-a compare-and-swap cell, and most code that reaches for a queue wanted a single owner.
+part even where transactions are unavailable.
 
-**The limits, so this is not oversold.**
-
-- Side effects inside a transaction are a bug, because transactions retry. Clojure
-  defers them to commit; Haskell makes them untypeable. Neither lets you ignore it.
-- It is single-process shared memory. It does not replace layer three and does not
-  cross a machine boundary. Mnesia and Oz's object store solved the distributed case
-  with protocols, which is a different and more expensive thing.
-- Contention and write skew are real. A long transaction over a hot reference
-  degrades, and a read-heavy transaction can livelock without a barging policy.
-- There is no durability. The D in ACID needs a log, which is why the database stays.
+**The limits, so this is not oversold.** Effects inside a transaction are a bug because
+transactions retry; it is single-process memory and does not replace layer three; a
+hot reference degrades under contention; and durability still needs a log.
 
 ### The creative extension principle
 
@@ -388,10 +365,6 @@ spread across unrelated places. Threading a parameter through nine functions tha
 not care about it is the signature. So is a flag checked in four modules, or an error
 code every caller must re-wrap. Each one is the language telling you a concept is
 missing.
-
-The converse is the stronger half, because it is the one that gets ignored: if the
-encoding is local, you do not need the concept, and adding it is accretion with good
-intentions.
 
 ### No ambient authority
 
@@ -478,17 +451,8 @@ Stated about monetary policy in 1975 and true of every threshold in this documen
 line budget is a target the moment it is enforced, so the question is never whether it
 will be gamed but whether the cheapest way to satisfy it is the thing you wanted.
 
-The known cheats here are written down rather than hoped against: splitting files to
-dodge a count, moving code into a generated or excluded path, deleting comments
-instead of simplifying code, weakening a test until it passes, bypassing the hook.
-Hence counting *meaning* rather than text, printing what each check is for, and
-providing an escape hatch that leaves a record. An escape hatch with provenance beats
-one without, and both beat a rule so tight it must be beaten.
-
-The corollary is to distrust indicators of effort. Lines written, tasks closed, tests
-added and tokens spent are all effort. The result is a system someone can hold whole
-and change correctly, and no available metric measures that, which is why the checks
-measure proxies and say so.
+The known cheats are written down in `rules/70-feedback.md` rather than hoped against,
+and the checks count *meaning* rather than text and print what each is for.
 
 **Feedback belongs where the decision is made.** Meadows, *Thinking in Systems*, 2008,
 and her *Leverage Points*, 1999. `docs/sources.toml` entries `meadows-leverage-points`
@@ -501,21 +465,15 @@ was completed at the point of decision.
 
 That single observation is the most consequential design decision in this bundle. It
 is why the checks run in the pre-commit hook rather than in continuous integration.
-Same information, moved to the moment of the choice. Generalised: a type error beats a
-test failure beats a production alert beats a dashboard, and a consequence landing on
-someone other than the person who can fix it is a missing loop with extra steps.
+Same information, moved to the moment of the choice.
 
 Her ordering of intervention points, from parameters up through rules and goals to
 paradigms, is a heuristic from practice and has never been validated. Treat only the
 operative distinction as sound: changing a rule, or who sees what and when, beats
 tuning a constant or adding a buffer to absorb the problem.
 
-**Do not become the dependence.** Her sharpest observation for anything that assists:
-a helper that relieves symptoms while the underlying capability atrophies creates
-dependence, and then more of the helper is required. If an agent is the only thing that
-can navigate a codebase, the codebase has become unholdable and the dependence is the
-symptom, not the solution. Work so the system's own capacity is restored, then step
-back.
+**Do not become the dependence** is her sharpest observation for anything that assists,
+and `rules/70-feedback.md` states it as a rule.
 
 **On commons she is superseded.** *Thinking in Systems* offers privatise or regulate.
 Ostrom documented hundreds of commons that survived for centuries under neither,
