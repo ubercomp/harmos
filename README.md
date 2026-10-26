@@ -228,8 +228,9 @@ with coverage and co-change still checked. Either choice is an amendment the gat
 **The commit message** is checked by the second hook, `commit-msg`, which runs
 `harmos message` on the file git hands it: one subject under `message.max_subject`
 characters, a blank line before the body, and nothing matching `message.forbidden`,
-which by default is a trailer naming a model or tool, "generated with", a session link
-and a marker emoji; the policy extends the list. A message that must name a phrase,
+which by default is any trailer or phrase crediting a model or tool, "generated
+with", a session link and a marker emoji, while a dependency named as a dependency
+passes; the policy extends the list. A message that must name a phrase,
 because it changes the list or the rule, carries `harmos: allow message because
 <reason>` in its body on the user's say-so, which covers the phrase patterns and nothing
 else. In stealth the message may not name the tool either. The gate cannot see the

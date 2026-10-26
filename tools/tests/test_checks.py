@@ -1168,6 +1168,27 @@ def test_the_message_check_refuses_a_machine_in_the_history():
     assert not message.run(policy_with(stealth=Path("/x")), "Set up harmos here\n").ok
 
 
+def test_the_message_check_refuses_every_credit_and_passes_a_dependency():
+    cfg = policy_with()
+    for credit in (
+        "Signed-off-by: Claude <noreply@anthropic.com>",
+        "Assisted-by: Cursor",
+        "Reviewed-by: renovate[bot]",
+        "Reviewed by Claude.",
+        "Claude wrote the tests.",
+        "Drafted with ChatGPT, then edited.",
+        "AI-generated scaffolding for the parser.",
+    ):
+        assert not message.run(cfg, f"Add the gate\n\n{credit}\n").ok, credit
+    for plain in (
+        "Add the Anthropic client behind the gateway.",
+        "Move the cursor to the end of the line on paste.",
+        "Co-Authored-By: Ana <ana@example.com>",
+        "Reviewed-by: Ana <ana@example.com>",
+    ):
+        assert message.run(cfg, f"Add the gate\n\n{plain}\n").ok, plain
+
+
 def test_the_message_command_reads_the_file_git_hands_it(tmp_path, capsys):
     root = gate_from_templates(tmp_path)
     note = root / ".git" / "COMMIT_EDITMSG"

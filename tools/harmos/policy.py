@@ -43,12 +43,21 @@ EXTERNAL = ("format", "lint", "test")
 ORDERS = ("dependencies-first", "dependents-first", "any")
 DEPENDENCIES_FIRST, DEPENDENTS_FIRST, ANY = ORDERS
 
-MACHINE = r"(claude|chatgpt|copilot|cursor|codex|gemini|an? (ai|llm|assistant|model))"
+MACHINE = (
+    r"(claude|anthropic|chatgpt|openai|gpt-?\d|copilot|cursor|codex|gemini|"
+    r"an? (ai|llm|assistant|model|agent))"
+)
+CREDIT = (
+    r"(written|authored|created|made|built|drafted|reviewed|assisted|suggested|paired|"
+    r"co-written|co-authored)"
+)
 DEFAULT_FORBIDDEN = [
-    r"^co-authored-by:.*(claude|anthropic|openai|chatgpt|gpt|copilot|cursor|codex|gemini|\[bot\]|noreply@)",
+    rf"^[a-z][a-z-]*-by:.*({MACHINE}|\[bot\]|noreply@)",
     r"\bgenerated (with|by)\b",
-    rf"\b(written|authored|created|made|built) (with|by) {MACHINE}\b",
-    rf"\bwith the help of {MACHINE}\b",
+    rf"\b{CREDIT} (with|by) {MACHINE}\b",
+    rf"\bwith (the )?help (of|from) {MACHINE}\b",
+    rf"\b{MACHINE} (wrote|generated|drafted|suggested|reviewed|helped|produced)\b",
+    r"\b(ai|llm)-(generated|assisted|written|drafted)\b",
     r"\b(claude\.ai|chatgpt\.com|chat\.openai\.com)/",
     r"\b(in|from|during|per) (this|the|our|an earlier|the previous) "
     r"(session|conversation|chat|transcript)\b",

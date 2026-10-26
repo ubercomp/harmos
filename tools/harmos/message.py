@@ -1,7 +1,8 @@
 """The commit message, checked where git hands it over.
 
-rules/10-commit.md forbids a trailer naming a model, "generated with", a session link
-and a marker emoji, and wants one subject line under 72 characters. The pre-commit gate
+rules/10-commit.md forbids any trailer or phrase that credits a model or tool, a
+session link and a marker emoji, and wants one subject line under 72 characters. A
+dependency named as a dependency is not a credit and passes. The pre-commit gate
 cannot see the message, so this check runs from the commit-msg hook on the file git
 passes it, and in stealth it also refuses the name of the tool. A message that must name
 a forbidden phrase, because it changes the list or the rule, carries
