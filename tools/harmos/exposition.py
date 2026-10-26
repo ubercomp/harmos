@@ -50,6 +50,5 @@ def run(policy, blobs: list[Blob]) -> Result:
         findings,
         f"{len(findings)} narration(s)",
         "no narration in the documentation",
-        "write the present tense of a thing that simply is; the journey goes in the "
-        "commit message or a dated decision record",
+        "write the present tense of a thing that simply is; the journey goes in the commit message",
     )

@@ -94,7 +94,7 @@ in `budget` and the narration phrases in `exposition`:
   against the Python, TypeScript and Rust imports that point back into the repository, and, on the index, whether
   a commit that adds or removes a file touches it
 - `tools/harmos/description.py`, on the index, that a commit which lands a console
-  script, a concept or a decision record touches the README
+  script or a concept touches the README
 - `tools/harmos/amendments.py`, changes to the rules, the hooks and the policy file,
   the policy's distance from the template, and each new file that lands outside the
   count, listed for whoever commits

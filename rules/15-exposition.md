@@ -52,13 +52,9 @@ It is not discarded. It is recorded in exactly one of these, and nowhere else:
 |---|---|
 | why this change, at this point | the commit message |
 | what changed between releases | `CHANGELOG.md` |
-| why this design was chosen over the alternatives, and what was rejected | a decision record under `docs/decisions/` |
+| why this design and not another | the commit message that chose it; the design states the choice as a thing that is |
 | measurements, dead ends, things tried | a notebook, a scratch file, an issue, outside the artifact |
 | who and when | the version control metadata, which is accurate and free |
-
-A decision record is the one place where discovery order is the correct order, because
-the alternatives considered are the content. Keep it dated, keep it immutable, and
-never update it; supersede it with a new one.
 
 The commit history is the authoritative account of how the system came to be. That is
 precisely why the artifact does not need to carry it, and why carrying it is

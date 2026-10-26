@@ -1446,20 +1446,10 @@ def described_repo(tmp_path):
     return tmp_path
 
 
-def test_a_landed_concept_script_or_decision_obliges_a_readme_touch(tmp_path):
+def test_a_landed_concept_or_script_obliges_a_readme_touch(tmp_path):
     root = described_repo(tmp_path)
     policy = policy_with(root=root)
     assert description.run(policy, [], staged=True).ok
-    (root / "docs" / "decisions").mkdir()
-    (root / "docs" / "decisions" / "2026-10-23-window.md").write_text("# Window\n")
-    blobs.git(root, "add", "-A")
-    stale = description.run(policy, [], staged=True)
-    assert [f.where for f in stale.findings] == ["README.md"]
-    assert "2026-10-23-window.md added" in stale.findings[0].what
-    (root / "README.md").write_text("# It\n\nA thing in a window.\n")
-    blobs.git(root, "add", "-A")
-    assert description.run(policy, [], staged=True).ok
-    blobs.git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "w")
 
     design = root / "docs" / "DESIGN.md"
     rows = "| board | seven stacks |\n| level | search depth |"
@@ -1468,9 +1458,14 @@ def test_a_landed_concept_script_or_decision_obliges_a_readme_touch(tmp_path):
         '[project]\nname = "it"\n[project.scripts]\nit = "it:main"\nit-gui = "it:gui"\n'
     )
     blobs.git(root, "add", "-A")
-    what = description.run(policy, [], staged=True).findings[0].what
-    assert "concept(s) level" in what and "console script(s) it-gui" in what
+    stale = description.run(policy, [], staged=True)
+    assert [f.where for f in stale.findings] == ["README.md"]
+    assert "concept(s) level" in stale.findings[0].what
+    assert "console script(s) it-gui" in stale.findings[0].what
     assert description.run(policy, [], staged=False).ok
+    (root / "README.md").write_text("# It\n\nA thing with levels.\n")
+    blobs.git(root, "add", "-A")
+    assert description.run(policy, [], staged=True).ok
 
 
 def test_a_deleted_manifest_declares_no_scripts():
@@ -1570,34 +1565,6 @@ def test_the_survey_hints_at_pure_functions_inside_a_layer():
         "names tkinter; 3 of 5 definitions never do",
         "fall, shade, centre",
     )
-
-
-PHYSICS = (
-    "# Fall physics\n\nThe disc falls under gravity in real units, metres and seconds, with "
-    "friction against the column walls rather than air resistance; each disc loses a fixed "
-    "fraction of its speed per cell, receives a push from the disc beneath, and rebounds with "
-    "a restitution below one until it settles.\n"
-)
-RESTATED = (
-    '"""The window.\n\nDiscs fall under gravity in real units, metres and seconds, with '
-    "friction against the column walls rather than air resistance. Each disc loses a fixed "
-    "fraction of speed per cell, gets a push from the disc beneath and rebounds with "
-    'restitution below one until it settles.\n"""\n\nimport os\n'
-)
-
-
-def test_a_docstring_restating_a_decision_record_is_a_finding():
-    record = blob("docs/decisions/2026-10-23-fall-physics.md", PHYSICS)
-    window = blob("app/gui.py", RESTATED)
-    result = comments.run(policy_with(max_comment_ratio=5.0), [record, window])
-    assert [(f.where, f.kind, f.what) for f in result.findings] == [
-        ("app/gui.py:1", "restates-docs", "restates docs/decisions/2026-10-23-fall-physics.md")
-    ]
-    own = blob("app/other.py", '"""The window.\n\nIt draws seven columns and waits.\n"""\n')
-    assert comments.run(policy_with(max_comment_ratio=5.0), [record, own]).ok
-    assert comments.run(policy_with(max_comment_ratio=5.0), [window]).ok
-    design = blob("docs/DESIGN.md", PHYSICS)
-    assert comments.run(policy_with(max_comment_ratio=5.0), [design, window]).ok
 
 
 def test_dead_sees_a_macro_used_inside_another_macro_and_under_an_ifdef():

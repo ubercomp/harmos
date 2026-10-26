@@ -1,9 +1,9 @@
 """The description, and the changes that oblige it to move.
 
 The guide's co-change check notices a file added without the guide being touched. The
-same forgetting reaches the description: a console script, a concept or a decision
-record lands, and the README still describes the system before it. When one of those
-lands, the same commit touches the README. Crude in the way the guide check is crude,
+same forgetting reaches the description: a console script or a concept lands, and the
+README still describes the system before it. When one of those lands, the same commit
+touches the README. Crude in the way the guide check is crude,
 since it cannot tell whether the words are right, only that they were opened; whether
 the design's statement of scope still holds is a question the propose-commit skill
 asks, because no check can answer it.
@@ -21,12 +21,11 @@ from .policy import MANIFESTS
 from .result import Finding, Result, judged
 
 PURPOSE = (
-    "a README that describes the system before its last concept, script or decision "
-    "arrived is read by someone deciding whether to use it, and it lies to them"
+    "a README that describes the system before its last concept or script arrived is "
+    "read by someone deciding whether to use it, and it lies to them"
 )
 README = "README.md"
 DESIGN = "docs/DESIGN.md"
-DECISIONS = "docs/decisions/"
 CONCEPTS = re.compile(r"^## 2\b.*?(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 FIELDS = re.compile(r"^### (.+?)\n(.*?)(?=^### |\Z)", re.MULTILINE | re.DOTALL)
 COLUMN = "essential or derived"
@@ -111,9 +110,7 @@ def run(policy, blobs: list[Blob], staged: bool) -> Result:
         return head, index
 
     landed: list[str] = []
-    for status, path in entries:
-        if path.startswith(DECISIONS) and status[0] in "AD":
-            landed.append(f"{path} {'added' if status[0] == 'A' else 'removed'}")
+    for _status, path in entries:
         if path.rsplit("/", 1)[-1] in MANIFESTS:
             head, index = versions(path)
             moved = scripts(path, head) ^ scripts(path, index)

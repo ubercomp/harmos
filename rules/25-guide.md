@@ -62,7 +62,7 @@ and together they catch the drift that matters:
 | coverage | every counted file is in the reading order or declared exempt |
 | order | the declared direction holds against what each file imports |
 | co-change | a commit that adds or removes a file must also touch the guide |
-| description | a commit that lands a console script, a concept or a decision record must also touch the README |
+| description | a commit that lands a console script or a concept must also touch the README |
 
 The order check is the strong one, because it is the only one that tests a claim about
 *understanding* rather than about bookkeeping. It is Steele's constraint mechanized:
@@ -80,9 +80,6 @@ Accuracy is left to review. State that plainly rather than implying the gate cov
   deciding whether to use it.
 - `docs/DESIGN.md`: the concepts, the layers, the error kernel, the budget. For
   someone changing it. The `harmos-describe` skill specifies it.
-- `docs/decisions/`: dated, immutable records of why one design was chosen over
-  another. The one place where discovery order is the right order, per
-  `rules/15-exposition.md`. Never edit one; supersede it.
 - `CHANGELOG.md`: what changed between releases, if the system has releases.
 
 No other documentation by default. A document created because it seemed thorough is

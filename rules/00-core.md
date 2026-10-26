@@ -35,8 +35,8 @@ rule file loaded every session, so it stays under a page.
   reader who was not present. The logic of teaching, not the logic of discovery.
 - No "now", "previously", "legacy", "we tried", "as discussed", no reference to a
   session or a prior attempt. Present tense of a thing that simply is.
-- Discovery goes in the commit message, a changelog, or a dated decision record under
-  `docs/decisions/`. Nowhere else.
+- Discovery goes in the commit message or a changelog. Nowhere else. A decision that
+  matters is stated in the design as a thing that is, without the journey.
 - Anything repeated is generated from one source, never retyped. The generator is
   declarative, idempotent, and checked before the commit. Cross-references are checked
   too.

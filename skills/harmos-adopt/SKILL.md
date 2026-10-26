@@ -75,8 +75,9 @@ either named differently in code or unused; confirm by hand before calling it ei
 
 ## 7. Write the plan
 
-A dated decision record, `docs/decisions/<date>-adoption.md`, or beside the policy in
-stealth. It holds the baseline, the marks from the reading, the clone groups with their
+The plan lives outside the repository, with whatever notes the user keeps, since it is
+discovery and not description; the commit that sets the baseline carries the numbers. It
+holds the baseline, the marks from the reading, the clone groups with their
 names, the dependency verdicts, and the moves in this order, each with what it buys in
 lines or marks and which threshold it lets ratchet:
 
@@ -97,5 +98,5 @@ Every move is one or two commits that leave the gate green.
 
 ## Output
 
-The decision record, and three numbers that every later commit should move: lines of
+The plan, and three numbers that every later commit should move: lines of
 meaning against the default, marks in the guide, and clone groups at the default.

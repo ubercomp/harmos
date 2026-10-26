@@ -5,10 +5,6 @@ narrates history duplicates the commit log, which is accurate and the comment is
 Both are the duplication rule applied to prose. Tests are audited too: a comment in
 a test drifts like one anywhere else. So is a Python docstring, which the budget counts
 as meaning and the ratio counts as a comment, since it is prose beside code either way.
-A docstring whose later paragraphs restate a decision record is the reasoning written
-twice; the clone check cannot hash a paraphrase, so this audit measures shared content
-words against a tuned fraction, taken knowingly. The design is not compared, since by
-rule it shares its vocabulary with every module.
 """
 
 from __future__ import annotations
@@ -200,43 +196,7 @@ def blocks(blob: Blob) -> list[list]:
     return units
 
 
-RESTATES_DOCS = 0.4
-CONTENT = re.compile(r"[a-z]{5,}")
-RECORDS = "/decisions/"
-
-
-def vocabulary(text: str) -> set[str]:
-    return set(CONTENT.findall(text.lower()))
-
-
-def records(blobs: list[Blob]) -> list[tuple[str, set[str]]]:
-    """The decision records, as the content words each holds."""
-    return [
-        (b.path, vocabulary(b.data.decode("utf-8", "replace")))
-        for b in blobs
-        if b.kind is Kind.DOC and RECORDS in f"/{b.path}"
-    ]
-
-
-def restates(text: str, kept: list[tuple[str, set[str]]]) -> str | None:
-    """The record a comment's paragraphs after the first mostly restate, by content
-    words shared above RESTATES_DOCS, or None. The first paragraph is the contract and
-    is never judged here."""
-    later = re.split(r"\n\s*\n", text.strip(), maxsplit=1)
-    if len(later) < 2:
-        return None
-    words = vocabulary(later[1])
-    if len(words) < 12:
-        return None
-    for path, held in kept:
-        if len(words & held) / len(words) >= RESTATES_DOCS:
-            return path
-    return None
-
-
-def audit(
-    blob: Blob, allowed: list[tuple[int, int]], kept: list[tuple[str, set[str]]]
-) -> tuple[int, list[Finding]]:
+def audit(blob: Blob, allowed: list[tuple[int, int]]) -> tuple[int, list[Finding]]:
     if blob.tree is None or blob.language is None:
         return 0, []
 
@@ -250,11 +210,9 @@ def audit(
             blob.data[n.start_byte : n.end_byte].decode("utf-8", "replace") for n in unit
         )
         kind = classify(text, code_after(unit[-1], blob.data), blob.language)
-        record = restates(text, kept) if kind is None else None
-        if kind is None and record is None:
+        if kind is None:
             continue
-        snippet = f"restates {record}" if record else strip_markers(text)[:90] or text.strip()[:90]
-        kind = kind or "restates-docs"
+        snippet = strip_markers(text)[:90] or text.strip()[:90]
         findings.append(Finding(where=f"{blob.path}:{line}", what=snippet, kind=kind))
     return len(units), findings
 
@@ -264,7 +222,6 @@ def run(policy, blobs: list[Blob], scope: set[str] | None = None) -> Result:
     meaning_lines = 0
     audited = [b for b in blobs if b.kind in KINDS and (scope is None or b.path in scope)]
     ranges, findings = granted(policy, audited, "comments")
-    kept = records(blobs)
 
     for blob in blobs:
         if blob.kind not in KINDS:
@@ -274,7 +231,7 @@ def run(policy, blobs: list[Blob], scope: set[str] | None = None) -> Result:
         comment_lines += count.comments + count.docstrings
         if scope is not None and blob.path not in scope:
             continue
-        _total, found = audit(blob, ranges.get(blob.path, []), kept)
+        _total, found = audit(blob, ranges.get(blob.path, []))
         findings.extend(found)
 
     ratio = comment_lines / meaning_lines if meaning_lines else 0.0

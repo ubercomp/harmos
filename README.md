@@ -144,7 +144,7 @@ For a tree that must not carry the policy, the hook or the guide:
 
 Everything then lives under the git directory, which git never tracks and `git clean`
 never touches: `.git/harmos/harmos.toml`, both hooks under `.git/harmos/hooks/`, and beside
-them `GUIDE.md`, `DESIGN.md` and `decisions/`. `core.hooksPath` points at the hidden
+them `GUIDE.md` and `DESIGN.md`. `core.hooksPath` points at the hidden
 hook. The tools find the policy there whenever the root has none, read the hidden
 documents into every check, and run one extra step, `stealth`, that fails if any file
 in the tree contains the word harmos.
@@ -190,7 +190,7 @@ the run; the analyses after them all run and report together.
 | `generate` | compares every generated region with what its sources produce |
 | `links` | checks that every path written in prose, under the declared patterns, exists, that a section reference such as `PRINCIPLES.md` §2 names a heading, and that a cited entry is in `docs/sources.toml` |
 | `guide` | checks that `GUIDE.md` covers every counted file, in the direction `guide.order` declares against the Python, TypeScript and Rust imports, and changes when files do |
-| `description` | when a console script, a concept row in the design or a decision record lands, the same commit touches the README; every field table in the design marks each field essential or derived |
+| `description` | when a console script or a concept row in the design lands, the same commit touches the README; every field table in the design marks each field essential or derived |
 | `exposition` | names narration in documentation, the phrases of rule 15 that have no other reading |
 | `comments` | counts comments and names each spurious one by category |
 | `clones` | finds duplicated structure and repeated prose, and prints the shared shape |
@@ -271,11 +271,7 @@ visible, not to report a number. A copy that is coincidental is allowed at its s
 file; one without a reason fails, and the gate lists every new one at commit time.
 
 **Spurious comments** are classified `history`, `commented-out-code`,
-`restates-code`, `restates-docs`, `label`, `obvious`, or `todo-without-reference`. A
-docstring whose paragraphs after the first share more than four tenths of their content
-words with a decision record is `restates-docs`, since the reasoning lives there once;
-the fraction is a tuned constant, taken knowingly, and the design is not compared,
-since by rule it shares its vocabulary with every module. Pragmas, licences,
+`restates-code`, `label`, `obvious`, or `todo-without-reference`. Pragmas, licences,
 and comments that give a reason are kept. A run of line comments on consecutive lines
 that share a marker is one comment, so a doc block is judged as the text it is.
 
