@@ -127,9 +127,9 @@ is the same call one level down, a shim that runs the checks through `uv` for an
 has not installed them, and `tools/pyproject.toml` declares the two dependencies and the
 single console script that puts `harmos` on the path.
 
-`adapters/claude-code/install.py` and `adapters/generic/build.py` are the only files
-that know about a particular agent. Read one of them to see how a new agent would be
-supported.
+`adapters/claude-code/install.py` and `adapters/generic/build.py` are the whole of
+`adapters/`, and the only files that know about a particular agent. Read one of them to
+see how a new agent would be supported.
 
 `tools/harmos/templates/` is what a new project copies, shipped inside the package so
 that `harmos hide` writes it from any install: `tools/harmos/templates/harmos.toml`,

@@ -92,8 +92,8 @@ Two further notes on composing bundles:
   `~/.claude/rules/` or an `@` import in a `CLAUDE.md`, which is what the installer
   does.
 
-For a project-scoped install instead of a global one, copy
-`adapters/claude-code/CLAUDE.md` to the project root.
+For a project-scoped install instead of a global one, put `@<bundle>/rules/00-core.md`
+in the project's `CLAUDE.md`, with the path `harmos where` prints.
 
 ## Install for another agent
 

@@ -664,110 +664,6 @@ keep the loop short. Each is a `docs/sources.toml` entry.
 
 > `rules/67-log-and-view.md`
 
-## Cut along the joints
-
-Every separation in this document is a cut: meaning from optimization, kernel from
-periphery, layer from layer, identity from value, artifact from history, portable core
-from agent-specific adapter. In each case the cut is what made the rest possible.
-
-Plato states the rule and the failure together, at *Phaedrus* 265e, entry
-`plato-phaedrus`. Socrates gives as
-his second principle "division into species according to the natural formation, where
-the joint is, not breaking any part as a bad carver might". The image is doing real
-work. A joint is a place where the material is already
-weakly held; a cut there costs nothing and holds forever. A cut across a strong
-interaction costs forever.
-
-Simon supplies the criterion Plato leaves to taste. Interaction should be strong and
-frequent inside a part and weak and rare between parts, which tells you whether you
-found a joint or invented one. And his qualifier is the honest part: the decomposition
-is only *near*, there is always residual coupling, and a design claiming a clean cut
-has merely not located its leak.
-
-The practical consequence, which `rules/45-layer-order.md` turns into a procedure:
-finding the joint is the work, and the cut is trivial once found. A boundary proposed
-before anyone has listed what crosses it is a guess. Nearly every bad module boundary
-in software is a confident cut made where no joint was, and everything built after it
-inherits the error.
-
-## Prune to grow, and keep the cut material in the system
-
-Gotsch, syntropic agroforestry, worked out in Bahia from the 1980s. The claim is that
-a managed system should accumulate order, complexity and biomass over time rather than
-deplete it. Entropic agriculture exports fertility and must buy it back as inputs;
-syntropic agriculture cycles it and needs fewer inputs each year.
-
-Two operations carry the whole practice, and both invert an intuition.
-
-This is the same claim as terra preta in §1, arriving from the living half of the
-system rather than the mineral half: fertility is a product of process and structure,
-not of inputs bought and applied.
-
-**Pruning is the main intervention, and it is hard and frequent.** Cutting a plant back
-increases its vigour: it responds with new growth, light reaches the strata beneath it,
-and the system is driven forward through succession. Pruning is not damage limitation
-and not tidying. It is the mechanism of growth.
-
-**The cut material stays.** Chop and drop. What comes off the canopy lands on the soil
-and becomes the substrate for everything below. Nothing is carried away. The biomass is
-the system's capital, and moving it downward is the point of the cut.
-
-Read onto a codebase, this reframes the budget from austerity to cultivation:
-
-- **A limit is a pruning regime.** Hitting it is the signal to cut, and cutting is what
-  keeps the system vigorous. An unpruned system does not stay the same size; it
-  accretes mass and loses order, which is exactly entropic growth. The budget exists to
-  force the cut, not to cap ambition.
-- **The cut material must stay, transformed.** Prose you delete becomes a test. A
-  duplicate you collapse becomes a named concept. A comment you remove becomes a better
-  name or an assertion. Documentation is inside the budget and tests are outside it
-  precisely so the cut has somewhere to land: understanding moves from explanation into
-  something executable instead of being discarded. See `rules/25-guide.md`.
-- **All strata at once.** A syntropic planting puts emergent, high, medium and low
-  species in together, each taking a different share of the light, and manages the
-  consortium by pruning as succession advances. That is the layer ordering in §4: you
-  do not get to plant only the canopy, and the lower strata are not a later phase.
-- **Nothing is a weed.** An unwanted plant is an indicator of a condition. A clone
-  finding, a dangling reference, a comment flagged as narration: each reports a
-  condition of the system rather than an enemy to remove. Read what it indicates before
-  reaching for the knife.
-
-The honest limit of the analogy is that a codebase has no photosynthesis. Biomass
-accumulates in a forest because energy arrives from outside for free, and nothing
-equivalent arrives in a repository. What corresponds to the sun is attention, and it is
-scarce and paid for. So the cycling matters more here than there: there is no surplus
-to waste, which is the argument for the budget rather than against it.
-
-## The rules bind their author
-
-This bundle is subject to every rule it imposes. Not for symmetry: it is the only
-test available. A rule its author is exempt from has never been exercised, and a check
-nobody has watched fail is a check nobody knows is wired.
-
-So the gate runs over the rules, the skills and the tools exactly as it runs over any
-project. The bundle sits inside its own line budget with its documentation counted.
-Its duplicated structure is found by its own clone detector, its repeated tables are
-produced by its own generator, and its reading order is verified by its own guide
-check against its own import graph.
-
-The same shape appears twice more above, and the three are one idea. A description
-that can rebuild its system is a description that has been tested. A layer that can
-host a copy of itself is a layer whose guarantees are real. A rule that governs its
-own author is a rule that has been paid for. In each case the recursion is not
-decoration; it is the only way to find out whether the thing works, because any weaker
-test leaves the top level unexamined.
-
-Both directions of the loop are required. The description generates the system and the
-system's behaviour tests the description; the rules govern the practice and the
-practice amends the rules. A description nothing is built from is a wish, and a system
-with no description is a dependence.
-
-The uncomfortable corollary: every defect in the bundle is a defect in the argument.
-When the clone check finds a duplicate in the clone checker, or the reference check
-finds a file the guide promised and nobody wrote, that is the mechanism reporting
-correctly on its author. Those are the most informative failures available, because
-they are the only ones that test the whole stack at once.
-
 ## Where they meet
 
 **Smallness is not an aesthetic, it is the precondition for all the rest.**
@@ -783,20 +679,6 @@ the usual accretion is not a discipline failure, it is the predictable output of
 bounded attention, and it compounds: more lines, less of the system in view, more
 reason to copy. A reinforcing loop, and the place to break it is the information
 flow, by making "this already exists, here, in this shape" arrive at commit time.
-
-**Two independent tests for adding anything.** Popek and Goldberg ask whether a new
-layer is *sound*: does it trap every sensitive operation, does the common path stay
-direct, is it free of timing dependence. Felleisen and Van Roy ask whether it is
-*needed*: does its absence force nonlocal edits. A layer can be sound and unnecessary,
-which is most frameworks, or necessary and unsound, which is most escape hatches.
-Both questions get answered in writing before the layer exists.
-
-**The layers are a precondition chain, not a ranking.** Each one is affordable only
-because of a property of the one beneath. Transactional state is cheap only over
-immutable values. Isolation is real only if nothing is shared mutably across the
-boundary. A layer composes with copies of itself only if it is free of timing
-dependence. So a violation low in the stack is never local: it silently removes an
-option higher up, and the cost appears as a design that "had to" use locks.
 
 **Three loops, in order of leverage.** The commit loop is the fastest and the only
 one that runs unconditionally, so the checks live there. The description loop is

@@ -96,7 +96,7 @@ mechanisms were never actually available.
 Every separation in these rules is a cut: meaning from optimization, kernel from
 periphery, layer from layer, artifact from history. Divide according to the natural formation,
 where the joint is, not breaking any part as a bad carver might. The phrasing is
-Plato's at *Phaedrus* 265e, and the point is that a joint is where the material is
+Plato's at *Phaedrus* 265e, `docs/sources.toml` entry `plato-phaedrus`, and the point is that a joint is where the material is
 already weakly held. A cut there costs nothing and holds forever. A cut across a
 strong interaction costs forever.
 
