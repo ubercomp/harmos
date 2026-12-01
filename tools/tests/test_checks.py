@@ -1373,6 +1373,23 @@ def test_where_refuses_an_install_outside_the_repository(monkeypatch):
         cli.bundle()
 
 
+def test_the_claude_code_installer_adds_each_permission_rule_once():
+    import importlib.util
+
+    path = Path(__file__).parents[2] / "adapters" / "claude-code" / "install.py"
+    spec = importlib.util.spec_from_file_location("install", path)
+    install = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(install)
+    held = {"allow": ["Bash(git commit *)"], "ask": ["Bash(git push *)"]}
+    settings = {"model": "opus", "permissions": held}
+    added = install.grant(settings)
+    assert ("ask", "Bash(git commit *)") in added
+    assert ("ask", "Bash(git push *)") not in added
+    assert settings["model"] == "opus" and held["allow"] == ["Bash(git commit *)"]
+    assert held["ask"][0] == "Bash(git push *)"
+    assert install.grant(settings) == []
+
+
 def test_rust_files_are_read_after_their_modules_paths_and_path_crates():
     policy = policy_with()
     blobs = [

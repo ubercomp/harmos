@@ -83,6 +83,13 @@ One symlink per skill and one for the rules:
 | `~/.claude/skills/harmos-<skill>` -> `skills/harmos-<skill>` | skills become `/harmos-bootstrap`, `/harmos-shrink`, ... |
 | `~/.claude/rules/harmos-core.md` -> `rules/00-core.md` | one page of rules, every session |
 
+A rule about an action rather than a file's content is out of the gate's sight, so the
+installer also adds permission rules to `~/.claude/settings.json`. A commit, a push, a
+tag, a pull request, a release and a publish are `ask`, so Claude Code stops for your
+approval before each, auto mode included; `--no-verify` is `deny`. A rule matches the
+command as written: it catches an agent's drift, and `sh -c` gets past it. The installer
+only adds rules, and `--no-permissions` leaves the file alone.
+
 ### Using two bundles at once
 
 Claude Code names a skill after its directory entry under `~/.claude/skills/` and does
