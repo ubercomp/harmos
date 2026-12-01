@@ -1,7 +1,26 @@
 # harmos
 
-Rules, skills and tools to import into every project, so that the way a system gets
-built does not depend on who or what is building it.
+A rulebook for coding agents and a commit gate that enforces it, imported into every
+project so that the way a system gets built does not depend on who or what is building
+it. The rules and skills are markdown that Claude Code, or any agent that reads
+instructions, loads at the start of a session. The gate is two git hooks running
+`harmos`: they refuse a commit that goes over the line budget, duplicates structure,
+leaves a definition nothing reaches, comments what the code already says, narrates
+history in the documentation, or credits a tool in its message. It binds a person at
+the keyboard exactly as it binds an agent.
+
+```
+[FAIL] comments: 1 spurious, ratio 0.012
+         orders.py:22 (obvious)  increment the total
+[FAIL] clones: 1 same shape, 0 similar shape, 0 repeated prose
+         2 copies, 48 nodes (same shape function_definition)  orders.py:11-18, orders.py:1-8
+           | first instance:
+           |   def invoice_total(invoice):
+           |       amount = 0
+           |       for item in invoice.items:
+[FAIL] dead: 1 definition(s) nothing reaches
+         orders.py:21 (dead)  function_definition legacy_total is defined and nothing in the code reaches it
+```
 
 Eight sources that disagree about mechanism and agree about the goal: a system you can
 hold whole is a system you can change. `PRINCIPLES.md` is the argument; everything
@@ -123,6 +142,12 @@ chmod +x .git-hooks/*
 cp "$(harmos where)/tools/harmos/templates/harmos.toml" .
 git config core.hooksPath .git-hooks
 ```
+
+The hooks call `harmos` from `PATH`, so a project needs the install above;
+`./bin/harmos` runs the checks by hand and does not reach the hooks. The first commit
+needs a `GUIDE.md` naming each source file in the order to read it, since the guide
+step fails without one; the `harmos-bootstrap` skill writes it with the rest of the
+gate.
 
 Fill in `[commands]` in `harmos.toml` with the project's formatter, linter and tests.
 A fresh clone needs `git config core.hooksPath .git-hooks` again, because the setting
