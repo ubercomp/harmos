@@ -17,6 +17,10 @@ measure: Frank was 17,358 lines with 10,055 essential.
 **Everything you wrote, in every language.** One number for the system, not one per
 language. A problem solved by moving code from TypeScript to Python is not solved.
 
+**A patch is the lines it adds.** A patch carried against code you did not write (a
+vendor's driver, an upstream kernel) is counted by its added lines and by its message,
+which is prose; the lines it removes and the context around them are the patched code's.
+
 ## What is outside the count, by decision
 
 Only these, and each one is listed explicitly in `harmos.toml` where the exclusion is

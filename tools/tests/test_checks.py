@@ -98,6 +98,33 @@ def test_budget_counts_trailing_comment_lines_as_meaning():
     assert (count.meaning, count.comments, count.language) == (1, 0, "python")
 
 
+PATCH_TEXT = """\
+subsystem: what the change does
+
+Why it is needed, in prose that is the change's description.
+---
+ drivers/x.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/x.c b/drivers/x.c
+--- a/drivers/x.c
++++ b/drivers/x.c
+@@ -1,4 +1,6 @@
+ int keep(void)
+-int gone(void)
++int added(void)
++/* why the added line is there */
++
++++count;
+ }
+"""
+
+
+def test_budget_counts_a_patch_by_the_lines_it_adds_and_its_message():
+    count = budget.measure(blob("deps/0001-x.patch", PATCH_TEXT))
+    assert (count.meaning, count.comments, count.language) == (2 + 2, 1, "patch")
+
+
 def test_budget_fails_over_the_limit():
     text = "".join(f"x{n} = {n}\n" for n in range(50))
     result = budget.run(policy_with(lines=10), [blob("src/a.py", text)])

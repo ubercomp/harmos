@@ -8,7 +8,9 @@ Optimizations are counted in their own column, because the system must run with 
 off. Generated code and data are shown and consume nothing. A Python docstring is meaning
 and is also told apart, since the comment ratio counts it. Prose has no syntax tree and
 no formatter, so a line of it is 88 characters of a paragraph, and the count does not
-depend on where the author pressed return.
+depend on where the author pressed return. A patch is the lines it adds and its message:
+the lines it removes and the context around them are the patched code's, and the message
+is prose its author wrote.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from dataclasses import dataclass
+from itertools import pairwise
 
 from . import lang
 from .blobs import Blob, Kind, matches
@@ -32,6 +35,8 @@ CAPPED = frozenset({Kind.CODE, Kind.DOC, Kind.OPTIMIZATION})
 UNIT = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|\||#{1,6}\s)")
 FENCE = re.compile(r"^\s*(?:```|~~~)")
 HTML_COMMENT = re.compile(r"^\s*<!--.*-->\s*$")
+PATCH = (".patch", ".diff")
+C_COMMENT = ("/*", "* ", "*/", "//")
 
 
 @dataclass(frozen=True)
@@ -51,7 +56,7 @@ def mask(ranges, size: int) -> bytearray:
     return out
 
 
-def prose(data: bytes) -> int:
+def prose(text: str) -> int:
     """Lines of meaning for prose: a paragraph is its characters over 88, rounded up; a
     list item, a table row or a heading is a unit of its own; inside a fence every
     non-blank line is one and the fence lines are none. A line that is only an HTML
@@ -59,7 +64,7 @@ def prose(data: bytes) -> int:
     units: list[str] = []
     fenced_lines = 0
     fenced = open_unit = False
-    for raw in data.decode("utf-8", "replace").splitlines():
+    for raw in text.splitlines():
         line = " ".join(raw.split())
         if HTML_COMMENT.match(raw):
             continue
@@ -77,9 +82,42 @@ def prose(data: bytes) -> int:
     return fenced_lines + sum(-(-len(unit) // COLUMNS) for unit in units)
 
 
+def patch(data: bytes) -> Count:
+    """Lines of meaning for a unified diff: its message is prose, and of the diff each
+    line it adds, a C-style comment line among them a comment. The message ends where
+    `git am` ends it, at a lone `---` or at the diff. A `---` line followed by a `+++`
+    line names a file, and is not a line removed and a line added."""
+    lines = data.decode("utf-8", "replace").splitlines()
+    headers = {
+        n
+        for n, (line, after) in enumerate(pairwise(lines))
+        if line.startswith("--- ") and after.startswith("+++ ")
+    }
+    start = next(
+        (
+            n
+            for n, line in enumerate(lines)
+            if line == "---" or line.startswith("diff ") or n in headers
+        ),
+        len(lines),
+    )
+    meaning, comments = prose("\n".join(lines[:start])), 0
+    for n, raw in enumerate(lines[start:], start):
+        line = raw[1:].strip()
+        if n - 1 in headers or not raw.startswith("+") or not line:
+            continue
+        if line == "*" or line.startswith(C_COMMENT):
+            comments += 1
+        else:
+            meaning += 1
+    return Count(meaning, comments, 0, "patch")
+
+
 def measure(blob: Blob) -> Count:
+    if blob.path.endswith(PATCH):
+        return patch(blob.data)
     if blob.kind is Kind.DOC and blob.tree is None:
-        return Count(prose(blob.data), 0, 0, "documentation")
+        return Count(prose(blob.data.decode("utf-8", "replace")), 0, 0, "documentation")
     size = len(blob.data)
     if blob.tree is None:
         comment = tests = contract = bytearray(size)
