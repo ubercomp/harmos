@@ -239,10 +239,15 @@ def positions(text: str, paths: list[str]) -> dict[str, int]:
     return found
 
 
+def exemptions(policy) -> list[str]:
+    """The paths the guide need not name: those the policy declares, and the policy file
+    and the hook directory by construction, since the amendments step lists them."""
+    return [*governed(policy), *policy.guide_exempt]
+
+
 def counted(policy, blobs: list[Blob]) -> list[Blob]:
-    """Every code blob the guide must name. The policy file and the hook directory are
-    exempt by construction, since the amendments step lists them instead."""
-    exempt = [*governed(policy), *policy.guide_exempt]
+    """Every code blob the guide must name."""
+    exempt = exemptions(policy)
     return [blob for blob in blobs if blob.kind in KINDS and not matches(blob.path, exempt)]
 
 
@@ -305,10 +310,13 @@ def run(policy, blobs: list[Blob], staged: bool = False) -> Result:
     if staged and policy.stealth is None:
         entries = name_status(git(policy.root, "diff", "--cached", "--name-status", "-z"))
         touched = {path for _status, path in entries}
+        exempt = exemptions(policy)
         structural = [
             path
             for status, path in entries
-            if status[0] in {"A", "D", "R"} and (path in present or not path.startswith("docs/"))
+            if status[0] in {"A", "D", "R"}
+            and (path in present or not path.startswith("docs/"))
+            and not matches(path, exempt)
         ]
         if structural and policy.guide not in touched:
             findings.append(

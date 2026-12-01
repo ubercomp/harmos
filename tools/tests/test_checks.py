@@ -605,7 +605,7 @@ def test_name_status_reads_every_entry_and_renames_by_new_name():
     ]
 
 
-def test_guide_co_change_accepts_a_modified_guide(tmp_path):
+def test_guide_co_change_accepts_a_modified_guide_or_an_exempt_file(tmp_path):
     blobs.git(tmp_path, "init", "-q")
     (tmp_path / "GUIDE.md").write_text("Read `a.py`.\n")
     (tmp_path / "a.py").write_text("x = 1\n")
@@ -618,6 +618,7 @@ def test_guide_co_change_accepts_a_modified_guide(tmp_path):
         blobs.blob(p, (tmp_path / p).read_bytes(), policy) for p in ("GUIDE.md", "a.py", "b.py")
     ]
     assert "stale" in kinds(guide.run(policy, before, staged=True))
+    assert guide.run(policy_with(root=tmp_path, guide_exempt=["b.py"]), before, staged=True).ok
     (tmp_path / "GUIDE.md").write_text("Read `a.py` then `b.py`.\n")
     blobs.git(tmp_path, "add", "GUIDE.md")
     after = [
