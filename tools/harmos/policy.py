@@ -107,6 +107,7 @@ SETTINGS = (
     ("survey_layers", "survey", "layers", list),
     ("amendments", "amendments", "paths", list),
     ("max_subject", "message", "max_subject", int),
+    ("disclosure", "message", "disclosure", list),
     ("deadline", "commands", "deadline", int),
 )
 
@@ -147,6 +148,7 @@ class Policy:
     stealth: Path | None = None
     max_subject: int = 0
     forbidden: list[str] = field(default_factory=list)
+    disclosure: list[str] = field(default_factory=list)
     deadline: int = 0
     commands: dict[str, list[Command]] = field(
         default_factory=lambda: {step: [] for step in EXTERNAL}

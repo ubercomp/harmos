@@ -61,3 +61,11 @@ means.
 If a tool adds such a trailer by default, remove it before proposing the commit. The
 `commit-msg` hook refuses it, and a subject over 72 characters, by running
 `harmos message` on the message git hands it.
+
+## Where the project requires disclosure
+
+A project's own policy on disclosing the tools used outranks this rule. When it requires
+a trailer, the trailer's name goes under `message.disclosure` in `harmos.toml`, in a
+commit that names the policy, and the tool is named on that trailer, in the form the
+policy gives, and nowhere else. The rest of this rule stands: no credit in the prose, no
+session link, no marker.

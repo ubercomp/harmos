@@ -7,7 +7,10 @@ cannot see the message, so this check runs from the commit-msg hook on the file 
 passes it, and in stealth it also refuses the name of the tool. A message that must name
 a forbidden phrase, because it changes the list or the rule, carries
 `harmos: allow message because <reason>` on the user's say-so; the allowance covers the
-phrase patterns and nothing else.
+phrase patterns and nothing else. A project whose own policy requires disclosing the
+tools behind a change names the trailers it requires under `message.disclosure`, and a
+line that is one of those trailers may name the tool; every other line is held to the
+patterns.
 """
 
 from __future__ import annotations
@@ -63,8 +66,9 @@ def run(policy, text: str) -> Result:
                 what = "allow message without a reason"
                 findings.append(Finding(f"line {number}", what, kind="allowance"))
 
-    patterns = () if allowed else policy.forbidden
+    disclosed = tuple(f"{name}:".lower() for name in policy.disclosure)
     for number, line in enumerate(lines, start=1):
+        patterns = () if allowed or line.lower().startswith(disclosed) else policy.forbidden
         for pattern in patterns:
             for found in re.finditer(pattern, line, re.IGNORECASE):
                 what = f"names a machine: {found.group(0)!r}"

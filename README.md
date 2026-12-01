@@ -237,8 +237,11 @@ with", a session link and a marker emoji, while a dependency named as a dependen
 passes; the policy extends the list. A message that must name a phrase,
 because it changes the list or the rule, carries `harmos: allow message because
 <reason>` in its body on the user's say-so, which covers the phrase patterns and nothing
-else. In stealth the message may not name the tool either. The gate cannot see the
-message, which is why this is a second hook.
+else. A project whose own policy requires disclosing the tools behind a change lists
+the trailer it requires under `message.disclosure`, `["Assisted-by"]` for one: a line
+that is that trailer may name the tool, and every other line is held to the list. In
+stealth the message may not name the tool either. The gate cannot see the message,
+which is why this is a second hook.
 
 **Lines of meaning** are non-blank, non-comment lines, measured from the syntax tree so
 a comment is a comment in every language. Prose has no syntax tree and no formatter, so

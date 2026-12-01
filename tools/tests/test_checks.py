@@ -1254,6 +1254,17 @@ def test_the_message_check_refuses_every_credit_and_passes_a_dependency():
         assert message.run(cfg, f"Add the gate\n\n{plain}\n").ok, plain
 
 
+def test_the_message_check_lets_a_required_disclosure_trailer_name_the_tool():
+    cfg = policy_with(disclosure=["Assisted-by"])
+    assert message.run(cfg, "Add the gate\n\nassisted-by: Cursor\n").ok
+    for credit in (
+        "Co-Authored-By: Claude <noreply@anthropic.com>",
+        "Drafted with ChatGPT, then edited.",
+        "Claude wrote the tests.",
+    ):
+        assert not message.run(cfg, f"Add the gate\n\n{credit}\n").ok, credit
+
+
 def test_the_message_command_reads_the_file_git_hands_it(tmp_path, capsys):
     root = gate_from_templates(tmp_path)
     note = root / ".git" / "COMMIT_EDITMSG"

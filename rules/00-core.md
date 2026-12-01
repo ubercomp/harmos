@@ -12,8 +12,8 @@ bundle under `rules/`, and `harmos where` prints the bundle's root.
 
 - Commit early and often, never without asking, never broken code.
 - Run the gate, then propose the staged diff and the message, and wait.
-- No machine in the history: nothing that credits a model or a tool, in a commit, a
-  pull request, a comment or a document.
+- No machine in the history: no credit to a model or tool in a commit, PR, comment or
+  document, but a disclosure trailer the project's policy requires.
 - Never `--no-verify`. Never push, publish, tag or open a pull request unasked.
 - The gate goes in before any feature code: two hooks, `harmos.toml`, `core.hooksPath`.
 - A failing check is not advice. Fix the cause, never the threshold; never widen
