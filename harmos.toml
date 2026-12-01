@@ -26,7 +26,7 @@ test = ["uv run --directory tools pytest -q"]
 
 [guide]
 file = "GUIDE.md"
-exempt = ["tools/harmos/__init__.py", "/.gitignore"]
+exempt = ["tools/harmos/__init__.py", "/.gitignore", "/LICENSE"]
 
 [amendments]
 paths = ["rules/*", "tools/harmos/templates/*"]

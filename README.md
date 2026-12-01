@@ -347,3 +347,7 @@ are the `[commands]` in `harmos.toml`, and `harmos format`, `harmos lint` and
 The bundle is subject to its own rules. `harmos check` runs over this repository
 exactly as it runs over any project, and the generated regions in this
 file are produced by the spec in `harmos.toml`.
+
+## License
+
+Apache License 2.0. See `LICENSE`.
